@@ -1,16 +1,16 @@
 # QA bug report
 
 - **Verdict:** FAIL
-- **Time:** 2026-12-09T09:50:52.623Z
-- **Request:** `GET 127.0.0.1:64048/reservations/32/manifest`
-- **Request id:** `["4a4b0278-8c5d-4e10-a25e-31f5759c37b4","69229269E83C6ED8D9C7FA4EA938C6FE","3740.7"]`
+- **Time:** 2026-12-09T09:54:35.220Z
+- **Request:** `GET 127.0.0.1:55965/reservations/32/manifest`
+- **Request id:** `["f01f8401-acea-4812-9da3-eed7b901854f","6BB1257F2B103DF835D0116CBC06374D","15300.7"]`
 - **Status:** 200 · **Duration:** 1 ms
-- **Rule:** seats is array (`a3c04319-679d-4c41-a533-1c83abe1a244`)
+- **Rule:** seats is array (`b0a1014d-ae80-4dbb-9289-fd0ae39b88e9`)
 - **Expected:** `"array"`
 - **Actual:** `"string"`
 - **Reason:** Unexpected field type
-- **Session:** `4a4b0278-8c5d-4e10-a25e-31f5759c37b4`
-- **Screenshot:** `qa-bug-4a4b0278-reservations-32-manifest-095058.png` (saved from QA Workbench; attach the file next to this report)
+- **Session:** `f01f8401-acea-4812-9da3-eed7b901854f`
+- **Screenshot:** `qa-bug-f01f8401-reservations-32-manifest-095440.png` (saved from QA Workbench; attach the file next to this report)
 
 ## QA note
 
