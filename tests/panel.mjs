@@ -247,6 +247,8 @@ try {
     assert.equal(await panel.evaluate(() => document.activeElement.textContent), 'Clear session');
     for (const view of ['Timeline', 'Findings']) { // T04 view switch sits between the actions and the rows
       await panel.keyboard.press('Tab');
+      // E3: the summary's "Why (reasons)" disclosure is a focusable stop before the view switch
+      if (view === 'Timeline' && await panel.evaluate(() => document.activeElement.tagName) === 'SUMMARY') await panel.keyboard.press('Tab');
       assert.match(await panel.evaluate(() => document.activeElement.textContent), new RegExp('^' + view));
     }
     // E2: the request filter controls (search, host, method, status) sit between the views and the rows

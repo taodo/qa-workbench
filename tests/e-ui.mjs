@@ -45,7 +45,7 @@ const shot = async name => {
   assert.ok(widths[0] <= 360 && widths[1] <= widths[2], `horizontal overflow ${widths}`);
 };
 const text = locator => locator.innerText();
-const sel = name => panel.locator('.filter-bar label').filter({ hasText: name }).locator('select');
+const sel = name => panel.locator('.filter-bar label').filter({ hasText: new RegExp('^' + name) }).locator('select');
 const verdictSnapshot = async () => ({
   head: await text(panel.getByTestId('head-counts')),
   checked: await text(panel.getByTestId('checked')), failed: await text(panel.getByTestId('failed')),
@@ -108,7 +108,7 @@ try {
     assert.match(await text(panel.locator('.verdicts [data-verdict=FAIL] .badge').first()), /^✗ FAIL$/);
     assert.match(await text(panel.locator('.verdicts [data-verdict=INCONCLUSIVE] .badge').first()), /^\? INCONCLUSIVE$/);
     const head = await text(panel.getByTestId('head-counts'));
-    assert.match(head, /checked · ✓ PASS 12 · ✗ FAIL 4 · \? INCONCLUSIVE 5 · skipped \d+/);
+    assert.match(head, /7 requests checked · 21 assertion results: ✓ 12 PASS ✗ 4 FAIL \? 5 INCONCLUSIVE · \d+ skipped/);
     const summary = await text(panel.getByTestId('assertion-line'));
     assert.match(summary, /7 checked against Fixture inventory: PASS 12, FAIL 4, INCONCLUSIVE 5, skipped \d+/);
     return `rows "${okText}" neutral, errors "${badTexts.map(t => t.replace(/\s+/g, ' ')).join(' | ')}"; badges ✓ PASS / ✗ FAIL / ? INCONCLUSIVE; header counts "${head}"`;
@@ -176,13 +176,13 @@ try {
     await shot('e-360-findings-badges.png');
     await panel.getByRole('button', { name: 'Timeline' }).click();
     const total = (await store()).events.filter(e => e.kind === 'network').length;
-    assert.match(await text(panel.getByTestId('visible-count')), new RegExp(`^${total} / ${total}$`));
+    assert.match(await text(panel.getByTestId('visible-count')), new RegExp(`^${total}$`));
     const steps = [];
     const visible = async () => text(panel.getByTestId('visible-count'));
     const rows = () => panel.locator('li[data-kind=network]').count();
     await panel.getByLabel('Search endpoint or host').fill('ledger');
     const ledger = baseStore.events.filter(e => e.kind === 'network' && `${e.method} ${e.host}${e.route}`.toLowerCase().includes('ledger')).length;
-    assert.equal(await rows(), ledger); assert.equal(await visible(), `${ledger} / ${total}`);
+    assert.equal(await rows(), ledger); assert.equal(await visible(), `${ledger} of ${total}`);
     steps.push(`search "ledger" ${await visible()}`);
     await panel.locator('.filter-bar').scrollIntoViewIfNeeded();
     await panel.evaluate(() => { const p = document.querySelector('.panel'); p.scrollTop = p.scrollHeight; });
@@ -202,7 +202,7 @@ try {
     await panel.getByLabel('Search endpoint or host').fill('nothing-matches-this');
     assert.equal(await rows(), 0);
     await panel.getByTestId('no-visible').waitFor();
-    assert.match((await text(panel.getByTestId('active-filters'))).replace(/\s+/g, ' '), /0 \/ \d+ requests shown/);
+    assert.match(await visible(), /^0 of \d+$/);
     steps.push(`host + search with no match ${await visible()}`);
     // evidence and verdicts while filters are on
     const during = JSON.stringify((await store()).events);
@@ -212,7 +212,7 @@ try {
     assert.equal(await text(panel.getByTestId('finding-counts')), baseFindings, 'Findings counts changed while filtering');
     await panel.getByRole('button', { name: 'Timeline' }).click();
     await panel.getByRole('button', { name: 'Clear filters' }).click();
-    assert.equal(await rows(), total); assert.equal(await visible(), `${total} / ${total}`);
+    assert.equal(await rows(), total); assert.equal(await visible(), `${total}`);
     assert.equal(await panel.getByRole('button', { name: 'Clear filters' }).count(), 0);
     const after = await store();
     assert.equal(JSON.stringify(after.events), baseSerialized);

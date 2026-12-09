@@ -10,8 +10,12 @@ import { BugControls, CopyReport, ExtrasContext, ExtrasProvider, FindingsView, u
 import { deriveFindings, subjectKey } from '../report/index.js';
 import { clock, duration, hostOf, summarize } from './format.js';
 import { useSession } from './useSession.js';
-import { applyFilters, isFiltering, noFilters, predicates, STATUS_CLASSES } from './filters.js';
-import type { Filters } from './filters.js';
+import { apiTraffic, applyFilters, hiddenReasons, isFiltering, noFilters, predicates, RESOURCE_TYPES, STATUS_CLASSES, useIgnoredHosts } from './filters.js';
+import type { FilterContext, Filters } from './filters.js';
+import { technicalFindings } from '../technical/index.js';
+import type { BodyCategory } from '../technical/index.js';
+import { bodyAvailability } from '../technical/index.js';
+import { TechnicalFindings, technicalKey } from './Findings.js';
 import { RequestId } from './RequestId.js';
 
 const RENDER_LIMIT = 1000;
@@ -137,6 +141,8 @@ export function App() {
   const [editor, setEditor] = useState<{ profile: Profile; sample?: NetworkEvent } | null>(null);
   const [creating, setCreating] = useState(false);
   const [filters, setFilters] = useState<Filters>(noFilters);
+  const [ignoredHosts, addIgnored, removeIgnored] = useIgnoredHosts();
+  const [sessionHost, setSessionHost] = useState<string | null>(null);
   const [binding, setBinding] = useState<{ id: string; profile: Profile | null } | null>(null);
   const sessionId = session?.sessionId;
   const activeProfile = binding?.id === sessionId ? binding?.profile : null;
@@ -186,7 +192,16 @@ export function App() {
     profile: chosen ?? fromSample(sample), sample,
   }); };
   const createFromSample = (sample: NetworkEvent) => { setCreating(false); setEditor({ profile: fromSample(sample), sample }); };
-  const visibleRows = useMemo(() => applyFilters(rows, filters), [rows, filters]);
+  const sessionTabId = session?.tabId;
+  useEffect(() => {
+    if (sessionTabId === undefined) { setSessionHost(null); return; }
+    chrome.tabs.get(sessionTabId).then(tab => setSessionHost(hostOf(tab.url)), () => setSessionHost(null));
+  }, [sessionTabId, session?.state]);
+  const filterCtx: FilterContext = useMemo(() => ({
+    tabHost: sessionHost ?? (samples.find(event => event.targetDepth === 0)?.host ?? ''), ignoredHosts,
+  }), [sessionHost, samples, ignoredHosts]);
+  const visibleRows = useMemo(() => applyFilters(rows, filters, filterCtx), [rows, filters, filterCtx]);
+  const techFindings = useMemo(() => technicalFindings(allEvents), [allEvents]);
   const modeProfile = state === 'recording' ? activeProfile : chosen;
   const noMatch = !!session && !!activeProfile && !!findingSet && findingSet.checked === 0;
   const canStart = !!target?.host && !pending;
@@ -225,9 +240,17 @@ export function App() {
         </section>
         {findingSet && findingSet.checked + findingSet.skipped > 0 && (
           <p className="head-counts" data-testid="head-counts">
-            <span className="mono">{findingSet.checked}</span> checked · <span className="v-PASS">✓ PASS {findingSet.counts.PASS}</span> ·{' '}
-            <span className="v-FAIL">✗ FAIL {findingSet.counts.FAIL}</span> ·{' '}
-            <span className="v-INCONCLUSIVE">? INCONCLUSIVE {findingSet.counts.INCONCLUSIVE}</span> · skipped {findingSet.skipped}
+            <span className="mono">{findingSet.checked}</span> requests checked ·{' '}
+            <span className="mono">{findingSet.counts.PASS + findingSet.counts.FAIL + findingSet.counts.INCONCLUSIVE}</span> assertion results:{' '}
+            <span className="v-PASS">✓ {findingSet.counts.PASS} PASS</span>{' '}
+            <span className="v-FAIL">✗ {findingSet.counts.FAIL} FAIL</span>{' '}
+            <span className="v-INCONCLUSIVE">? {findingSet.counts.INCONCLUSIVE} INCONCLUSIVE</span> · {findingSet.skipped} skipped
+          </p>
+        )}
+        {session && (
+          <p className="head-counts" data-testid="head-technical">
+            Technical findings: <span className="mono">{techFindings.length}</span>
+            {techFindings.length > 0 && <> ({[...new Set(techFindings.map(item => item.kind))].join(', ')})</>}
           </p>
         )}
         <p className={`mode ${modeProfile ? 'mode-validating' : 'mode-monitoring'}`} data-testid="mode">
@@ -263,7 +286,7 @@ export function App() {
         <nav className="views" aria-label="Views">
           <button type="button" aria-pressed={view === 'timeline'} onClick={() => setView('timeline')}>Timeline</button>
           <button type="button" aria-pressed={view === 'findings'} onClick={() => setView('findings')}>
-            Findings{findingSet ? ` (${findingSet.counts.FAIL + findingSet.counts.INCONCLUSIVE})` : ''}</button>
+            Findings ({(findingSet ? findingSet.counts.FAIL + findingSet.counts.INCONCLUSIVE : 0) + techFindings.length})</button>
         </nav>
       )}
       {creating && !editor && <CreateList samples={samples} onPick={createFromSample} close={() => setCreating(false)} />}
@@ -271,13 +294,19 @@ export function App() {
         onPick={() => { setEditor(null); setCreating(true); }}
         onEdit={() => { setCreating(false); setEditor({ profile: activeProfile }); }} />}
       {view === 'timeline' && activeProfile && !noMatch && <VerdictList events={allEvents} profile={activeProfile} />}
-      {session && view === 'findings' && (findingSet
-        ? <FindingsView set={findingSet} hasProfile />
-        : <FindingsView set={{ findings: [], counts: { PASS: 0, FAIL: 0, INCONCLUSIVE: 0 }, checked: 0, skipped: 0 }} hasProfile={false} />)}
+      {session && view === 'findings' && (
+        <div className="findings-wrap">
+          <TechnicalFindings findings={techFindings} events={allEvents} />
+          <h2 className="assertion-head"><span className="source source-assertion">Assertion</span> Assertion findings{activeProfile ? ` · ${activeProfile.name}` : ''}</h2>
+          {findingSet
+            ? <FindingsView set={findingSet} hasProfile />
+            : <FindingsView set={{ findings: [], counts: { PASS: 0, FAIL: 0, INCONCLUSIVE: 0 }, checked: 0, skipped: 0 }} hasProfile={false} />}
+        </div>
+      )}
       {session
         ? <div className="timeline-host" hidden={view !== 'timeline'}>
-          <FilterBar rows={rows} filters={filters} setFilters={setFilters} />
-          <Timeline rows={visibleRows} total={rows.length} filtering={isFiltering(filters)} onSample={editFromSample} /></div>
+          <FilterBar rows={rows} filters={filters} setFilters={setFilters} ctx={filterCtx} ignored={ignoredHosts} addIgnored={addIgnored} removeIgnored={removeIgnored} />
+          <Timeline rows={visibleRows} total={rows} filtering={isFiltering(filters, filterCtx)} onSample={editFromSample} /></div>
         : loaded && <p className="empty">No session. Events appear here while recording. To validate responses, record once, then use Create profile to pick a JSON request to map.</p>}
       {editor && <ProfileEditor key={editor.profile.id + (editor.sample?.id ?? '')} initial={editor.profile}
         sample={editor.sample} samples={samples} cancel={() => setEditor(null)} save={async profile => {
@@ -326,6 +355,40 @@ function Detail({ session, target, elapsed, events }: {
   );
 }
 
+const CATEGORY_LABEL: Record<BodyCategory, string> = {
+  json: 'JSON read', text: 'text, not inspected (not JSON)', 'unsupported-type': 'not inspected: not JSON',
+  empty: 'empty', 'capture-limit': 'capture limitation', 'retrieval-failed': 'retrieval failed',
+};
+const CATEGORY_SHORT: Record<BodyCategory, string> = {
+  json: 'JSON', text: 'text', 'unsupported-type': 'not JSON', empty: 'empty', 'capture-limit': 'capture limit', 'retrieval-failed': 'retrieval failed',
+};
+const CATEGORY_ORDER: BodyCategory[] = ['json', 'unsupported-type', 'text', 'empty', 'capture-limit', 'retrieval-failed'];
+
+function BodySummary({ rows }: { rows: StoredEvent[] }) {
+  const counts = new Map<BodyCategory, number>();
+  const reasons = new Map<string, number>();
+  for (const { event } of rows) {
+    if (event.kind !== 'network') continue;
+    const body = bodyAvailability(event);
+    counts.set(body.category, (counts.get(body.category) ?? 0) + 1);
+    const key = `${body.category}\u0000${body.reason}`;
+    reasons.set(key, (reasons.get(key) ?? 0) + 1);
+  }
+  return (
+    <span data-testid="body-summary">
+      {CATEGORY_ORDER.filter(category => counts.has(category)).map((category, i) =>
+        <span key={category} data-category={category}>{i ? ' · ' : ''}<span className="mono">{counts.get(category)}</span> {CATEGORY_LABEL[category]}</span>)}
+      {!counts.size && 'none'}
+      <details className="json">
+        <summary>Why (reasons)</summary>
+        <ul>{[...reasons].map(([key, n]) => { const [category, reason] = key.split('\u0000');
+          return <li key={key}><span className="mono">{n}</span> × {CATEGORY_LABEL[category as BodyCategory]}: {reason}</li>; })}</ul>
+        <p className="hint">Bodies that are not JSON are not inspected and are not defects.</p>
+      </details>
+    </span>
+  );
+}
+
 function Summary({ session, rows, assertions }: { session: SessionMeta; rows: StoredEvent[]; assertions: string }) {
   if (session.state === 'recording') return null;
   const s = summarize(session, rows);
@@ -334,7 +397,8 @@ function Summary({ session, rows, assertions }: { session: SessionMeta; rows: St
     <section className="summary" aria-label="Session summary">
       <h2>{session.state === 'stopped' ? 'Captured' : 'Captured before the break'}</h2>
       <ul>
-        <li><span className="mono">{s.network}</span> network requests (HTTP {classes}; <span className="mono">{s.unreadable}</span> body unreadable)</li>
+        <li><span className="mono">{s.network}</span> network requests (HTTP {classes})</li>
+        <li>Response bodies: <BodySummary rows={rows} /></li>
         <li><span className="mono">{s.console}</span> console events (<span className="mono">{s.consoleErrors}</span> errors)</li>
         <li>Hosts: <HostList hosts={s.hosts} /></li>
         <li data-testid="assertion-line">Assertions: {assertions}</li>
@@ -344,12 +408,13 @@ function Summary({ session, rows, assertions }: { session: SessionMeta; rows: St
 }
 
 function Timeline({ rows, total, filtering, onSample }: {
-  rows: StoredEvent[]; total: number; filtering: boolean; onSample: (event: NetworkEvent) => void;
+  rows: StoredEvent[]; total: StoredEvent[]; filtering: boolean; onSample: (event: NetworkEvent) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [following, setFollowing] = useState(true);
   const [seen, setSeen] = useState(0);
   const shown = rows.slice(-RENDER_LIMIT);
+  const requestCount = total.filter(row => row.event.kind === 'network').length;
 
   // Follow the newest event only while the reader is at the bottom. Never moves focus.
   useLayoutEffect(() => {
@@ -370,7 +435,11 @@ function Timeline({ rows, total, filtering, onSample }: {
 
   return (
     <section className="timeline-wrap" aria-label="Timeline">
-      <h2>Timeline <span className="mono count">{filtering ? `${rows.length} / ${total}` : rows.length}</span></h2>
+      <h2 data-testid="timeline-count">Timeline:{' '}
+        {filtering
+          ? <><span className="mono" data-testid="visible-count">{rows.length} of {requestCount}</span> requests shown</>
+          : <><span className="mono" data-testid="visible-count">{requestCount}</span> requests</>}
+        {' '}<span className="count-note">({total.length} events incl. console/status)</span></h2>
       {filtering && !rows.length && <p className="hint" data-testid="no-visible">No request matches the active filters. Stored evidence is unchanged.</p>}
       {rows.length > shown.length &&
         <p className="hint">Showing the latest {shown.length} of {rows.length}. All stay stored.</p>}
@@ -410,6 +479,7 @@ function NetworkRow({ event, onSample }: { event: NetworkEvent; onSample: (event
   {
     const frame = event.targetDepth === 0 ? 'main frame' : `iframe, depth ${event.targetDepth}`;
     const httpError = event.status === null || event.status >= 400;
+    const body = bodyAvailability(event);
     return (
       <li data-kind="network" data-frame={event.targetDepth} data-marked={marked || undefined}>
         <details onToggle={event => setOpen(event.currentTarget.open)}>
@@ -422,6 +492,7 @@ function NetworkRow({ event, onSample }: { event: NetworkEvent; onSample: (event
               {httpError && <span className="http-flag"> HTTP error</span>}
             </span>
             <span className="mono dur">{Math.round(event.durationMs)} ms</span>
+            <span className={`mono cat cat-${body.category}`} data-testid="body-category" title={body.reason}>{CATEGORY_SHORT[body.category]}</span>
             <span className="mono route">{event.route}</span>
           </summary>
           <dl className="facts">
@@ -430,8 +501,7 @@ function NetworkRow({ event, onSample }: { event: NetworkEvent; onSample: (event
             <dt>Type</dt><dd className="mono">{event.mimeType ?? 'unknown'}</dd>
             <dt>Request id</dt><dd><RequestId id={event.id} /></dd>
             <dt>Body</dt>
-            <dd>{event.body.status === 'read'
-              ? 'read (selected fields only)' : `unreadable: ${event.body.reason}`}</dd>
+            <dd>{CATEGORY_LABEL[body.category]}: {body.reason}{event.resourceType ? ` · ${event.resourceType}` : ''}</dd>
           </dl>
           {event.body.status === 'read' && event.body.fields !== null && (
             <details className="json">
@@ -488,17 +558,28 @@ function HostList({ hosts }: { hosts: string[] }) {
   );
 }
 
-/** View-only filters: search, host, method and HTTP status class. Never touches storage or rules. */
-function FilterBar({ rows, filters, setFilters }: { rows: StoredEvent[]; filters: Filters; setFilters: (filters: Filters) => void }) {
+/** View-only filters. Never touches storage or rules. Third-party and tracking read src/technical classifyRequest(). */
+function FilterBar({ rows, filters, setFilters, ctx, ignored, addIgnored, removeIgnored }: {
+  rows: StoredEvent[]; filters: Filters; setFilters: (filters: Filters) => void; ctx: FilterContext;
+  ignored: string[]; addIgnored: (host: string) => void; removeIgnored: (host: string) => void;
+}) {
+  const [ignoreDraft, setIgnoreDraft] = useState('');
+  const [moreOpen, setMoreOpen] = useState(false);
   const network = useMemo(() => rows.flatMap(row => row.event.kind === 'network' ? [row.event] : []), [rows]);
   const hosts = useMemo(() => [...new Set(network.map(event => event.host))].sort(), [network]);
   const methods = useMemo(() => [...new Set(network.map(event => event.method))].sort(), [network]);
-  const active = predicates(filters);
-  const visible = active.length ? network.filter(event => active.every(predicate => predicate.test(event))).length : network.length;
+  const active = predicates(filters, ctx);
+  const hidden = useMemo(() => hiddenReasons(network, filters, ctx), [network, filters, ctx]);
+  const advanced = filters.resourceType || filters.jsonOnly || filters.hideTracking || filters.hideStatic || filters.party || ignored.length;
   if (!rows.length) return null;
   const set = (patch: Partial<Filters>) => setFilters({ ...filters, ...patch });
   return (
     <section className="filter-bar" aria-label="Filter requests">
+      <div className="actions">
+        <button type="button" aria-pressed={filters.resourceType === 'Fetch/XHR' && filters.hideTracking && filters.hideStatic}
+          onClick={() => set(apiTraffic)}>API traffic</button>
+        {active.length > 0 && <button type="button" onClick={() => setFilters(noFilters)}>Clear filters</button>}
+      </div>
       <label>Search endpoint or host
         <input type="search" value={filters.search} onChange={event => set({ search: event.target.value })} placeholder="e.g. /catalog or localhost" /></label>
       <div className="filter-selects">
@@ -509,14 +590,43 @@ function FilterBar({ rows, filters, setFilters }: { rows: StoredEvent[]; filters
         <label>HTTP status<select value={filters.statusClass} onChange={event => set({ statusClass: event.target.value })}>
           <option value="">All statuses</option>{STATUS_CLASSES.map(name => <option key={name}>{name}</option>)}</select></label>
       </div>
-      <p className="active-filters" data-testid="active-filters">
-        <span data-testid="visible-count">{visible} / {network.length}</span> requests shown
-        {active.map(predicate => <span className="chip" key={predicate.id}>{predicate.label}{' '}
-          <button type="button" className="link" aria-label={`Remove filter ${predicate.label}`}
-            onClick={() => set({ [predicate.id]: '' } as Partial<Filters>)}>×</button></span>)}
-        {active.length > 0 && <button type="button" onClick={() => setFilters(noFilters)}>Clear filters</button>}
-      </p>
-      {active.length > 0 && <p className="hint">Filters only change what is listed here. Stored evidence, findings and verdicts are unchanged.</p>}
+      <details className="more-filters" open={moreOpen || !!advanced} onToggle={event => setMoreOpen(event.currentTarget.open)}>
+        <summary>More filters (type, JSON, tracking, static, third-party, ignored hosts)</summary>
+        <div className="filter-selects two">
+          <label>Resource type<select value={filters.resourceType} onChange={event => set({ resourceType: event.target.value })}>
+            <option value="">All types</option>{RESOURCE_TYPES.map(name => <option key={name}>{name}</option>)}</select></label>
+          <label>Party<select value={filters.party} onChange={event => set({ party: event.target.value as Filters['party'] })}>
+            <option value="">All hosts</option><option value="third">Third-party only</option><option value="first">Same host as tab</option></select></label>
+        </div>
+        <label className="check"><input type="checkbox" checked={filters.jsonOnly} onChange={event => set({ jsonOnly: event.target.checked })} /> JSON only</label>
+        <label className="check"><input type="checkbox" checked={filters.hideTracking} onChange={event => set({ hideTracking: event.target.checked })} /> Hide likely tracking</label>
+        <label className="check"><input type="checkbox" checked={filters.hideStatic} onChange={event => set({ hideStatic: event.target.checked })} /> Hide static</label>
+        <div className="ignored" data-testid="ignored-hosts">
+          <label>Ignored hosts (treated as tracking; saved in this browser)
+            <input value={ignoreDraft} onChange={event => setIgnoreDraft(event.target.value)} placeholder="host or host:port"
+              onKeyDown={event => { if (event.key === 'Enter') { addIgnored(ignoreDraft); setIgnoreDraft(''); } }} /></label>
+          <button type="button" onClick={() => { addIgnored(ignoreDraft); setIgnoreDraft(''); }}>Add ignored host</button>
+          {ignored.length === 0 && <p className="hint">No ignored hosts. Nothing is ignored by default.</p>}
+          <ul>{ignored.map(host => <li key={host}><span className="mono wrap">{host}</span>{' '}
+            <button type="button" className="link" aria-label={`Remove ignored host ${host}`} onClick={() => removeIgnored(host)}>remove</button></li>)}</ul>
+        </div>
+      </details>
+      {active.length > 0 && (
+        <p className="active-filters" data-testid="active-filters">
+          Active filters:
+          {active.map(predicate => <span className="chip" key={predicate.id}>{predicate.label}{' '}
+            <button type="button" className="link" aria-label={`Remove filter ${predicate.label}`}
+              onClick={() => set({ [predicate.id]: noFilters[predicate.id] } as Partial<Filters>)}>×</button></span>)}
+        </p>
+      )}
+      {active.length > 0 && <p className="hint">Filters only change what is listed. Stored evidence, findings and verdicts are unchanged.</p>}
+      {hidden.length > 0 && (
+        <details className="hidden-reasons" data-testid="hidden-reasons">
+          <summary>Why were {hidden.length} request{hidden.length === 1 ? '' : 's'} hidden? (tracking, static)</summary>
+          <ul>{hidden.slice(0, 30).map(({ event, reason }) => <li key={event.id}>
+            <span className="mono wrap">{event.method} {event.host}{event.route}</span> · {reason}</li>)}</ul>
+        </details>
+      )}
     </section>
   );
 }

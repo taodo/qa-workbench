@@ -1,11 +1,12 @@
 import { RequestId } from './RequestId.js';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import type { NetworkEvent } from '../shared/events.js';
+import type { CaptureEvent, ConsoleEvent, NetworkEvent } from '../shared/events.js';
+import type { TechnicalFinding } from '../technical/index.js';
 import {
   CHANNEL, deleteAnnotation, deleteAttachment, listAnnotations, listAttachments, saveAnnotation, saveAttachment,
 } from '../store/index.js';
 import type { Annotation, Attachment, ScreenshotReply } from '../store/index.js';
-import { buildReport, describeRule, redactText, reportName, subjectKey } from '../report/index.js';
+import { buildReport, buildTechnicalReport, describeRule, eventKey, redactText, reportName, subjectKey } from '../report/index.js';
 import type { Finding, FindingSet } from '../report/index.js';
 import { clock } from './format.js';
 
@@ -42,18 +43,25 @@ export function useExtras(sessionId: string | undefined): Extras | null {
 // ---- Subject helpers ------------------------------------------------------------------------
 export interface Subject {
   subject: string;
-  event: NetworkEvent;
+  event: NetworkEvent | ConsoleEvent;
   finding?: Pick<Finding, 'verdict' | 'rule' | 'counterparts'>;
+  /** Set for a technical finding: the report uses the technical template. */
+  technical?: TechnicalFinding;
 }
 
-function useSubject({ subject, event, finding }: Subject) {
+function useSubject({ subject, event, finding, technical }: Subject) {
   const extras = useContext(ExtrasContext);
   const annotation = extras?.annotations.get(subject);
   const attachment = extras?.attachments.get(subject);
-  const report = () => buildReport({
-    sessionId: event.sessionId, event, finding, note: annotation?.text ?? null,
-    screenshotName: attachment?.name ?? null,
-  });
+  const report = () => technical
+    ? buildTechnicalReport({
+      sessionId: event.sessionId, finding: technical, event, note: annotation?.text ?? null,
+      screenshotName: attachment?.name ?? null,
+    })
+    : buildReport({
+      sessionId: event.sessionId, event: event as NetworkEvent, finding, note: annotation?.text ?? null,
+      screenshotName: attachment?.name ?? null,
+    });
   return { extras, annotation, attachment, report };
 }
 
@@ -306,3 +314,67 @@ export function EvidenceJson({ event, label }: { event: NetworkEvent; label: str
 }
 
 export { subjectKey };
+
+// ---- Technical findings (no profile needed) -------------------------------------------------
+const KIND_LABEL: Record<TechnicalFinding['kind'], string> = {
+  'http-4xx': '⚠ HTTP 4xx', 'http-5xx': '✗ HTTP 5xx', 'network-failure': '✗ Network failure',
+  'console-error': '⚠ Console error', 'uncaught-exception': '✗ Uncaught exception',
+};
+
+export const technicalKey = (finding: TechnicalFinding) => subjectKey(finding.eventId, `technical:${finding.kind}`);
+
+export function TechnicalFindings({ findings, events }: { findings: TechnicalFinding[]; events: CaptureEvent[] }) {
+  const extras = useContext(ExtrasContext);
+  const index = useMemo(() => {
+    const map = new Map<string, NetworkEvent | ConsoleEvent>();
+    for (const event of events) if (event.kind !== 'capture-status') map.set(eventKey(event), event);
+    return map;
+  }, [events]);
+  return (
+    <section className="technical" aria-label="Technical findings" data-testid="technical-findings">
+      <h2><span className="source source-technical">Technical</span> Technical findings <span className="mono" data-testid="technical-count">{findings.length}</span></h2>
+      <p className="hint">Found automatically from HTTP status, network failures and console output. No profile or assertion is needed. These are separate from assertion findings below.</p>
+      {!findings.length && <p className="empty" data-testid="no-technical">No technical findings: no HTTP 4xx/5xx, network failure, console error or uncaught exception was captured.</p>}
+      <ol>
+        {findings.map(finding => {
+          const event = index.get(finding.evidenceRefs[0]);
+          const key = technicalKey(finding);
+          const marked = extras?.annotations.has(key) ?? false;
+          return (
+            <li className="tech-finding" key={finding.id} data-kind={finding.kind} data-event={finding.eventId} data-source="technical">
+              <details>
+                <summary>
+                  <span className="verdict kind">{KIND_LABEL[finding.kind]}</span>
+                  <span className="source source-technical">Technical</span>
+                  {marked && <span className="bad"> <span aria-hidden="true">⚑</span> Bug marked</span>}
+                  <span className="rule wrap">{finding.title}</span>
+                  <span className="reason wrap mono">{finding.detail}</span>
+                </summary>
+                <dl className="facts evidence">
+                  <dt>Source</dt><dd>Technical finding (automatic)</dd>
+                  <dt>Kind</dt><dd className="mono">{finding.kind}</dd>
+                  <dt>Time</dt><dd className="mono">{clock(finding.timestamp, true)}</dd>
+                  {event?.kind === 'network' && <>
+                    <dt>Request</dt><dd className="mono wrap">{event.method} {event.host}{event.route}</dd>
+                    <dt>Request id</dt><dd><RequestId id={event.id} /></dd>
+                    {event.failure
+                      ? <><dt>Failure</dt><dd className="mono wrap">{[event.failure.errorText, event.failure.blockedReason].filter(Boolean).join(' · ')}</dd></>
+                      : <><dt>HTTP status</dt><dd className="mono">{event.status ?? 'no response'}</dd></>}
+                  </>}
+                  {event?.kind === 'console' && <>
+                    <dt>Console</dt><dd className="mono wrap">{event.source} · {event.level}</dd>
+                    <dt>Text</dt><dd className="mono wrap">{event.messages.join(' ') || '(no text)'}</dd>
+                    <dt>Event id</dt><dd><RequestId id={finding.eventId} /></dd>
+                  </>}
+                  {!event && <><dt>Evidence</dt><dd>event no longer available</dd></>}
+                </dl>
+                {event && <BugControls subject={key} event={event} technical={finding} />}
+              </details>
+              {event && <div className="card-actions"><CopyReport subject={key} event={event} technical={finding} /></div>}
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}

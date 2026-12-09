@@ -93,3 +93,26 @@ test('the report keeps its own labels: the final pass does not touch "Session:"'
   assert.match(text, /^- \*\*Session:\*\* `abc12345-aaaa`$/m);
   assert.ok(!text.includes('[REDACTED]'));
 });
+
+test('technical report: whitelisted fields, full request id, masked console text', async () => {
+  const { buildTechnicalReport, eventKey } = await import('../dist/report/index.js');
+  const { technicalFindings } = await import('../dist/technical/index.js');
+  const failed = { ...net('["s","L","9.1"]', '/api/save', null, { n: 1 }), version: 3, status: null,
+    failure: { errorText: 'net::ERR_CONNECTION_RESET', canceled: false },
+    body: { status: 'unreadable', reason: 'loading-failed' } };
+  const consoleEvent = { version: 3, sessionId: 's', timestamp: 1_700_000_000_500, kind: 'console', source: 'consoleAPICalled',
+    level: 'error', messages: ['save failed Bearer abc.def.ghi user@example.test'], targetId: 't', targetType: 'page',
+    targetDepth: 0, frameId: null, frameType: 'main' };
+  const findings = technicalFindings([failed, consoleEvent]);
+  assert.deepEqual(findings.map(f => f.kind), ['network-failure', 'console-error']);
+  const byKey = new Map([[eventKey(failed), failed], [eventKey(consoleEvent), consoleEvent]]);
+  const [netReport, consoleReport] = findings.map(finding => buildTechnicalReport({
+    sessionId: 's', finding, event: byKey.get(finding.evidenceRefs[0]), note: 'clicked save', screenshotName: 'x.png' }));
+  assert.match(netReport, /- \*\*Source:\*\* Technical finding/);
+  assert.match(netReport, /- \*\*Request id:\*\* `\["s","L","9\.1"\]`/);
+  assert.match(netReport, /- \*\*Failure:\*\* net::ERR_CONNECTION_RESET/);
+  assert.ok(!netReport.includes('**Verdict:**'));
+  assert.match(consoleReport, /- \*\*Event id:\*\*/);
+  for (const leak of ['abc.def.ghi', 'user@example.test']) assert.ok(!consoleReport.includes(leak), leak);
+  assert.match(consoleReport, /> clicked save/);
+});

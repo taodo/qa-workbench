@@ -141,3 +141,24 @@ button[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg)
 .head button { min-height: 28px; padding: 3px 10px; }
 .hint.small { font-size: 12px; }
 .head .facts { font-size: 12px; }
+.findings-wrap { flex: 1; min-height: 220px; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: 8px; }
+.findings-wrap .findings { flex: none; min-height: 0; }
+.findings-wrap .finding-list { overflow: visible; }
+.assertion-head { margin-top: 6px; }
+.source { display: inline-block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em;
+  padding: 0 6px; border-radius: 4px; border: 1px solid currentColor; vertical-align: middle; }
+.source-technical { color: var(--warn); } .source-assertion { color: var(--accent); }
+.technical { border: 1px solid var(--warn); border-radius: 6px; background: var(--card); padding: 8px; display: grid; gap: 6px; }
+.technical h2 { margin: 0; }
+.technical ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.tech-finding { border: 1px solid var(--line); border-left: 4px solid var(--warn); border-radius: 6px; padding: 6px 8px; background: var(--bg); }
+.tech-finding summary { cursor: pointer; display: grid; gap: 2px; overflow-wrap: anywhere; }
+.verdict.kind { color: var(--warn); }
+.cat { color: var(--muted); border: 1px solid var(--line); border-radius: 8px; padding: 0 6px; font-size: 11px; }
+.count-note { color: var(--muted); font-weight: 400; }
+.filter-bar .check { display: flex; gap: 6px; align-items: center; }
+.filter-bar .check input { width: auto; }
+.filter-selects.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.more-filters summary, .hidden-reasons summary { cursor: pointer; }
+.ignored { display: grid; gap: 4px; margin-top: 4px; }
+.ignored ul, .hidden-reasons ul { margin: 0; padding-left: 16px; }

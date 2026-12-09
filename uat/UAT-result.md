@@ -7,8 +7,13 @@
 
 | Bước | Nội dung | PASS/FAIL | Ghi chú |
 |---|---|---|---|
-| 0 | `npm run uat:fixtures` chạy, in 2 URL | | |
+| 0 | `npm run uat:fixtures` chạy, in 3 URL (A 4710, B 4711, C 4712) | | |
 | 0 | Load unpacked `dist/`, mở được side panel từ biểu tượng | | |
+| C1 | Flow C, không profile: Start → "4. Technical cases (fixture)" → Stop | | |
+| C2 | Technical findings đúng 5 loại (4xx, 5xx, network failure, console error, exception), tách khỏi Assertion findings | | |
+| C3 | Response bodies nhóm theo lý do (not JSON ≠ lỗi); dòng request có nhãn body | | |
+| C4 | API traffic ẩn tracking/static, có lý do; Clear filters khôi phục đủ | | |
+| C5 | Mark bug + screenshot + Copy report của technical finding (không token) | | |
 | A0 | Chế độ "Monitoring only" + nút Create profile hiện cạnh Start; Findings nói "No assertions ran" khi chưa có profile | | |
 | A1 | Create profile → Map this request → tạo profile "Fixture inventory" (3 assertion); chế độ chuyển sang "Validating" | | |
 | A2 | Chạy flow, 7 request có đúng verdict như bảng (3 FAIL, 7 skipped) | | |

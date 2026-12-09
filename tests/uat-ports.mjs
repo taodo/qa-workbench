@@ -23,7 +23,7 @@ let context;
 try {
   let l = launch(); await ready(l);
   const urls = [...l.text().matchAll(/http:\/\/[^\s]+/g)].map(m => m[0]);
-  assert.deepEqual(urls, ['http://localhost:4710/', 'http://127.0.0.1:4711/']);
+  assert.deepEqual(urls, ['http://localhost:4710/', 'http://127.0.0.1:4711/', 'http://localhost:4712/']); // Flows A, B, C
   out.push(`- PASS launcher prints fixed URLs ${urls.join(' , ')}`);
 
   const busy = launch(); const code = await busy.exited;
