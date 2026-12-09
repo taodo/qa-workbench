@@ -1,0 +1,450 @@
+# T01 live acceptance
+
+Chrome executable: D:\DevTools\PlaywrightBrowsers\chromium-1255\chrome-win64\chrome.exe
+Chrome product: Chrome/159.0.8154.6
+
+Fixture records only /sample requests.
+
+- FAIL a main (page, depth 0): Expected values to be strictly deep-equal:
++ actual - expected
+... Skipped lines
+
+  [
+    {
+      method: 'GET',
+      route: '/sample/main/active/repeat',
+      status: 200
+...
+    {
++     method: 'GET',
++     route: '/sample/main/active/binary',
++     status: 200
++   },
++   {
+      method: 'POST',
+      route: '/sample/main/active/write',
+      status: 201
+    },
+-   {
+-     method: 'GET',
+-     route: '/sample/main/active/binary',
+-     status: 200
+-   }
+  ]
+
+- FAIL b main (page, depth 0): Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    'main-first',
+    'main-second',
++   null,
+    'main-xhr',
+-   null
+  ]
+
+- PASS c main (page, depth 0): 4 post-Stop server requests, 0 captured
+- PASS d main (page, depth 0): target_closed at 2026-12-09T08:37:42.121Z; 4 subsequent server requests, 0 captured
+- PASS f main (page, depth 0): log, console error and uncaught exception captured
+- FAIL a child (iframe, depth 1): Expected values to be strictly deep-equal:
++ actual - expected
+... Skipped lines
+
+  [
+    {
+      method: 'GET',
+      route: '/sample/child/active/repeat',
+      status: 200
+...
+      method: 'GET',
++     route: '/sample/child/active/binary',
++     status: 200
++   },
++   {
++     method: 'GET',
+      route: '/sample/child/active/repeat',
+      status: 200
+    },
+    {
+      method: 'POST',
+...
+    },
+-   {
+-     method: 'GET',
+-     route: '/sample/child/active/binary',
+-     status: 200
+-   }
+  ]
+
+- FAIL b child (iframe, depth 1): Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    'child-first',
++   null,
+    'child-second',
+    'child-xhr',
+-   null
+  ]
+
+- PASS c child (iframe, depth 1): 4 post-Stop server requests, 0 captured
+- PASS d child (iframe, depth 1): target_closed at 2026-12-09T08:37:42.121Z; 4 subsequent server requests, 0 captured
+- PASS f child (iframe, depth 1): log, console error and uncaught exception captured
+- FAIL a nested (iframe, depth 2): Expected values to be strictly deep-equal:
++ actual - expected
+... Skipped lines
+
+  [
+    {
+      method: 'GET',
+      route: '/sample/nested/active/repeat',
+      status: 200
+...
+    {
++     method: 'GET',
++     route: '/sample/nested/active/binary',
++     status: 200
++   },
++   {
+      method: 'POST',
+      route: '/sample/nested/active/write',
+      status: 201
+    },
+-   {
+-     method: 'GET',
+-     route: '/sample/nested/active/binary',
+-     status: 200
+-   }
+  ]
+
+- FAIL b nested (iframe, depth 2): Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    'nested-first',
+    'nested-second',
++   null,
+    'nested-xhr',
+-   null
+  ]
+
+- PASS c nested (iframe, depth 2): 4 post-Stop server requests, 0 captured
+- PASS d nested (iframe, depth 2): target_closed at 2026-12-09T08:37:42.121Z; 4 subsequent server requests, 0 captured
+- PASS f nested (iframe, depth 2): log, console error and uncaught exception captured
+- PASS selected-tab isolation: 12 requests on another tab, 0 captured
+- PASS e all frames: zero fixture token, cookie or query marker matches in saved evidence
+
+file:///C:/Users/admin/AppData/Local/Temp/claude/55155867f5bae909/75311dd9-4b1a-4f72-abfe-1d813dc53305/scratchpad/base/tests/live.mjs:163
+  if (results.length) throw new AggregateError(results, 'Live comparison failed');
+                            ^
+
+AggregateError: Live comparison failed
+    at file:///C:/Users/admin/AppData/Local/Temp/claude/55155867f5bae909/75311dd9-4b1a-4f72-abfe-1d813dc53305/scratchpad/base/tests/live.mjs:163:29 {
+  [errors]: [
+    AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+    + actual - expected
+    ... Skipped lines
+    
+      [
+        {
+          method: 'GET',
+          route: '/sample/main/active/repeat',
+          status: 200
+    ...
+        {
+    +     method: 'GET',
+    +     route: '/sample/main/active/binary',
+    +     status: 200
+    +   },
+    +   {
+          method: 'POST',
+          route: '/sample/main/active/write',
+          status: 201
+        },
+    -   {
+    -     method: 'GET',
+    -     route: '/sample/main/active/binary',
+    -     status: 200
+    -   }
+      ]
+    
+        at file:///C:/Users/admin/AppData/Local/Temp/claude/55155867f5bae909/75311dd9-4b1a-4f72-abfe-1d813dc53305/scratchpad/base/tests/live.mjs:107:14
+        at check (file:///C:/Users/admin/AppData/Local/Temp/claude/55155867f5bae909/75311dd9-4b1a-4f72-abfe-1d813dc53305/scratchpad/base/tests/live.mjs:94:43)
+        at file:///C:/Users/admin/AppData/Local/Temp/claude/55155867f5bae909/75311dd9-4b1a-4f72-abfe-1d813dc53305/scratchpad/base/tests/live.mjs:106:5 {
+      generatedMessage: true,
+      code: 'ERR_ASSERTION',
+      actual: [
+        {
+          method: 'GET',
+          route: '/sample/main/active/repeat',
+          status: 200
+        },
+        {
+          method: 'GET',
+          route: '/sample/main/active/repeat',
+          status: 200
+        },
+        {
+          method: 'GET',
+          route: '/sample/main/active/binary',
+          status: 200
+        },
+        {
+          method: 'POST',
+          route: '/sample/main/active/write',
+          status: 201
+        }
+      ],
+      expected: [
+        {
+          method: 'GET',
+          route: '/sample/main/active/repeat',
+          status: 200
+        },
+        {
+          method: 'GET',
+          route: '/sample/main/active/repeat',
+          status: 200
+        },
+        {
+          method: 'POST',
+          route: '/sample/main/active/write',
+          status: 201
+        },
+        {
+          method: 'GET',
+          route: '/sample/main/active/binary',
+          status: 200
+        }
+      ],
+      operator: 'deepStrictEqual',
+      diff: 'simple'
+    },
+    AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+        'main-first',
+        'main-second',
+    +   null,
+        'main-xhr',
+    -   null
+      ]
+    
+        at file:///C:/Users/admin/AppData/Local/Temp/claude/55155867f5bae909/75311dd9-4b1a-4f72-abfe-1d813dc53305/scratchpad/base/tests/live.mjs:114:14
+        at check (file:///C:/Users/admin/AppData/Local/Temp/claude/55155867f5bae909/75311dd9-4b1a-4f72-abfe-1d813dc53305/scratchpad/base/tests/live.mjs:94:43)
+        at file:///C:/Users/admin/AppData/Local/Temp/claude/55155867f5bae909/75311dd9-4b1a-4f72-abfe-1d813dc53305/scratchpad/base/tests/live.mjs:113:5 {
+      generatedMessage: true,
+      code: 'ERR_ASSERTION',
+      actual: [ 'main-first', 'main-second', null, 'main-xhr' ],
+      expected: [ 'main-first', 'main-second', 'main-xhr', null ],
+      operator: 'deepStrictEqual',
+      diff: 'simple'
+    },
+    AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+    + actual - expected
+    ... Skipped lines
+    
+      [
+        {
+          method: 'GET',
+          route: '/sample/child/active/repeat',
+          status: 200
+    ...
+          method: 'GET',
+    +     route: '/sample/child/active/binary',
+    +     status: 200
+    +   },
+    +   {
+    +     method: 'GET',
+          route: '/sample/child/active/repeat',
+          status: 200
+        },
+        {
+          method: 'POST',
+    ...
+        },
+    -   {
+    -     method: 'GET',
+    -     route: '/sample/child/active/binary',
+    -     status: 200
+    -   }
+      ]
+    
+        at file:///C:/Users/admin/AppData/Local/Temp/claude/55155867f5bae909/75311dd9-4b1a-4f72-abfe-1d813dc53305/scratchpad/base/tests/live.mjs:107:14
+        at check (file:///C:/Users/admin/AppData/Local/Temp/claude/55155867f5bae909/75311dd9-4b1a-4f72-abfe-1d813dc53305/scratchpad/base/tests/live.mjs:94:43)
+        at file:///C:/Users/admin/AppData/Local/Temp/claude/55155867f5bae909/75311dd9-4b1a-4f72-abfe-1d813dc53305/scratchpad/base/tests/live.mjs:106:5 {
+      generatedMessage: true,
+      code: 'ERR_ASSERTION',
+      actual: [
+        {
+          method: 'GET',
+          route: '/sample/child/active/repeat',
+          status: 200
+        },
+        {
+          method: 'GET',
+          route: '/sample/child/active/binary',
+          status: 200
+        },
+        {
+          method: 'GET',
+          route: '/sample/child/active/repeat',
+          status: 200
+        },
+        {
+          method: 'POST',
+          route: '/sample/child/active/write',
+          status: 201
+        }
+      ],
+      expected: [
+        {
+          method: 'GET',
+          route: '/sample/child/active/repeat',
+          status: 200
+        },
+        {
+          method: 'GET',
+          route: '/sample/child/active/repeat',
+          status: 200
+        },
+        {
+          method: 'POST',
+          route: '/sample/child/active/write',
+          status: 201
+        },
+        {
+          method: 'GET',
+          route: '/sample/child/active/binary',
+          status: 200
+        }
+      ],
+      operator: 'deepStrictEqual',
+      diff: 'simple'
+    },
+    AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+        'child-first',
+    +   null,
+        'child-second',
+        'child-xhr',
+    -   null
+      ]
+    
+        at file:///C:/Users/admin/AppData/Local/Temp/claude/55155867f5bae909/75311dd9-4b1a-4f72-abfe-1d813dc53305/scratchpad/base/tests/live.mjs:114:14
+        at check (file:///C:/Users/admin/AppData/Local/Temp/claude/55155867f5bae909/75311dd9-4b1a-4f72-abfe-1d813dc53305/scratchpad/base/tests/live.mjs:94:43)
+        at file:///C:/Users/admin/AppData/Local/Temp/claude/55155867f5bae909/75311dd9-4b1a-4f72-abfe-1d813dc53305/scratchpad/base/tests/live.mjs:113:5 {
+      generatedMessage: true,
+      code: 'ERR_ASSERTION',
+      actual: [ 'child-first', null, 'child-second', 'child-xhr' ],
+      expected: [ 'child-first', 'child-second', 'child-xhr', null ],
+      operator: 'deepStrictEqual',
+      diff: 'simple'
+    },
+    AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+    + actual - expected
+    ... Skipped lines
+    
+      [
+        {
+          method: 'GET',
+          route: '/sample/nested/active/repeat',
+          status: 200
+    ...
+        {
+    +     method: 'GET',
+    +     route: '/sample/nested/active/binary',
+    +     status: 200
+    +   },
+    +   {
+          method: 'POST',
+          route: '/sample/nested/active/write',
+          status: 201
+        },
+    -   {
+    -     method: 'GET',
+    -     route: '/sample/nested/active/binary',
+    -     status: 200
+    -   }
+      ]
+    
+        at file:///C:/Users/admin/AppData/Local/Temp/claude/55155867f5bae909/75311dd9-4b1a-4f72-abfe-1d813dc53305/scratchpad/base/tests/live.mjs:107:14
+        at check (file:///C:/Users/admin/AppData/Local/Temp/claude/55155867f5bae909/75311dd9-4b1a-4f72-abfe-1d813dc53305/scratchpad/base/tests/live.mjs:94:43)
+        at file:///C:/Users/admin/AppData/Local/Temp/claude/55155867f5bae909/75311dd9-4b1a-4f72-abfe-1d813dc53305/scratchpad/base/tests/live.mjs:106:5 {
+      generatedMessage: true,
+      code: 'ERR_ASSERTION',
+      actual: [
+        {
+          method: 'GET',
+          route: '/sample/nested/active/repeat',
+          status: 200
+        },
+        {
+          method: 'GET',
+          route: '/sample/nested/active/repeat',
+          status: 200
+        },
+        {
+          method: 'GET',
+          route: '/sample/nested/active/binary',
+          status: 200
+        },
+        {
+          method: 'POST',
+          route: '/sample/nested/active/write',
+          status: 201
+        }
+      ],
+      expected: [
+        {
+          method: 'GET',
+          route: '/sample/nested/active/repeat',
+          status: 200
+        },
+        {
+          method: 'GET',
+          route: '/sample/nested/active/repeat',
+          status: 200
+        },
+        {
+          method: 'POST',
+          route: '/sample/nested/active/write',
+          status: 201
+        },
+        {
+          method: 'GET',
+          route: '/sample/nested/active/binary',
+          status: 200
+        }
+      ],
+      operator: 'deepStrictEqual',
+      diff: 'simple'
+    },
+    AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+        'nested-first',
+        'nested-second',
+    +   null,
+        'nested-xhr',
+    -   null
+      ]
+    
+        at file:///C:/Users/admin/AppData/Local/Temp/claude/55155867f5bae909/75311dd9-4b1a-4f72-abfe-1d813dc53305/scratchpad/base/tests/live.mjs:114:14
+        at check (file:///C:/Users/admin/AppData/Local/Temp/claude/55155867f5bae909/75311dd9-4b1a-4f72-abfe-1d813dc53305/scratchpad/base/tests/live.mjs:94:43)
+        at file:///C:/Users/admin/AppData/Local/Temp/claude/55155867f5bae909/75311dd9-4b1a-4f72-abfe-1d813dc53305/scratchpad/base/tests/live.mjs:113:5 {
+      generatedMessage: true,
+      code: 'ERR_ASSERTION',
+      actual: [ 'nested-first', 'nested-second', null, 'nested-xhr' ],
+      expected: [ 'nested-first', 'nested-second', 'nested-xhr', null ],
+      operator: 'deepStrictEqual',
+      diff: 'simple'
+    }
+  ]
+}
+
+Node.js v24.20.0

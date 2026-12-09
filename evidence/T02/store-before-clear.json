@@ -1,0 +1,16 @@
+{
+  "sessions": [
+    {
+      "sessionId": "5a8c622f-0821-46ad-af02-a21facd71e64",
+      "tabId": 353855324,
+      "startedAt": 1796805481031,
+      "endedAt": 1796805482303,
+      "state": "stopped",
+      "interruptedReason": null,
+      "network": 36,
+      "console": 9
+    }
+  ],
+  "eventCount": 47,
+  "current": "5a8c622f-0821-46ad-af02-a21facd71e64"
+}

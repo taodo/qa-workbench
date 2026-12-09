@@ -1,0 +1,23 @@
+
+> qa-workbench@0.1.0 test
+> npm run build && node --test "tests/*.test.mjs"
+
+
+> qa-workbench@0.1.0 build
+> tsc && tsc -p tsconfig.sidepanel.json && node build.mjs
+
+✔ selection preserves array shape and masks requested sensitive keys (1.5776ms)
+✔ normalize route drops queries, fragment and URL credentials (0.1758ms)
+✔ unstructured text is discarded and malformed JSON emits a reason (0.1779ms)
+✔ events persist in order, are deduplicated by network id and counted (12.3756ms)
+✔ a new session replaces the previous one; late events for a replaced session are dropped (3.6359ms)
+✔ worker restart closes a recording session as interrupted and keeps its events (1.3406ms)
+✔ clearSession deletes the session data and unsets current (1.2073ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 121.4316
