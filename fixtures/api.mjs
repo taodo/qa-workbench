@@ -119,11 +119,13 @@ async function startFlow(flow, port, requests, logger) {
   };
 }
 
-export async function apiFixture({ ports = [4713, 4714], logger } = {}) {
+export async function apiFixture({ ports = [4713, 4714], logger, ipv4Only = false } = {}) {
   const requests = [];
   const servers = [];
   try {
-    for (const [index, flow] of apiFlows.entries()) servers.push(await startFlow(flow, ports[index], requests, logger));
+    for (const [index, flow] of apiFlows.entries()) {
+      servers.push(await startFlow(ipv4Only ? { ...flow, host: '127.0.0.1' } : flow, ports[index], requests, logger));
+    }
   } catch (error) {
     await Promise.all(servers.map(server => server.close()));
     throw error;

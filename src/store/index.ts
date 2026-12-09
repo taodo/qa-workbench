@@ -1,3 +1,5 @@
+import { normalizeScenario } from '../perf/scenario.js';
+import type { PerfRun, Scenario } from '../perf/types.js';
 import type { Profile } from '../profiles/index.js';
 import { EVENT_VERSION } from '../shared/events.js';
 import type { CaptureEvent, CaptureStatusEvent } from '../shared/events.js';
@@ -44,7 +46,7 @@ let dbPromise: Promise<IDBDatabase> | undefined;
 
 function open(): Promise<IDBDatabase> {
   dbPromise ??= new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, 4);
+    const request = indexedDB.open(DB_NAME, 5);
     request.onupgradeneeded = event => {
       const db = request.result;
       if (event.oldVersion < 1) {
@@ -63,6 +65,10 @@ function open(): Promise<IDBDatabase> {
       if (event.oldVersion < 4) {
         db.createObjectStore('requestDetails', { keyPath: 'eventId' }).createIndex('bySession', 'sessionId');
         db.createObjectStore('savedRequests', { keyPath: 'id' });
+      }
+      if (event.oldVersion < 5) {
+        db.createObjectStore('scenarios', { keyPath: 'id' });
+        db.createObjectStore('perfRuns', { keyPath: 'id' });
       }
     };
     request.onsuccess = () => {
@@ -390,3 +396,38 @@ export async function dumpExtras() {
     profiles, sessionProfile: sessionProfile ?? null,
   };
 }
+
+type PerfStores = { scenarios: Scenario; perfRuns: PerfRun };
+
+async function getPerfRecord<K extends keyof PerfStores>(store: K, id: string): Promise<PerfStores[K] | null> {
+  const db = await open();
+  return (await wrap(db.transaction(store).objectStore(store).get(id))) ?? null;
+}
+
+async function listPerfRecords<K extends keyof PerfStores>(store: K): Promise<PerfStores[K][]> {
+  const db = await open();
+  return wrap(db.transaction(store).objectStore(store).getAll());
+}
+
+async function writePerfRecord<K extends keyof PerfStores>(store: K, change: (objects: IDBObjectStore) => void) {
+  const db = await open();
+  const tx = db.transaction(store, 'readwrite');
+  const finished = done(tx);
+  change(tx.objectStore(store));
+  await finished;
+}
+
+export const getScenario = (id: string) => getPerfRecord('scenarios', id);
+export const listScenarios = () => listPerfRecords('scenarios');
+export async function saveScenario(scenario: Scenario): Promise<Scenario> {
+  const safe = normalizeScenario(scenario);
+  await writePerfRecord('scenarios', store => { store.put(safe); });
+  return safe;
+}
+export const deleteScenario = (id: string) => writePerfRecord('scenarios', store => { store.delete(id); });
+
+export const getPerfRun = (id: string) => getPerfRecord('perfRuns', id);
+export const listPerfRuns = () => listPerfRecords('perfRuns');
+/** Persist a validated and sanitized run produced by a Performance Lab CSV importer. */
+export const savePerfRun = (run: PerfRun) => writePerfRecord('perfRuns', store => { store.put(run); });
+export const deletePerfRun = (id: string) => writePerfRecord('perfRuns', store => { store.delete(id); });
