@@ -1,6 +1,6 @@
 # Task board và gates
 
-**Hiện tại:** M1–M3 INTEGRATED trên main local (e64694d; bản ghi 42151e4). Candidate M4 giữ nguyên: m4-api-workspace @ 9f3437e (code e68f000), UAT PENDING. M5 Performance Lab + M5-S (summary, export) OPEN trên m5-performance-lab, base 9f3437e, phụ thuộc M4 (Tao cho làm trước UAT M4; UAT M4 + M5 gộp vào ngày 2026-12-10, ghi kết quả riêng). M6 chưa mở. Chưa push. Lead giữ quyền ghi TASKS.md/PROGRESS.md.
+**Hiện tại:** M1–M3 INTEGRATED trên main local (e64694d; bản ghi 42151e4). Candidate M4: m4-api-workspace @ 9f3437e (code e68f000), UAT PENDING. M5 + M5-S READY FOR HUMAN UAT trên m5-performance-lab (base 9f3437e, phụ thuộc M4), tested code 396ee0f. UAT M4 + M5 ngày 2026-12-10, kết quả ghi riêng. M6 chưa mở. Chưa merge, chưa push. Lead giữ quyền ghi TASKS.md/PROGRESS.md.
 
 | ID | Milestone / owner đề xuất | Phạm vi được sửa khi claim | Điều kiện để đóng |
 |---|---|---|---|
@@ -16,8 +16,8 @@ Sau mỗi task, ghi kết quả thực tế vào PROGRESS.md và bàn giao trư�
 | M4-C DONE | M4 / Sol 6.2 (nhánh taodo/m4-core, worktree con) | Xem Architecture.md mục "M4 API Workspace: phạm vi đã duyệt và contract" | F1 dữ liệu inspect, F2 model và validation, F3 gửi request, F4 so sánh, F5 lưu và export; test tự động và live; AC02–AC10, AC14 phần core. |
 | M4-U DONE (chờ UAT) | M4 / Sonnet 5.5 (m4-api-workspace) | Như trên, phần UI | UI API Workspace, sửa UX tách tab (M4-T), test trình duyệt; AC01–AC14 phần UI; một build UAT hợp nhất. |
 
-| M5-C OPEN | M5 / Sol 6.2 (worktree con, nhánh từ m5-performance-lab) | Architecture.md mục "M5 Performance Lab và M5-S" | Scenario model, validation, exporter JMX/k6, parser JTL CSV/k6 CSV, metrics, ngưỡng; summary/grouping và export JSON/Markdown; smoke JMeter 5.6.3 và k6 thật trên fixture local; đối chiếu metric với output engine. |
-| M5-U OPEN | M5 / Sonnet 5.5 (m5-performance-lab) | Như trên, phần UI | UI chọn request → scenario → workload/ngưỡng → export → import → kết quả; summary sau Stop/import; Export JSON/Markdown; test native; UAT guide M4+M5. |
+| M5-C DONE | M5 / Sol 6.2 (worktree con, nhánh từ m5-performance-lab) | Architecture.md mục "M5 Performance Lab và M5-S" | Scenario model, validation, exporter JMX/k6, parser JTL CSV/k6 CSV, metrics, ngưỡng; summary/grouping và export JSON/Markdown; smoke JMeter 5.6.3 và k6 thật trên fixture local; đối chiếu metric với output engine. |
+| M5-U DONE (chờ UAT) | M5 / Sonnet 5.5 (m5-performance-lab) | Như trên, phần UI | UI chọn request → scenario → workload/ngưỡng → export → import → kết quả; summary sau Stop/import; Export JSON/Markdown; test native; UAT guide M4+M5. |
 
 **Queue chưa mở:** M6 Regression Compare.
 
@@ -39,3 +39,4 @@ Claim: M4-U + M4-T | holder: Sonnet 5.5 (claude, dispatch ctx_c53fecaa3cc1) | m4
 Release: M4-C (Sol, f6e709a, merged 9f93518) và M4-U + M4-T (Sonnet, e68f000) | quyền ghi TASKS.md/PROGRESS.md ở lead | 2026-12-09
 Claim: M5-C + M5-S logic | holder: Sol 6.2 (codex, dispatch ctx_d1a60940a4b7) | child worktree m5-core | base 1456b8b | target m5-performance-lab | src/perf, src/summary, src/export, src/store (v5), src/background (only if needed), fixtures (minimal), scripts/tests (new), package.json scripts, evidence/M5/core | 2026-12-09
 Claim: M5-U + M5-S UI | holder: Sonnet 5.5 (claude, dispatch ctx_6aac10d7e681) | m5-performance-lab / D:\Project\qa-workbench | base 1456b8b | target main only with Tao's authorization | src/sidepanel, tests (UI/native), evidence/M5/ui, uat/, Design.md (as built) | 2026-12-09
+Release: M5-C + M5-S logic (Sol, 9e27ec7, merged 924ce5c) và M5-U (Sonnet, 396ee0f) | quyền ghi TASKS.md/PROGRESS.md ở lead | 2026-12-09

@@ -323,3 +323,30 @@ Giữ lịch sử theo thứ tự thời gian. Khi sửa kết luận cũ, thêm
 - Engine (lead cài portable vào D:\DevTools\perf, từ nguồn chính thức, checksum khớp): Apache JMeter 5.6.3, Temurin JRE 21.0.13.1, k6 v2.4.0.
 - Contract: `src/perf/types.ts`, `src/summary/types.ts`, Architecture.md mục M5.
 
+## 2026-12-09 | M5 Performance Lab + M5-S hoàn tất: READY FOR HUMAN UAT (build kết hợp M4 + M5)
+
+- Nhánh m5-performance-lab, base 9f3437e (candidate M4, không đổi).
+- Core và logic summary/export (Sol 6.2): taodo/m5-core-1456b8b @ 9e27ec7 (code 40789f5), lead merge ở 924ce5c.
+  - Contract chỉ đổi additive: `PerfRun.errorGroups`; `validateScenario` trả `ScenarioIssue[]`, mảng rỗng nghĩa là hợp lệ.
+- UI (Sonnet 5.5): cb8baa8/8314449 (phase 1), 70c1b41…396ee0f (phase 2, gồm test perf-e2e, native-m4m5 và UAT guide).
+- Lead:
+  - Sửa lỗi export mất ghi chú phạm vi khi xuất toàn bộ dưới filter (b4d6f4a; Sonnet phát hiện).
+  - Tự tính lại JTL smoke của Sol: 70 mẫu, 17 lỗi, 24.2857 %, p95 3 ms, 7.1189 mẫu/s, khớp.
+  - Chạy lại npm test (45) và perf-e2e (14/14) trên HEAD.
+  - Rà UAT guide; quét evidence/M5 không thấy token giả.
+  - Cho phép bấm Cancel trên hộp thoại Windows Firewall của Java portable.
+  - Xóa jmeter.log và ảnh T04 sinh thêm (không track).
+- **Tested code:** 396ee0f, dist sha256 (mọi file, sắp xếp) 15b4bb7d06c0d4e4aca545f5e96e01ddd96f899dc9ad186e09fbad1554ff7a89. Chrome for Testing 159.0.8154.6, JMeter 5.6.3 (Temurin JRE 21.0.13.1), k6 v2.4.0.
+- Kết quả: 21 lệnh đều PASS (evidence/M5/consolidated.md), gồm 5 test native chạy riêng.
+  - native-m4m5 11/11: JMX do panel xuất → JMeter thật → import → khớp tính độc lập; k6 tương tự.
+  - perf-e2e 14/14: JTL/CSV thật của smoke; FAIL ngưỡng chặt, PASS ngưỡng rộng, NOT EVALUATED; gộp 3×500 thành một nhóm; tổng không đổi khi lọc hay reload; export web/run và session sạch; M4 → M5 giữ nguyên nguồn; tách tab.
+- Hạn chế:
+  - k6 trên máy này phân giải `localhost` ra IPv4 còn fixture D nghe `::1`, nên cần Base URL `http://[::1]:4713`.
+  - Secret đặt trong query xuất hiện trong file kết quả của engine (cột URL của JTL). Panel, store và export không chứa.
+  - Mở plan bằng JMeter GUI: chưa kiểm, chỉ kiểm cấu trúc và chạy non-GUI.
+  - Gộp theo rule assertion chỉ có unit test, chưa có e2e.
+  - Test native dùng click CDP trong panel; chỉ toolbar và prompt quyền dùng input OS thật.
+  - uat-ports chạy ở cổng 48710–48714 vì launcher cũ (PID 27764) còn giữ 4710–4712.
+  - Hạn chế M4 trước đó vẫn còn.
+- Trạng thái: M5 + M5-S IMPLEMENTED / TESTED / REVIEWED, **READY FOR HUMAN UAT**. M4 vẫn UAT PENDING. Không UAT_APPROVED, không INTEGRATED, chưa merge, chưa push, M6 chưa mở.
+
