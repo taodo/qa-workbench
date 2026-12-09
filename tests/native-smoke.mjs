@@ -34,7 +34,9 @@ async function step(label, run) {
 const ui = (mode, out) => {
   const args = ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', 'tests/native/ui.ps1', '-ChromePid', String(chrome.pid), '-Mode', mode];
   if (out) args.push('-Out', out);
-  const run = spawnSync('powershell', args, { encoding: 'utf8' });
+  let run = spawnSync('powershell', args, { encoding: 'utf8' });
+  // Another window can steal focus for a moment; the action is idempotent until the panel exists, so retry.
+  for (let i = 0; i < 3 && run.status !== 0 && mode === 'action'; i++) { spawnSync('powershell', ['-NoProfile', '-Command', 'Start-Sleep -Seconds 2']); run = spawnSync('powershell', args, { encoding: 'utf8' }); }
   if (run.status !== 0) throw new Error(`ui.ps1 ${mode} failed: ${run.stderr || run.stdout}`);
   return run.stdout.trim();
 };

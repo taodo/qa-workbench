@@ -27,7 +27,10 @@ async function step(label, run) {
   try { lines.push(`- PASS ${label}: ${await run()}`); } catch (error) { failures.push(error); lines.push(`- FAIL ${label}: ${error.message.split('\n')[0]}`); }
 }
 const ui = (mode, extra = []) => {
-  const run = spawnSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', 'tests/native/ui.ps1', '-ChromePid', String(chrome.pid), '-Mode', mode, ...extra], { encoding: 'utf8' });
+  const args = ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', 'tests/native/ui.ps1', '-ChromePid', String(chrome.pid), '-Mode', mode, ...extra];
+  let run = spawnSync('powershell', args, { encoding: 'utf8' });
+  // Another window can steal focus for a moment; retry the toolbar action.
+  for (let i = 0; i < 3 && run.status !== 0 && mode === 'action'; i++) { spawnSync('powershell', ['-NoProfile', '-Command', 'Start-Sleep -Seconds 2']); run = spawnSync('powershell', args, { encoding: 'utf8' }); }
   if (run.status !== 0) throw new Error(`ui.ps1 ${mode} failed: ${run.stderr || run.stdout}`);
   return run.stdout.trim();
 };
