@@ -8,7 +8,7 @@
       "name": "Request 1",
       "request": {
         "method": "GET",
-        "url": "http://localhost:55925/inventory?limit=1&token={{redacted_token}}",
+        "url": "http://localhost:56819/inventory?limit=1&token={{redacted_token}}",
         "header": [
           {
             "key": "x-api-key",

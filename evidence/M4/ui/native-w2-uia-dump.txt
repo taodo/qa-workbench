@@ -32,10 +32,10 @@ Button|Close
 Text|QA Workbench
 Text|Recording tab
 Text|#
-Text|405374960
-Text| � localhost:55127
+Text|2041575919
+Text| � localhost:58113
 Text|Session
-Text|e12b60ca
+Text|5c9c3ca9
 Text|Elapsed
 Text|0:05
 Text|Events seen
@@ -54,7 +54,7 @@ Text|0
 Text|Recording: 
 Text|Fixture API inventory
 Text| � Host: 
-Text|localhost:55127
+Text|localhost:58113
 Text|You are viewing the recorded tab.
 Button|Timeline
 Button|Findings (0)
@@ -68,10 +68,10 @@ Text|Captured request
 Text|Method
 Text|GET
 Text|Host
-Text|localhost:55127
+Text|localhost:58113
 Text|URL
 Text|Captured
-Text|http://localhost:55127/inventory
+Text|http://localhost:58113/inventory
 Text|Query
 Text|Redacted (sensitive values masked)
 Text|Request headers
@@ -118,13 +118,13 @@ Text| (used for this Send only, never saved)
 Text|Send
 Text|Sends one request from the extension without page cookies. Nothing is sent until you click.
 Text|Origin: 
-Text|http://localhost:55127
+Text|http://localhost:58113
 Text| � 
 Text|not authorized
 Text|Fill in: 
 Text|token, x-api-key
 Text|.
-Button|Authorize http://localhost:55127 for sending
+Button|Authorize http://localhost:58113 for sending
 Text|Compare original and replay
 Text|Observations - not a verdict; assertions remain the source of verdicts.
 Text|Send the draft to compare its response with the original.

@@ -18,12 +18,12 @@
       "networkFailureServerCount": 1,
       "originalStoreByteIdentical": true,
       "captured": {
-        "eventId": "[\"5a063c8d-dab6-4d52-946c-d43e9b127864\",\"6AAC05078FF427F6C219C2967173D436\",\"26252.5\"]",
-        "sessionId": "5a063c8d-dab6-4d52-946c-d43e9b127864",
+        "eventId": "[\"ebec4d46-24fb-4abf-9f59-725e091abfcf\",\"A0BCDB72D7608866E4F3BDF308CE15D6\",\"19508.5\"]",
+        "sessionId": "ebec4d46-24fb-4abf-9f59-725e091abfcf",
         "method": "GET",
         "url": {
           "status": "captured",
-          "value": "http://localhost:50075/inventory",
+          "value": "http://localhost:56728/inventory",
           "truncated": false
         },
         "query": {
@@ -45,7 +45,7 @@
           "value": [
             {
               "name": "Referer",
-              "value": "http://localhost:50075/"
+              "value": "http://localhost:56728/"
             },
             {
               "name": "User-Agent",
@@ -81,7 +81,7 @@
         },
         "response": {
           "status": 200,
-          "durationMs": 2.503999974578619,
+          "durationMs": 3.2709999941289425,
           "headers": {
             "status": "redacted",
             "value": [
@@ -103,7 +103,7 @@
               },
               {
                 "name": "Date",
-                "value": "Wed, 09 Dec 2026 14:24:24 GMT"
+                "value": "Wed, 09 Dec 2026 14:46:34 GMT"
               },
               {
                 "name": "Transfer-Encoding",
@@ -133,8 +133,8 @@
           "replay": 200
         },
         "durationMs": {
-          "original": 2.503999974578619,
-          "replay": 4.100000023841858
+          "original": 3.2709999941289425,
+          "replay": 5.300000011920929
         },
         "json": [
           {
@@ -183,12 +183,12 @@
       "networkFailureServerCount": 1,
       "originalStoreByteIdentical": true,
       "captured": {
-        "eventId": "[\"31ba7add-1ca1-44c8-a2ff-749fc246a64a\",\"4F874D1C654284F04757C2EB23F7677F\",\"2060.6\"]",
-        "sessionId": "31ba7add-1ca1-44c8-a2ff-749fc246a64a",
+        "eventId": "[\"50c69057-29c3-4f52-a94d-91a3ada737ac\",\"6B71EFD85C4C6D698358429F5D025FF1\",\"27996.6\"]",
+        "sessionId": "50c69057-29c3-4f52-a94d-91a3ada737ac",
         "method": "GET",
         "url": {
           "status": "captured",
-          "value": "http://127.0.0.1:50076/work-items/find",
+          "value": "http://127.0.0.1:56729/work-items/find",
           "truncated": false
         },
         "query": {
@@ -210,7 +210,7 @@
           "value": [
             {
               "name": "Referer",
-              "value": "http://127.0.0.1:50076/"
+              "value": "http://127.0.0.1:56729/"
             },
             {
               "name": "User-Agent",
@@ -246,7 +246,7 @@
         },
         "response": {
           "status": 200,
-          "durationMs": 1.6399999731220305,
+          "durationMs": 2.1169999963603914,
           "headers": {
             "status": "redacted",
             "value": [
@@ -264,7 +264,7 @@
               },
               {
                 "name": "Date",
-                "value": "Wed, 09 Dec 2026 14:24:47 GMT"
+                "value": "Wed, 09 Dec 2026 14:46:57 GMT"
               },
               {
                 "name": "Transfer-Encoding",
@@ -294,8 +294,8 @@
           "replay": 200
         },
         "durationMs": {
-          "original": 1.6399999731220305,
-          "replay": 3
+          "original": 2.1169999963603914,
+          "replay": 3.200000047683716
         },
         "json": [
           {

@@ -1,20 +1,18 @@
 {
   "info": {
-    "name": "GET 127.0.0.1:54727",
+    "name": "GET 127.0.0.1:56811",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
     {
-      "name": "GET http://127.0.0.1:54727/api/orders",
+      "name": "Request 1",
       "request": {
         "method": "GET",
-        "url": {
-          "raw": "http://127.0.0.1:54727/api/orders?page=1"
-        },
+        "url": "http://127.0.0.1:56811/api/orders?page=1",
         "header": [
           {
             "key": "authorization",
-            "value": "{{redacted:authorization}}"
+            "value": "{{redacted_authorization}}"
           },
           {
             "key": "accept",
@@ -22,6 +20,13 @@
           }
         ]
       }
+    }
+  ],
+  "variable": [
+    {
+      "key": "redacted_authorization",
+      "value": "",
+      "type": "string"
     }
   ]
 }

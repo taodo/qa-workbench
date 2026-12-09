@@ -1,1 +1,1 @@
-curl -X GET 'http://127.0.0.1:54727/api/orders?page=1' -H 'authorization: {{redacted:authorization}}' -H 'accept: application/json'
+curl --globoff --request 'GET' --url 'http://127.0.0.1:56811/api/orders' --url-query 'page=1' --header 'authorization: '"$QAW_REDACTED_AUTHORIZATION" --header 'accept: application/json'
