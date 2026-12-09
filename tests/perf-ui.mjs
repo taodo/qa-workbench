@@ -440,19 +440,17 @@ try {
     await T('no-visible').waitFor();
     assert.deepEqual([await T('sum-groups').innerText(), await T('sum-occurrences').innerText()], before);
     assert.equal((await calls('summary.web')).length, 1, 'summary not recomputed by a filter');
-    await T('export-scope-choice').waitFor();
-    assert.match(await T('export-scope-choice').innerText(), /A timeline filter is active \(0 of \d+ requests shown\)/);
+    await T('export-scope-note').waitFor();
+    assert.match(await T('export-scope-note').innerText(), /A timeline filter is active \(0 of \d+ requests shown\)[\s\S]*still contains all events/);
     await T('export-json').click();
-    let doc = JSON.parse(await T('sum-export-text').inputValue());
-    assert.deepEqual(doc.scope, { kind: 'all' }); assert.equal(doc.visibleEventIds, null);
-    await T('scope-filtered').check(); await T('export-json').click();
-    doc = JSON.parse(await T('sum-export-text').inputValue());
-    assert.equal(doc.scope.kind, 'filtered'); assert.match(doc.scope.description, /zzz-no-match/); assert.deepEqual(doc.visibleEventIds, []);
-    assert.match(await T('sum-export-scope').innerText(), /filtered: .*zzz-no-match/);
+    const doc = JSON.parse(await T('sum-export-text').inputValue());
+    assert.equal(doc.scope.kind, 'all'); assert.match(doc.scope.description, /^UI filter .*zzz-no-match.* was active; export contains all events$/);
+    assert.equal(doc.visibleEventIds, null);
+    assert.match(await T('sum-export-scope').innerText(), /export contains all events/);
     await panelShot(T('export-session'), 'm5-12-export-filtered.png'); await noOverflow('[data-testid=export-session]');
     await panel.getByRole('button', { name: 'Clear filters' }).first().click();
     await T('export-scope').waitFor();
-    return 'totals unchanged by a filter; default scope all; filtered scope carries description + visible ids';
+    return 'totals unchanged by a filter; default scope all; active filter is noted, export stays whole';
   });
 
   await check('Markdown export of the session: download', async () => {

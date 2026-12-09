@@ -19,7 +19,7 @@
 - PASS right after Stop: issue summary on the ended screen (groups, not concluded, ran / not run, not defects): 2 groups / 4 occurrences / 1 not concluded with reason; ran and not run listed; not-defects counts
 - PASS group → evidence: opens the timeline row, with Mark Bug and Copy report still there: row opened and highlighted; Mark Bug + Copy report present; an id that is no longer drawn is reported, not silent
 - PASS assertion group can open Findings: Open in Findings switches to the Findings view
-- PASS filters do not change summary totals; export states the scope: totals unchanged by a filter; default scope all; filtered scope carries description + visible ids
+- PASS filters do not change summary totals; export states the scope: totals unchanged by a filter; default scope all; active filter is noted, export stays whole
 - PASS Markdown export of the session: download: web-session.md
 - PASS clean session / monitoring-only wording; worker error is visible: zero issues says "No issues found by: …" and lists what did not run; export still available; summary error visible
 - PASS sticky strip and M4-T context line stay while the lab is open: strip + tab-context present (88 px tall); lab view reachable after Stop

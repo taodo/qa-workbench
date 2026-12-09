@@ -32,9 +32,9 @@ export const perf = {
   latestRun: () => call<{ run: PerfRun | null }>('perf.latestRun').then(r => r.run),
   webSummary: (sessionId: string) => call<{ summary: IssueSummary }>('summary.web', { sessionId }).then(r => r.summary),
   runSummary: (runId: string) => call<{ summary: IssueSummary }>('summary.run', { runId }).then(r => r.summary),
-  /** `visibleEventIds` is sent only for a filtered web export, so the builder can restrict the timeline data. */
-  exportDocument: (kind: 'web-session' | 'performance-run', id: string, format: ExportFormat, scope: ExportScope, visibleEventIds?: string[]) =>
-    call<{ file: ExportFile }>('export.document', { kind, id, format, scope, ...(visibleEventIds ? { visibleEventIds } : {}) }).then(r => r.file),
+  /** Always the whole session/run; an active UI filter is only noted in `scope.description`. */
+  exportDocument: (kind: 'web-session' | 'performance-run', id: string, format: ExportFormat, scope: ExportScope) =>
+    call<{ file: ExportFile }>('export.document', { kind, id, format, scope }).then(r => r.file),
 };
 
 export const emptyScenario = (): Scenario => ({

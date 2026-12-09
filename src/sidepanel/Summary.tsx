@@ -108,20 +108,19 @@ export function IssueSummaryCard({ summary, title, onOpen, openLabel, onOpenFind
 export function ExportBar({ kind, id, noun, filter }: {
   kind: 'web-session' | 'performance-run'; id: string; noun: 'session' | 'run';
   /** Present only while a timeline filter is active. */
-  filter?: { description: string; visibleEventIds: string[]; shown: number; total: number };
+  filter?: { description: string; shown: number; total: number };
 }) {
-  const [scopeKind, setScopeKind] = useState<'all' | 'filtered'>('all');
   const [file, setFile] = useState<(ExportFile & { format: ExportFormat; scope: ExportScope }) | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const scope: ExportScope = filter && scopeKind === 'filtered' ? { kind: 'filtered', description: filter.description } : { kind: 'all' };
-  useEffect(() => { if (!filter) setScopeKind('all'); }, [filter]);
+  // Export is always the whole session/run. An active filter is only recorded in the scope description.
+  const scope: ExportScope = filter ? { kind: 'all', description: `UI filter ${filter.description} was active; export contains all events` } : { kind: 'all' };
   useEffect(() => { setFile(null); setNote(null); }, [id]);
 
   const make = async (format: ExportFormat) => {
     setBusy(true); setNote(null);
     try {
-      const out = await perf.exportDocument(kind, id, format, scope, scope.kind === 'filtered' ? filter?.visibleEventIds : undefined);
+      const out = await perf.exportDocument(kind, id, format, scope);
       setFile({ ...out, format, scope });
     } catch (e) { setFile(null); setNote(`Export failed: ${msg(e)}`); }
     finally { setBusy(false); }
@@ -131,10 +130,7 @@ export function ExportBar({ kind, id, noun, filter }: {
       <h3>Export {noun}</h3>
       <p className="hint small">Built from stored, sanitized data only: no request or response bodies, cookies, Authorization values or anything you typed.</p>
       {filter
-        ? <fieldset className="scope" data-testid="export-scope-choice"><legend>A timeline filter is active ({filter.shown} of {filter.total} requests shown)</legend>
-          <label className="check"><input type="radio" name="scope" checked={scopeKind === 'all'} onChange={() => setScopeKind('all')} /> Whole {noun} (default)</label>
-          <label className="check"><input type="radio" name="scope" data-testid="scope-filtered" checked={scopeKind === 'filtered'} onChange={() => setScopeKind('filtered')} /> Only what the filter shows: <span className="wrap">{filter.description}</span></label>
-          <p className="hint small">The issue summary inside the export always covers the whole {noun}.</p></fieldset>
+        ? <p className="notice small" data-testid="export-scope-note">A timeline filter is active ({filter.shown} of {filter.total} requests shown): {filter.description}. The export still contains all events.</p>
         : <p className="hint small" data-testid="export-scope">Scope: whole {noun}.</p>}
       <div className="actions">
         <button type="button" data-testid="export-json" disabled={busy} onClick={() => void make('json')}>Export JSON</button>
@@ -143,7 +139,7 @@ export function ExportBar({ kind, id, noun, filter }: {
       {note && <p className={note.startsWith('Export failed') ? 'error small' : 'hint'} role="status" data-testid="sum-export-note">{note}</p>}
       {file && (
         <div data-testid="sum-export-box">
-          <p><strong>{file.format === 'json' ? 'JSON (schemaVersion 1)' : 'Markdown'}</strong> · <span data-testid="sum-export-scope">scope: {file.scope.kind === 'all' ? `whole ${noun}` : `filtered: ${file.scope.description}`}</span></p>
+          <p><strong>{file.format === 'json' ? 'JSON (schemaVersion 1)' : 'Markdown'}</strong> · <span data-testid="sum-export-scope">scope: {file.scope.description ?? `whole ${noun}`}</span></p>
           <textarea readOnly className="mono" rows={7} aria-label={`${noun} export text`} data-testid="sum-export-text" value={file.text} />
           <div className="actions">
             <button type="button" data-testid="sum-export-copy" onClick={() => navigator.clipboard.writeText(file.text).then(() => setNote('Copied to clipboard.'), e => setNote(`Export failed: copy was blocked (${msg(e)}).`))}>Copy</button>

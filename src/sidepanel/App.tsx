@@ -216,7 +216,6 @@ export function App() {
   const filteringNow = isFiltering(filters, filterCtx);
   const exportFilter = useMemo(() => filteringNow ? {
     description: predicates(filters, filterCtx).map(p => p.label).join('; '),
-    visibleEventIds: visibleRows.flatMap(r => r.event.kind === 'capture-status' ? [] : r.event.id ? [r.event.id] : []),
     shown: visibleRows.filter(r => r.event.kind === 'network').length, total: rows.filter(r => r.event.kind === 'network').length,
   } : undefined, [filteringNow, filters, filterCtx, visibleRows, rows]);
   // Evidence from the summary: show the real row. Clears view filters so the row is visible; stored data is untouched.
