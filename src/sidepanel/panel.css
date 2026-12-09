@@ -243,7 +243,7 @@ button[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg)
 .metrics { grid-template-columns: max-content minmax(0, 1fr); }
 .steps-metrics > li, .samples > li { border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; background: var(--bg); overflow-wrap: anywhere; }
 .samples > li[data-focused], .run-results[data-focused] { outline: 3px solid var(--accent); outline-offset: 1px; }
-.issue-summary { display: grid; gap: 4px; }
+.issue-summary { border: 1px solid var(--line); background: var(--card); border-radius: 6px; padding: 8px; display: grid; gap: 4px; }
 .issue-summary ul { margin: 0; padding-left: 16px; }
 .sum-line { margin: 0; font-weight: 600; }
 .sum-zero { margin: 0; padding: 6px 8px; border: 1px solid var(--ok); border-radius: 6px; overflow-wrap: anywhere; }

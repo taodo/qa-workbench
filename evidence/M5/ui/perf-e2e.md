@@ -2,7 +2,7 @@
 
 - PASS a. Flow C monitoring-only: after Stop the summary lists the technical groups; custom assertions not run (no profile): 5 groups / 5 occurrences (console-error, http-4xx, http-5xx, network-failure, uncaught-exception); ran = technical detectors only; "Custom assertions: not run (no profile selected)"
 - PASS a2. Flow C: every group opens its evidence (network row and console row): http-5xx → network row, console-error → console row, both highlighted
-- PASS d1. Flow C export: JSON parses, counts equal the UI, evidence refs resolve, 0 fake-token hits; Markdown too: web-session-189bee6c-19d.json + web-session-189bee6c-19d.md: 5 groups/5 occurrences, 20 timeline ids, every evidence ref resolves, no fixture token
+- PASS d1. Flow C export: JSON parses, counts equal the UI, evidence refs resolve, 0 fake-token hits; Markdown too: web-session-5751c57c-f18.json + web-session-5751c57c-f18.md: 5 groups/5 occurrences, 20 timeline ids, every evidence ref resolves, no fixture token
 - PASS b. repeated 500s on one endpoint become ONE group (x3); other endpoints stay separate; totals ignore filters; reload = no duplicates: groups 4, occurrences 6: 5xx x3 in ONE group, 404, 401 and network failure separate; unchanged by filter and by reload
 - PASS b2. clicking the 500 group opens its three evidence rows: three distinct /error rows opened
 - PASS d2. Flow E export JSON: refs resolve; the 3x group is one group; filter active = whole export + note: scope.kind all with the filter note; 3 occurrences in one group; no fixture token

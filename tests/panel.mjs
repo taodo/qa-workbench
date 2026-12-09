@@ -251,8 +251,9 @@ try {
       if (view === 'Timeline' && await panel.evaluate(() => document.activeElement.tagName) === 'SUMMARY') await panel.keyboard.press('Tab');
       assert.match(await panel.evaluate(() => document.activeElement.textContent), new RegExp('^' + view));
     }
+    // M5: the Performance Lab button and the summary/export controls also sit before the rows, so allow more stops
     // E2: the request filter controls (search, host, method, status) sit between the views and the rows
-    for (let i = 0; i < 8 && await panel.evaluate(() => document.activeElement.tagName) !== 'SUMMARY'; i++) await panel.keyboard.press('Tab');
+    for (let i = 0; i < 16 && await panel.evaluate(() => document.activeElement.tagName) !== 'SUMMARY'; i++) await panel.keyboard.press('Tab');
     assert.equal(await panel.evaluate(() => document.activeElement.tagName), 'SUMMARY', 'timeline rows are focusable');
     await panel.keyboard.press('Enter');
     assert.ok(await panel.evaluate(() => document.activeElement.parentElement.open), 'Enter expands the row');

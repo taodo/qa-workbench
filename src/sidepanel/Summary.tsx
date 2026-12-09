@@ -37,7 +37,7 @@ export function IssueSummaryCard({ summary, title, onOpen, openLabel, onOpenFind
   const [openKey, setOpenKey] = useState<string | null>(null);
   const zero = summary.groups.length === 0;
   return (
-    <section className="summary issue-summary" aria-label={title} data-testid="issue-summary">
+    <section className="issue-summary" aria-label={title} data-testid="issue-summary">
       <h2>{title}</h2>
       <p className="sum-line" data-testid="sum-line">
         <span className="mono" data-testid="sum-groups">{summary.groups.length}</span> issue group{summary.groups.length === 1 ? '' : 's'} ·{' '}

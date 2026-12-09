@@ -4,6 +4,9 @@
 - Build SHA (từ `git rev-parse HEAD`): 
 - Ngày UAT: 
 - Người UAT: Tao
+- Hai phần bên dưới có quyết định riêng: **M4 có thể được duyệt riêng, không phụ thuộc phần M5.**
+
+## Phần M4 (và nền M1–M3)
 
 | Bước | Nội dung | PASS/FAIL | Ghi chú |
 |---|---|---|---|
@@ -47,9 +50,42 @@
 | R | (Tùy chọn) Chạy trên web app thật | | |
 | U | Mục "agent không kiểm được" đã thử / bỏ qua có chủ đích (ghi rõ từng mục) | | |
 
-Lỗi / nhận xét thêm: 
+Lỗi / nhận xét thêm (M4): 
 
-**Quyết định của Tao** (xóa dòng không dùng): 
-`UAT_APPROVED` / `Changes requested`
+**Quyết định của Tao cho M4** (xóa dòng không dùng): 
+`M4_UAT_APPROVED` / `M4 changes requested`
+
+Chữ ký / ngày: 
+
+## Phần M5 (Performance Lab + M5-S summary/export)
+
+Hướng dẫn: `uat/UAT-guide.md`, mục "M4 + M5 UAT (2026-12-10)". Bước chạy JMeter/k6 dùng dữ liệu fixture giả; giá trị bí mật chỉ là giá trị fixture tổng hợp.
+
+- JMeter version (từ `jmeter.bat -v`): 
+- k6 version (nếu chạy): 
+- SHA-256 file `.jmx` đã tải / file `.jtl`: 
+
+| Bước | Nội dung | PASS/FAIL | Ghi chú |
+|---|---|---|---|
+| M5-AC01 | Cùng request M4 (saved) → **Performance Lab** → thêm làm step; bỏ / sắp xếp lên xuống / đổi tên step; sửa scenario không đổi saved request hay capture | | |
+| M5-AC02 | Base URL, biến (biến bí mật ghi "provided at run time, never saved"), think time (ms), extraction (JSON path → biến); thiếu biến thì **Before export** liệt kê đúng tên và chặn export | | |
+| M5-AC03 | Workload 2 VU / 2 s ramp-up / 10 s và ngưỡng p95 (ms), error rate (%); đơn vị luôn hiện | | |
+| M5-AC04 | **Export plan → JMX**: xem plan text trước khi tải, tải file, nút Copy lệnh, dòng "JTL CSV", danh sách biến bí mật phải truyền | | |
+| M5-AC05 | Chạy JMeter 5.6.3 non-GUI (PowerShell trong guide) trên **chính file vừa tải** → tạo file `.jtl`; server fixture nhận request với `limit=2` | | |
+| M5-AC06 | **Import result**: chọn engine JMeter rồi chọn `.jtl` → samples, errors, error rate %, p95 ms, throughput/s (tổng và theo step) | | |
+| M5-AC07 | Ngưỡng: PASS/FAIL kèm expected / actual / số sample; thử ngưỡng chặt (0) thấy FAIL ngay; bỏ trống ngưỡng thấy NOT EVALUATED kèm lý do | | |
+| M5-AC08 | k6: export, chạy `k6 run --out csv=…`, import CSV (mức kiểm chứng ghi trong guide) | | |
+| M5-AC09 | File `.jmx` / k6, kết quả import và export JSON/Markdown **không** chứa token hay giá trị bí mật | | |
+| M5-S01 | Sau **Stop** (Flow C, monitoring-only): "Issue summary" nêu số nhóm, occurrences, chưa kết luận (kèm lý do), check đã chạy / không chạy ("Custom assertions: not run (no profile selected)"), "not defects" | | |
+| M5-S02 | Bấm nhiều lần cùng lỗi 500 (Flow E) → **một** nhóm với đúng số lần; endpoint khác tách nhóm; lọc timeline **không** đổi tổng; reload panel không nhân đôi | | |
+| M5-S03 | Bấm một nhóm → mở evidence (dòng timeline, hoặc error sample / run metrics); Mark Bug và Copy report vẫn dùng được | | |
+| M5-S04 | Session không có lỗi (vd. Flow D chỉ GET list): ghi "No issues found by: …", không viết "pass" chung chung | | |
+| M5-S05 | **Export session** JSON + Markdown (cả session sạch / monitoring-only) và **Export run**: tải về + Copy; khi lọc timeline thì ghi chú phạm vi ("export contains all events") | | |
+| M5-UX | Layout 360 px, dải sticky + dòng ngữ cảnh tab (M4-T) vẫn hiện trong Performance Lab | | |
+
+Lỗi / nhận xét thêm (M5): 
+
+**Quyết định của Tao cho M5** (xóa dòng không dùng): 
+`M5_UAT_APPROVED` / `M5 changes requested`
 
 Chữ ký / ngày: 
