@@ -312,3 +312,14 @@ Giữ lịch sử theo thứ tự thời gian. Khi sửa kết luận cũ, thêm
 - Tiến trình uat-launch cũ (PID 27764) còn giữ cổng 4710–4712; agent không tắt.
 - Trạng thái: M4 IMPLEMENTED / TESTED / REVIEWED. M4 UAT PENDING (Tao). Chưa merge M4, chưa push.
 
+## 2026-12-09 | Mở M5 Performance Lab và M5-S (summary, export)
+
+- Quyết định của Tao:
+  - Bắt đầu M5 trước khi UAT M4; UAT M4 + M5 gộp vào ngày mai, kết quả ghi riêng để M4 duyệt được độc lập.
+  - Bổ sung vào đợt M5: summary issue tự động (sau Stop và sau import), gộp lỗi lặp lại, Export web session và performance run (JSON + Markdown).
+  - Không mở M6; merge, push và publish vẫn thuộc Tao.
+- Kiểm tra: m4-api-workspace @ 9f3437e, working tree sạch. Diff e68f000..9f3437e chỉ có evidence/M4/consolidated.md, PROGRESS.md và TASKS.md.
+- Tạo m5-performance-lab từ 9f3437e. Dependency M5 → M4 (candidate chưa UAT).
+- Engine (lead cài portable vào D:\DevTools\perf, từ nguồn chính thức, checksum khớp): Apache JMeter 5.6.3, Temurin JRE 21.0.13.1, k6 v2.4.0.
+- Contract: `src/perf/types.ts`, `src/summary/types.ts`, Architecture.md mục M5.
+

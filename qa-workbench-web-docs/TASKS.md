@@ -1,6 +1,6 @@
 # Task board và gates
 
-**Hiện tại:** M1 + M2 + M3 INTEGRATED trên main local (merge M3 e64694d, bản ghi 42151e4). M4 API Workspace IMPLEMENTED / TESTED / REVIEWED trên m4-api-workspace, build UAT hợp nhất e68f000 (dist sha256 73741202…2e2c). M4 UAT PENDING (Tao). Không merge M4, chưa push. Lead giữ quyền ghi TASKS.md/PROGRESS.md.
+**Hiện tại:** M1–M3 INTEGRATED trên main local (e64694d; bản ghi 42151e4). Candidate M4 giữ nguyên: m4-api-workspace @ 9f3437e (code e68f000), UAT PENDING. M5 Performance Lab + M5-S (summary, export) OPEN trên m5-performance-lab, base 9f3437e, phụ thuộc M4 (Tao cho làm trước UAT M4; UAT M4 + M5 gộp vào ngày 2026-12-10, ghi kết quả riêng). M6 chưa mở. Chưa push. Lead giữ quyền ghi TASKS.md/PROGRESS.md.
 
 | ID | Milestone / owner đề xuất | Phạm vi được sửa khi claim | Điều kiện để đóng |
 |---|---|---|---|
@@ -16,7 +16,10 @@ Sau mỗi task, ghi kết quả thực tế vào PROGRESS.md và bàn giao trư�
 | M4-C DONE | M4 / Sol 6.2 (nhánh taodo/m4-core, worktree con) | Xem Architecture.md mục "M4 API Workspace: phạm vi đã duyệt và contract" | F1 dữ liệu inspect, F2 model và validation, F3 gửi request, F4 so sánh, F5 lưu và export; test tự động và live; AC02–AC10, AC14 phần core. |
 | M4-U DONE (chờ UAT) | M4 / Sonnet 5.5 (m4-api-workspace) | Như trên, phần UI | UI API Workspace, sửa UX tách tab (M4-T), test trình duyệt; AC01–AC14 phần UI; một build UAT hợp nhất. |
 
-**Queue chưa mở:** M5 Performance Lab → M6 Regression Compare.
+| M5-C OPEN | M5 / Sol 6.2 (worktree con, nhánh từ m5-performance-lab) | Architecture.md mục "M5 Performance Lab và M5-S" | Scenario model, validation, exporter JMX/k6, parser JTL CSV/k6 CSV, metrics, ngưỡng; summary/grouping và export JSON/Markdown; smoke JMeter 5.6.3 và k6 thật trên fixture local; đối chiếu metric với output engine. |
+| M5-U OPEN | M5 / Sonnet 5.5 (m5-performance-lab) | Như trên, phần UI | UI chọn request → scenario → workload/ngưỡng → export → import → kết quả; summary sau Stop/import; Export JSON/Markdown; test native; UAT guide M4+M5. |
+
+**Queue chưa mở:** M6 Regression Compare.
 
 **DEFERRED (Tao, 2026-12-09):** người kiểm Flow A/B custom assertion (agent đã PASS), visual polish thêm, thiết kế lại bug ticket, AI hỗ trợ điều tra, năng lực nền tảng API testing đầy đủ.
 

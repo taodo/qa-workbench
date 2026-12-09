@@ -138,3 +138,44 @@ Mục tiêu: QA chọn một request API đã thu trong lúc test web, xem chi t
 - Drafts seeded from capture omit browser-managed headers. Validation rejects any forbidden header added to the draft. Placeholders in the template are resolved only from the Send command's `replacements` map, and recognizable values echoed by the server are masked before the reply. Chrome host permission patterns apply to a scheme and hostname across ports.
 - The fixture launcher includes Flow D (inventory) on port 4713 and Flow E (work items, with no CORS headers) on port 4714. Set `QAW_FIXTURE_PORT_D` and `QAW_FIXTURE_PORT_E` to override them. Run `npm run test:e2e:workspace` for the headless gate. Its temporary extension manifest grants only the two loopback host patterns after the production manifest has demonstrated permission denial.
 
+## M5 Performance Lab và M5-S summary/export: contract (Tao duyệt 2026-12-09)
+
+Phụ thuộc: M5 dựng trên candidate M4 (m4-api-workspace @ 9f3437e, code e68f000), chưa UAT. Nhánh m5-performance-lab. M6 chưa mở. Không cloud runner, native companion, distributed load, AI hoặc dashboard ngoài roadmap.
+
+**Luồng:** request M4 (saved hoặc captured detail) → scenario (chọn, bỏ, sắp xếp, đặt tên bước, base URL, biến, think time, mapping tường minh) → workload (VU, ramp-up s, duration s) và ngưỡng (p95 ms, error rate %) → export JMX (ưu tiên) hoặc k6 → QA chạy engine ngoài Chrome → import kết quả → metrics, verdict ngưỡng, summary, export.
+
+**Contract:** `src/perf/types.ts` và `src/summary/types.ts` (lead chốt; chỉ sửa kiểu additive).
+
+**Quy tắc dữ liệu:**
+- Bước scenario là bản copy của draft M4. Sửa scenario không đổi saved request hay capture.
+- Placeholder `{{redacted:x}}` thành biến bí mật. JMeter dùng `${__P(x)}` và truyền giá trị bằng `-Jx=…` khi chạy; k6 dùng `__ENV.x`. Giá trị bí mật không lưu, không nằm trong file export.
+- Biến thiếu hoặc mapping trỏ tới biến chưa có thì chặn export, kèm danh sách cụ thể.
+
+**Định dạng kết quả (mỗi engine đúng một định dạng):**
+- JMeter: JTL CSV mặc định có dòng tiêu đề. Lệnh: `jmeter -n -t <plan>.jmx -l <result>.jtl`, kèm `-J` cho biến bí mật.
+- k6: `k6 run --out csv=<result>.csv <plan>.k6.js`.
+- Metric tính bằng một phương pháp cho cả hai engine:
+  - samples = số sample (JMeter: số dòng; k6: số dòng `http_req_duration`);
+  - lỗi = `success=false` (JMeter) hoặc `http_req_failed=1` (k6);
+  - p95 theo nearest-rank trên elapsed ms;
+  - throughput = samples / (thời điểm bắt đầu sample đầu → thời điểm kết thúc sample cuối), đơn vị sample/s.
+- Khi không có sample, ngưỡng là NOT_EVALUATED kèm lý do; ngưỡng chưa cấu hình ghi "not configured".
+
+**Summary (M5-S):**
+- Tạo sau Stop (web) và sau import thành công (performance). Hàm thuần dẫn xuất từ finding và kết quả đã lưu, nên render lại, mở lại hay lọc không nhân đôi issue.
+- Nhóm theo source + kind + method + host + route đã sanitize + mã (HTTP status, rule id, metric ngưỡng). Performance dùng sampler/step label.
+- INCONCLUSIVE, skipped, body unsupported và ngưỡng NOT_EVALUATED nằm ở "chưa kết luận" hoặc "không phải defect", không bao giờ thành issue.
+- "Flag issue" chỉ là ghi nhận local. Mark Bug và Copy Report giữ nguyên. Không tạo ticket ngoài.
+
+**Export:**
+- JSON `schemaVersion: 1` và Markdown ngắn, cho web session đã Stop (kể cả monitoring-only hoặc sạch) và cho performance run đã import.
+- Mặc định toàn bộ; nếu UI đang lọc thì ghi phạm vi.
+- Chỉ dùng dữ liệu đã sanitize đang lưu: event timeline v3, không có body request/response; với run là sample lỗi đã mask.
+- Không có cookie, Authorization, giá trị QA gõ, query nhạy cảm hay body thô.
+
+**Engine trên máy agent:** D:\DevTools\perf: Apache JMeter 5.6.3 (zip chính thức, SHA-512 khớp), Temurin JRE 21.0.13.1, k6 v2.4.0 (SHA-256 khớp checksums). Chỉ chạy smoke trên fixture local của project.
+
+**Chia việc:**
+- Sol 6.2: `src/perf/`, `src/summary/`, `src/export/`, store v5 (`scenarios`, `perfRuns`), route background nếu cần, fixture (bổ sung tối thiểu), script smoke engine, test logic, `evidence/M5/core`.
+- Sonnet 5.5: `src/sidepanel/`, test UI và native, `evidence/M5/ui`, `uat/`.
+
