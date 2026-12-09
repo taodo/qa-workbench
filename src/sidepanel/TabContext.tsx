@@ -64,16 +64,14 @@ export function TabContext({ session }: { session: SessionMeta }) {
 
   if (recorded === null || state !== 'recording') {
     const gone = recorded === null;
-    const label = state === 'recording'
-      ? 'Recorded tab is closed.'
-      : state === 'interrupted'
-        ? (gone ? 'Recorded tab is closed; capture interrupted.' : 'Capture interrupted; the recorded tab was detached or unavailable.')
-        : (gone ? 'Recorded tab is closed; recording ended.' : 'Recording ended.');
+    const ending = state === 'interrupted' ? 'capture interrupted' : state === 'stopped' ? 'recording ended' : '';
+    const text = gone
+      ? `Recorded tab is closed${ending ? `; ${ending}` : ''}.`
+      : `Recorded: ${recorded.title} · Host: ${recorded.host ?? 'n/a'} · ${state === 'interrupted' ? 'interrupted (tab detached or unavailable)' : ending}`;
     return (
       <div className="tab-context" data-testid="tab-context" data-mode={gone ? 'closed' : state}>
-        {recorded && <p className="tab-line" title={`${recorded.title} · ${recorded.host ?? ''}`}>
-          Recorded: {recorded.title} · Host: {recorded.host ?? 'n/a'}</p>}
-        <p className="tab-note" data-testid="tab-context-note">{label} A new Start records the selected tab; capture never switches tabs by itself.</p>
+        <p className="tab-line" data-testid="tab-context-note"
+          title={`${text} Capture never switches tabs by itself; a new Start records the selected tab.`}>{text}</p>
       </div>
     );
   }

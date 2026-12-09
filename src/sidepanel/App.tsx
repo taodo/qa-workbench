@@ -18,6 +18,8 @@ import { bodyAvailability } from '../technical/index.js';
 import { TechnicalFindings, technicalKey } from './Findings.js';
 import { RequestId } from './RequestId.js';
 import { TabContext } from './TabContext.js';
+import { WorkspaceEntry, WorkspaceOpenContext, WorkspaceView } from './Workspace.js';
+import type { WorkspaceTarget } from './Workspace.js';
 
 const RENDER_LIMIT = 1000;
 
@@ -152,7 +154,9 @@ export function App() {
   const chosen = profiles.find(profile => profile.id === selected);
   const state = session?.state ?? 'idle';
   const now = useNow(state === 'recording');
-  const [view, setView] = useState<'timeline' | 'findings'>('timeline');
+  const [view, setView] = useState<'timeline' | 'findings' | 'workspace'>('timeline');
+  const [wsTarget, setWsTarget] = useState<WorkspaceTarget>({ kind: 'home' });
+  const openInWorkspace = useCallback((eventId: string) => { setWsTarget({ kind: 'event', eventId }); setView('workspace'); }, []);
   const extras = useExtras(sessionId);
   const findingSet = useMemo(() => activeProfile ? deriveFindings(allEvents, activeProfile) : null,
     [allEvents, activeProfile]);
@@ -212,6 +216,7 @@ export function App() {
 
   return (
     <ExtrasProvider value={extras}>
+    <WorkspaceOpenContext.Provider value={openInWorkspace}>
     <main className={editor ? 'panel editing-profile' : 'panel'}>
       <header className="head">
         <h1>QA Workbench</h1>
@@ -293,15 +298,17 @@ export function App() {
         {error && <p className="error" role="alert">⚠ {error}</p>}
       </div>
       {session && <Summary session={session} rows={rows} assertions={assertionLine(activeProfile, findingSet)} />}
-      {session && (
-        <nav className="views" aria-label="Views">
+      <nav className="views" aria-label="Views">
+        {session && <>
           <button type="button" aria-pressed={view === 'timeline'} onClick={() => setView('timeline')}>Timeline</button>
           <button type="button" aria-pressed={view === 'findings'} onClick={() => setView('findings')}>
             Findings ({(findingSet ? findingSet.counts.FAIL + findingSet.counts.INCONCLUSIVE : 0) + techFindings.length})</button>
-        </nav>
-      )}
+        </>}
+        <button type="button" aria-pressed={view === 'workspace'} data-testid="nav-workspace" onClick={() => setView('workspace')}>API Workspace</button>
+      </nav>
+      {view === 'workspace' && <WorkspaceView target={wsTarget} setTarget={setWsTarget} />}
       {creating && !editor && <CreateList samples={samples} onPick={createFromSample} close={() => setCreating(false)} />}
-      {noMatch && activeProfile && <NoMatch profile={activeProfile} samples={samples} recording={state === 'recording'}
+      {noMatch && activeProfile && view !== 'workspace' && <NoMatch profile={activeProfile} samples={samples} recording={state === 'recording'}
         onPick={() => { setEditor(null); setCreating(true); }}
         onEdit={() => { setCreating(false); setEditor({ profile: activeProfile }); }} />}
       {view === 'timeline' && activeProfile && !noMatch && <VerdictList events={allEvents} profile={activeProfile} />}
@@ -318,7 +325,7 @@ export function App() {
         ? <div className="timeline-host" hidden={view !== 'timeline'}>
           <FilterBar rows={rows} filters={filters} setFilters={setFilters} ctx={filterCtx} ignored={ignoredHosts} addIgnored={addIgnored} removeIgnored={removeIgnored} />
           <Timeline rows={visibleRows} total={rows} filtering={isFiltering(filters, filterCtx)} onSample={editFromSample} /></div>
-        : loaded && <p className="empty">No session. Events appear here while recording. To validate responses, record once, then use Create profile to pick a JSON request to map.</p>}
+        : loaded && view !== 'workspace' && <p className="empty">No session. Events appear here while recording. To validate responses, record once, then use Create profile to pick a JSON request to map.</p>}
       {editor && <ProfileEditor key={editor.profile.id + (editor.sample?.id ?? '')} initial={editor.profile}
         sample={editor.sample} samples={samples} cancel={() => setEditor(null)} save={async profile => {
           await saveProfile(profile);
@@ -327,6 +334,7 @@ export function App() {
           setEditor(null);
         }} />}
     </main>
+    </WorkspaceOpenContext.Provider>
     </ExtrasProvider>
   );
 }
@@ -523,6 +531,7 @@ function NetworkRow({ event, onSample }: { event: NetworkEvent; onSample: (event
           {open && <>
             <BugControls subject={key} event={event} />
             <CopyReport subject={key} event={event} />
+            <WorkspaceOpenContext.Consumer>{open => open && <WorkspaceEntry event={event} open={open} />}</WorkspaceOpenContext.Consumer>
           </>}
         </details>
         {mappable(event) && <button type="button" className="map" onClick={() => onSample(event)}>Map this request</button>}

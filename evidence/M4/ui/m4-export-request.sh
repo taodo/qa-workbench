@@ -1,0 +1,1 @@
+curl -X GET 'http://127.0.0.1:54727/api/orders?page=1' -H 'authorization: {{redacted:authorization}}' -H 'accept: application/json'

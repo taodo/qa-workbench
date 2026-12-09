@@ -163,7 +163,8 @@ try {
           const nav = document.querySelector('nav.views').getBoundingClientRect();
           return { top: strip.top, height: strip.height, scrolled: panelEl.scrollTop, navTop: nav.top, sh: panelEl.scrollHeight, ch: panelEl.clientHeight, parent: document.querySelector("[data-testid=strip]").parentElement.className };
         });
-        assert.ok(info.height <= 80, `strip ${info.height}px`);
+        // M4-T adds one recording-context line (about 17 px) to the strip: budget 80 -> 92 px.
+        assert.ok(info.height <= 92, `strip ${info.height}px`);
         assert.ok(info.top <= 1 || (info.scrolled + info.ch >= info.sh - 1 && info.top + info.height <= info.ch), `strip neither stuck at top nor fully visible at the end of the scroll: ${JSON.stringify(info)} ${height} ${view}`);
         if (info.scrolled > 0) assert.ok(info.navTop < 0 || info.navTop >= info.height - 1, 'nav hidden under strip');
         for (const id of ['strip-counts', 'mode']) assert.ok(await panel.getByTestId(id).isVisible(), id);
