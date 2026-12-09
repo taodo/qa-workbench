@@ -118,7 +118,7 @@ try {
     const text = await panel.getByTestId('no-assertions').innerText();
     assert.match(text, /No assertions ran: monitoring only/);
     await panel.getByRole('button', { name: 'Timeline' }).click();
-    assert.match(await panel.getByTestId('assertion-line').innerText(), /none ran \(monitoring only/);
+    assert.match(await panel.getByTestId('assertion-line').innerText(), /custom assertions were not executed \(monitoring only/);
     return `Findings: "${text.replace(/\s+/g, ' ')}"; summary line: ${await panel.getByTestId('assertion-line').innerText()}`;
   });
   await check('4 Create profile lists the JSON request /catalog/:redacted/list; non-JSON rows have no Map action', async () => {

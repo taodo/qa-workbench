@@ -24,3 +24,10 @@ Side panel là màn hình chính. QA phải vừa nhìn thấy web app vừa đ�
 - Timeline and Findings are two views of the same session. Findings shows PASS, FAIL, INCONCLUSIVE and skipped counts, filters, and cards with expected and actual at the top. Copy report sits on the card outside the details, so it is one Tab stop and one Enter away.
 - Mark Bug note, screenshot preview and Attach or Discard live inside the opened card or timeline row. New events do not move focus or close an open card.
 - The panel was checked at 360 px: card expected, actual, route and Copy fit without horizontal scrolling.
+
+## T05-E phase 1 as built (UI)
+
+- **Status is not a verdict (E4).** Timeline rows show a neutral "HTTP 200" label. 4xx, 5xx and no response show "⚠ HTTP nnn HTTP error" in the warning colour, never as FAIL. Assertion results are badges with icon and text: "✓ PASS", "✗ FAIL", "? INCONCLUSIVE". A monitoring-only session states "custom assertions were not executed". With a profile the summary and the sticky header show checked, PASS, FAIL, INCONCLUSIVE and skipped.
+- **Compact sticky header (E5).** Title and state share a row; session facts are inline; the profile selector, Create profile, the mode line, the key counts and Start/Stop stay pinned at the top of the panel at 360 px (about 300 px tall).
+- **Hosts and ids (E5).** The host list shows 3 hosts and "Show all N". Request ids are shown short (`<first 8 chars>…<sequence>`); "Show full id" and "Copy id" give the complete value, and reports and evidence always carry the complete id.
+- **Filters are a view (E2).** Search (endpoint or host), host, method and HTTP status class. An active-filters bar shows "visible / total", one chip per filter (× removes it) and "Clear filters". While a filter is on only network requests are listed. Filters never touch storage and are never passed to the rule engine; the Findings view and verdicts are unfiltered. `src/sidepanel/filters.ts` models each filter as a named predicate so resource-type, JSON-only, hide-tracking and hide-static can be added by pushing one more predicate.

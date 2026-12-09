@@ -10,6 +10,9 @@ import { BugControls, CopyReport, ExtrasContext, ExtrasProvider, FindingsView, u
 import { deriveFindings, subjectKey } from '../report/index.js';
 import { clock, duration, hostOf, summarize } from './format.js';
 import { useSession } from './useSession.js';
+import { applyFilters, isFiltering, noFilters, predicates, STATUS_CLASSES } from './filters.js';
+import type { Filters } from './filters.js';
+import { RequestId } from './RequestId.js';
 
 const RENDER_LIMIT = 1000;
 
@@ -17,9 +20,9 @@ const RENDER_LIMIT = 1000;
 const mappable = (event: NetworkEvent) => event.body.status === 'read' && !!event.body.json;
 const where = (m: { method: string; host: string; route: string }) => `${m.method} ${m.host}${m.route}`;
 const assertionLine = (profile: Profile | null | undefined, set: ReturnType<typeof deriveFindings> | null) =>
-  !profile || !set ? 'none ran (monitoring only: no profile was selected before Start)'
+  !profile || !set ? 'custom assertions were not executed (monitoring only: no profile was selected before Start). HTTP status is not an assertion result'
     : set.checked === 0 ? `none ran (no request matched profile ${profile.name})`
-      : `${set.checked} request${set.checked === 1 ? '' : 's'} checked against ${profile.name}: PASS ${set.counts.PASS}, FAIL ${set.counts.FAIL}, INCONCLUSIVE ${set.counts.INCONCLUSIVE}`;
+      : `${set.checked} checked against ${profile.name}: PASS ${set.counts.PASS}, FAIL ${set.counts.FAIL}, INCONCLUSIVE ${set.counts.INCONCLUSIVE}, skipped ${set.skipped}`;
 
 function CreateList({ samples, onPick, close }: { samples: NetworkEvent[]; onPick: (event: NetworkEvent) => void; close: () => void }) {
   const unique = [...new Map(samples.filter(mappable).map(event => [where(event), event])).values()].slice(-50);
@@ -133,6 +136,7 @@ export function App() {
   const [selected, setSelected] = useState('');
   const [editor, setEditor] = useState<{ profile: Profile; sample?: NetworkEvent } | null>(null);
   const [creating, setCreating] = useState(false);
+  const [filters, setFilters] = useState<Filters>(noFilters);
   const [binding, setBinding] = useState<{ id: string; profile: Profile | null } | null>(null);
   const sessionId = session?.sessionId;
   const activeProfile = binding?.id === sessionId ? binding?.profile : null;
@@ -182,6 +186,7 @@ export function App() {
     profile: chosen ?? fromSample(sample), sample,
   }); };
   const createFromSample = (sample: NetworkEvent) => { setCreating(false); setEditor({ profile: fromSample(sample), sample }); };
+  const visibleRows = useMemo(() => applyFilters(rows, filters), [rows, filters]);
   const modeProfile = state === 'recording' ? activeProfile : chosen;
   const noMatch = !!session && !!activeProfile && !!findingSet && findingSet.checked === 0;
   const canStart = !!target?.host && !pending;
@@ -193,11 +198,13 @@ export function App() {
     <ExtrasProvider value={extras}>
     <main className={editor ? 'panel editing-profile' : 'panel'}>
       <header className="head">
-        <h1>QA Workbench</h1>
-        <p className={`state state-${state}`} role="status">
-          <span aria-hidden="true" className="icon">{meta.icon}</span>
-          <span className="state-label">{meta.label}</span>
-        </p>
+        <div className="head-row">
+          <h1>QA Workbench</h1>
+          <p className={`state state-${state}`} role="status">
+            <span aria-hidden="true" className="icon">{meta.icon}</span>
+            <span className="state-label">{meta.label}</span>
+          </p>
+        </div>
         {loaded && <Detail session={session} target={target} elapsed={elapsed} events={events} />}
         {session && target && target.tabId !== session.tabId && (
           <p className="hint" data-testid="other-tab-note">
@@ -216,6 +223,13 @@ export function App() {
           {chosen && <button type="button" onClick={() => { setCreating(false); setEditor({ profile: chosen }); }}>Edit selected profile</button>}
           <button type="button" aria-expanded={creating} onClick={() => { setEditor(null); setCreating(open => !open); }}>Create profile</button>
         </section>
+        {findingSet && findingSet.checked + findingSet.skipped > 0 && (
+          <p className="head-counts" data-testid="head-counts">
+            <span className="mono">{findingSet.checked}</span> checked · <span className="v-PASS">✓ PASS {findingSet.counts.PASS}</span> ·{' '}
+            <span className="v-FAIL">✗ FAIL {findingSet.counts.FAIL}</span> ·{' '}
+            <span className="v-INCONCLUSIVE">? INCONCLUSIVE {findingSet.counts.INCONCLUSIVE}</span> · skipped {findingSet.skipped}
+          </p>
+        )}
         <p className={`mode ${modeProfile ? 'mode-validating' : 'mode-monitoring'}`} data-testid="mode">
           {modeProfile
             ? `Validating: profile ${modeProfile.name} · ${modeProfile.rules.length} assertion${modeProfile.rules.length === 1 ? '' : 's'} · matches ${modeProfile.matcher.method} ${modeProfile.matcher.host}${modeProfile.matcher.route}`
@@ -230,7 +244,7 @@ export function App() {
           {session && state !== 'recording' && !confirmClear &&
             <button type="button" onClick={() => setConfirmClear(true)}>Clear session</button>}
         </div>
-        {state !== 'recording' && session && <p className="hint">Starting a new session replaces the stored one.</p>}
+        {state !== 'recording' && session && <p className="hint small">Starting a new session replaces the stored one.</p>}
         {state !== 'recording' && !target?.host &&
           <p className="hint">Select a tab showing an http(s) page, then Start.</p>}
         {confirmClear && session && (
@@ -261,7 +275,9 @@ export function App() {
         ? <FindingsView set={findingSet} hasProfile />
         : <FindingsView set={{ findings: [], counts: { PASS: 0, FAIL: 0, INCONCLUSIVE: 0 }, checked: 0, skipped: 0 }} hasProfile={false} />)}
       {session
-        ? <div className="timeline-host" hidden={view !== 'timeline'}><Timeline rows={rows} onSample={editFromSample} /></div>
+        ? <div className="timeline-host" hidden={view !== 'timeline'}>
+          <FilterBar rows={rows} filters={filters} setFilters={setFilters} />
+          <Timeline rows={visibleRows} total={rows.length} filtering={isFiltering(filters)} onSample={editFromSample} /></div>
         : loaded && <p className="empty">No session. Events appear here while recording. To validate responses, record once, then use Create profile to pick a JSON request to map.</p>}
       {editor && <ProfileEditor key={editor.profile.id + (editor.sample?.id ?? '')} initial={editor.profile}
         sample={editor.sample} samples={samples} cancel={() => setEditor(null)} save={async profile => {
@@ -318,16 +334,18 @@ function Summary({ session, rows, assertions }: { session: SessionMeta; rows: St
     <section className="summary" aria-label="Session summary">
       <h2>{session.state === 'stopped' ? 'Captured' : 'Captured before the break'}</h2>
       <ul>
-        <li><span className="mono">{s.network}</span> network requests ({classes}; <span className="mono">{s.unreadable}</span> body unreadable)</li>
+        <li><span className="mono">{s.network}</span> network requests (HTTP {classes}; <span className="mono">{s.unreadable}</span> body unreadable)</li>
         <li><span className="mono">{s.console}</span> console events (<span className="mono">{s.consoleErrors}</span> errors)</li>
-        <li>Hosts: <span className="mono">{s.hosts.join(', ') || 'none'}</span></li>
+        <li>Hosts: <HostList hosts={s.hosts} /></li>
         <li data-testid="assertion-line">Assertions: {assertions}</li>
       </ul>
     </section>
   );
 }
 
-function Timeline({ rows, onSample }: { rows: StoredEvent[]; onSample: (event: NetworkEvent) => void }) {
+function Timeline({ rows, total, filtering, onSample }: {
+  rows: StoredEvent[]; total: number; filtering: boolean; onSample: (event: NetworkEvent) => void;
+}) {
   const box = useRef<HTMLDivElement>(null);
   const [following, setFollowing] = useState(true);
   const [seen, setSeen] = useState(0);
@@ -352,7 +370,8 @@ function Timeline({ rows, onSample }: { rows: StoredEvent[]; onSample: (event: N
 
   return (
     <section className="timeline-wrap" aria-label="Timeline">
-      <h2>Timeline <span className="mono count">{rows.length}</span></h2>
+      <h2>Timeline <span className="mono count">{filtering ? `${rows.length} / ${total}` : rows.length}</span></h2>
+      {filtering && !rows.length && <p className="hint" data-testid="no-visible">No request matches the active filters. Stored evidence is unchanged.</p>}
       {rows.length > shown.length &&
         <p className="hint">Showing the latest {shown.length} of {rows.length}. All stay stored.</p>}
       <div className="timeline" ref={box} onScroll={onScroll} data-following={following}>
@@ -390,7 +409,7 @@ function NetworkRow({ event, onSample }: { event: NetworkEvent; onSample: (event
   const marked = !!useContext(ExtrasContext)?.annotations.has(key);
   {
     const frame = event.targetDepth === 0 ? 'main frame' : `iframe, depth ${event.targetDepth}`;
-    const ok = event.status !== null && event.status < 400;
+    const httpError = event.status === null || event.status >= 400;
     return (
       <li data-kind="network" data-frame={event.targetDepth} data-marked={marked || undefined}>
         <details onToggle={event => setOpen(event.currentTarget.open)}>
@@ -398,8 +417,9 @@ function NetworkRow({ event, onSample }: { event: NetworkEvent; onSample: (event
             {marked && <span className="bad" title="Marked as bug"><span aria-hidden="true">⚑</span> Bug</span>}
             <span className="mono time">{clock(event.timestamp, true)}</span>
             <span className="mono method">{event.method}</span>
-            <span className={`mono status ${ok ? 'ok' : 'bad'}`}>
-              <span aria-hidden="true">{ok ? '✓' : '✗'}</span> {event.status ?? 'no response'}
+            <span className={`mono http ${httpError ? 'http-error' : 'http-neutral'}`} data-testid="http-status">
+              {httpError && <span aria-hidden="true">⚠ </span>}{event.status === null ? 'No response' : `HTTP ${event.status}`}
+              {httpError && <span className="http-flag"> HTTP error</span>}
             </span>
             <span className="mono dur">{Math.round(event.durationMs)} ms</span>
             <span className="mono route">{event.route}</span>
@@ -408,7 +428,7 @@ function NetworkRow({ event, onSample }: { event: NetworkEvent; onSample: (event
             <dt>Host</dt><dd className="mono">{event.host}</dd>
             <dt>Frame</dt><dd>{frame}</dd>
             <dt>Type</dt><dd className="mono">{event.mimeType ?? 'unknown'}</dd>
-            <dt>Request id</dt><dd className="mono wrap">{event.id}</dd>
+            <dt>Request id</dt><dd><RequestId id={event.id} /></dd>
             <dt>Body</dt>
             <dd>{event.body.status === 'read'
               ? 'read (selected fields only)' : `unreadable: ${event.body.reason}`}</dd>
@@ -451,5 +471,52 @@ function ConsoleRow({ event }: { event: ConsoleEvent }) {
         </dl>
       </details>
     </li>
+  );
+}
+
+const HOSTS_SHOWN = 3;
+function HostList({ hosts }: { hosts: string[] }) {
+  const [all, setAll] = useState(false);
+  if (!hosts.length) return <span className="mono">none</span>;
+  const shown = all ? hosts : hosts.slice(0, HOSTS_SHOWN);
+  return (
+    <span data-testid="hosts">
+      <span className="mono wrap">{shown.join(', ')}</span>
+      {hosts.length > HOSTS_SHOWN && <>{' '}<button type="button" className="link" aria-expanded={all} onClick={() => setAll(open => !open)}>
+        {all ? 'Show fewer' : `Show all ${hosts.length}`}</button></>}
+    </span>
+  );
+}
+
+/** View-only filters: search, host, method and HTTP status class. Never touches storage or rules. */
+function FilterBar({ rows, filters, setFilters }: { rows: StoredEvent[]; filters: Filters; setFilters: (filters: Filters) => void }) {
+  const network = useMemo(() => rows.flatMap(row => row.event.kind === 'network' ? [row.event] : []), [rows]);
+  const hosts = useMemo(() => [...new Set(network.map(event => event.host))].sort(), [network]);
+  const methods = useMemo(() => [...new Set(network.map(event => event.method))].sort(), [network]);
+  const active = predicates(filters);
+  const visible = active.length ? network.filter(event => active.every(predicate => predicate.test(event))).length : network.length;
+  if (!rows.length) return null;
+  const set = (patch: Partial<Filters>) => setFilters({ ...filters, ...patch });
+  return (
+    <section className="filter-bar" aria-label="Filter requests">
+      <label>Search endpoint or host
+        <input type="search" value={filters.search} onChange={event => set({ search: event.target.value })} placeholder="e.g. /catalog or localhost" /></label>
+      <div className="filter-selects">
+        <label>Host<select value={filters.host} onChange={event => set({ host: event.target.value })}>
+          <option value="">All hosts</option>{hosts.map(host => <option key={host}>{host}</option>)}</select></label>
+        <label>Method<select value={filters.method} onChange={event => set({ method: event.target.value })}>
+          <option value="">All methods</option>{methods.map(method => <option key={method}>{method}</option>)}</select></label>
+        <label>HTTP status<select value={filters.statusClass} onChange={event => set({ statusClass: event.target.value })}>
+          <option value="">All statuses</option>{STATUS_CLASSES.map(name => <option key={name}>{name}</option>)}</select></label>
+      </div>
+      <p className="active-filters" data-testid="active-filters">
+        <span data-testid="visible-count">{visible} / {network.length}</span> requests shown
+        {active.map(predicate => <span className="chip" key={predicate.id}>{predicate.label}{' '}
+          <button type="button" className="link" aria-label={`Remove filter ${predicate.label}`}
+            onClick={() => set({ [predicate.id]: '' } as Partial<Filters>)}>×</button></span>)}
+        {active.length > 0 && <button type="button" onClick={() => setFilters(noFilters)}>Clear filters</button>}
+      </p>
+      {active.length > 0 && <p className="hint">Filters only change what is listed here. Stored evidence, findings and verdicts are unchanged.</p>}
+    </section>
   );
 }

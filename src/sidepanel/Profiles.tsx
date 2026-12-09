@@ -7,6 +7,7 @@ import { evaluateSession } from '../rules/index.js';
 import { describeRule } from '../report/index.js';
 import type { CaptureEvent } from '../shared/events.js';
 
+const ICON = { PASS: '✓', FAIL: '✗', INCONCLUSIVE: '?' } as const;
 const types: FieldType[] = ['array', 'object', 'string', 'number', 'boolean', 'null'];
 const pathKey = (path: Path) => JSON.stringify(path);
 const pathLabel = (path: Path) => path.length ? path.join('.') : '(root)';
@@ -174,14 +175,17 @@ export function ProfileEditor({ initial, sample, samples, save, cancel }: {
 
 export function VerdictList({ events, profile }: { events: CaptureEvent[]; profile: Profile }) {
   const { checked, skipped } = useMemo(() => evaluateSession(events, profile), [events, profile]);
+  const tally = { PASS: 0, FAIL: 0, INCONCLUSIVE: 0 };
+  for (const row of checked) for (const result of row.verdicts) tally[result.verdict]++;
   const failed = checked.filter(row => row.verdicts.some(result => result.verdict === 'FAIL')).length;
   return <details className="summary verdicts" open>
     <summary><strong>{profile.name}</strong> · <span data-testid="checked">{checked.length} checked</span> ·{' '}
-      <span data-testid="failed">{failed} FAIL</span> · <span data-testid="skipped">{skipped} skipped</span></summary>
+      <span data-testid="failed">{failed} FAIL</span> · <span data-testid="skipped">{skipped} skipped</span>
+      <span className="vl-counts" data-testid="verdict-counts"> (verdicts: ✓ PASS {tally.PASS} · ✗ FAIL {tally.FAIL} · ? INCONCLUSIVE {tally.INCONCLUSIVE})</span></summary>
     <ol>{checked.map(({ event, verdicts }) => <li key={event.id} data-request={event.id}>
       <span className="mono wrap">{event.method} {event.route} · {event.requestId}</span>
       <ul>{verdicts.map(result => <li key={result.ruleId} data-verdict={result.verdict}>
-        <strong>{result.verdict}</strong> · {result.reason}<br />
+        <strong className={`badge v-${result.verdict}`}><span aria-hidden="true">{ICON[result.verdict]}</span> {result.verdict}</strong> · {result.reason}<br />
         Expected <code>{JSON.stringify(result.expected)}</code> · Actual <code>{JSON.stringify(result.actual)}</code>
       </li>)}</ul>
     </li>)}</ol>

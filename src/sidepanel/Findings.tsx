@@ -1,3 +1,4 @@
+import { RequestId } from './RequestId.js';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { NetworkEvent } from '../shared/events.js';
 import {
@@ -269,7 +270,7 @@ function FindingCard({ item, marked }: { item: Finding; marked: boolean }) {
         </summary>
         <dl className="facts evidence">
           <dt>Reason</dt><dd>{verdict.reason}</dd>
-          <dt>Request id</dt><dd className="mono wrap">{event.id}</dd>
+          <dt>Request id</dt><dd><RequestId id={event.id} /></dd>
           <dt>Request</dt><dd className="mono wrap">{event.method} {event.host}{event.route}</dd>
           <dt>Status</dt><dd className="mono">{event.status ?? 'no response'}</dd>
           <dt>Duration</dt><dd className="mono">{Math.round(event.durationMs)} ms</dd>
