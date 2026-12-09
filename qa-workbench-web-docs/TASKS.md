@@ -1,6 +1,6 @@
 # Task board và gates
 
-**Hiện tại:** T01 IMPLEMENTED / TESTED on m1-capture. T02 IMPLEMENTED / TESTED on m1-capture (code 6ac45cc). T03 WAIT M1 gate. TASKS.md and PROGRESS.md write rights returned to the lead.
+**Hiện tại:** M1 (T01 + T02) TESTED và lead đã review trên m1-capture, tested SHA 0fc4177 (tip có docs 20fddae). Đang chờ Tao quyết định gate M1: merge m1-capture → main hoặc defer cụ thể. T03 WAIT M1 gate. Lead (Opus 5.5) giữ quyền ghi TASKS.md/PROGRESS.md.
 
 | ID | Milestone / owner đề xuất | Phạm vi được sửa khi claim | Điều kiện để đóng |
 |---|---|---|---|

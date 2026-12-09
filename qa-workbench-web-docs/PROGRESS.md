@@ -63,3 +63,11 @@ Giữ lịch sử theo thứ tự thời gian. Khi sửa kết luận cũ, thêm
 - The recorder shares the emitted Start timestamp across all targets and discards console and exception events older than that timestamp. The new same-tab restart regression reproduced stale entries in the child and nested frames with the original recorder. The fixed recorder excluded stale entries and captured fresh logs in all three frames.
 - IMPLEMENTED / TESTED on Windows with Chrome for Testing 159.0.8154.6. npm test passed 7/7. npm run test:e2e passed 10/10 consecutive runs. npm run test:e2e:panel passed in a temporary copy of the tested code, preserving the existing T02 evidence.
 - Evidence is in evidence/T01/comparison.md, evidence/T01/repeat-runs.md, evidence/T01/captured-events.json, and evidence/T01/fixture-log.json. Board and progress write rights return to the lead. Tao owns integration and UAT.
+
+## 2026-12-09 | M1 lead review và gate
+
+- Lead Opus 5.5 đã review diff và evidence của T01 (7ebbdad, sửa ở 0fc4177) và T02 (6ac45cc) trên m1-capture, worktree D:\Project\qa-workbench, base fb5714f, target main.
+- Lead đã tự kiểm tra: capture chạy qua chrome.debugger của extension; ba frame localhost → 127.0.0.1 → localhost đều khác site với frame cha; không có host hardcode trong src/; grep fake token/cookie/Bearer trong evidence/ cho 0 kết quả; T02 không sửa capture, normalize hay events.ts; ảnh 360 px đọc được. Bản sửa test so khớp theo bộ (method, route, status, sample) và thêm assert không có console trước Start, không nới lỏng kiểm tra cũ.
+- Trạng thái: M1 IMPLEMENTED / TESTED / REVIEWED (lead). Chưa UAT, chưa INTEGRATED.
+- Phần chưa kiểm tra, chuyển sang UAT của Tao: mở panel trong khung side panel thật từ toolbar; người dùng Cancel trên infobar debugger; xung đột với DevTools; đổi tab khi panel đang mở; timeline trên 1000 dòng; secret nằm trong path URL.
+- Gate: gửi Tao nhánh m1-capture @ 20fddae (code 0fc4177), target main để quyết định merge hoặc defer. T03 chưa mở.
