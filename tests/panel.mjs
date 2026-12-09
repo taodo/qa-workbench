@@ -241,12 +241,16 @@ try {
     assert.notEqual(outline, 'none');
     await panel.keyboard.press('Tab');
     assert.equal(await panel.evaluate(() => document.activeElement.textContent), 'Clear session');
+    for (const view of ['Timeline', 'Findings']) { // T04 view switch sits between the actions and the rows
+      await panel.keyboard.press('Tab');
+      assert.match(await panel.evaluate(() => document.activeElement.textContent), new RegExp('^' + view));
+    }
     await panel.keyboard.press('Tab');
     assert.equal(await panel.evaluate(() => document.activeElement.tagName), 'SUMMARY', 'timeline rows are focusable');
     await panel.keyboard.press('Enter');
     assert.ok(await panel.evaluate(() => document.activeElement.parentElement.open), 'Enter expands the row');
     await panel.keyboard.press('Enter');
-    return 'Tab order Start new session -> Clear session -> timeline rows; Enter toggles a row; outline visible';
+    return 'Tab order Start new session -> Clear session -> Timeline -> Findings -> timeline rows; Enter toggles a row; outline visible';
   });
 
   // ---- Clear session ----

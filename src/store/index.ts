@@ -41,16 +41,22 @@ let dbPromise: Promise<IDBDatabase> | undefined;
 
 function open(): Promise<IDBDatabase> {
   dbPromise ??= new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, 2);
+    const request = indexedDB.open(DB_NAME, 3);
     request.onupgradeneeded = event => {
       const db = request.result;
-      db.createObjectStore('profiles', { keyPath: 'id' });
-      if (event.oldVersion !== 0) return;
-      db.createObjectStore('sessions', { keyPath: 'sessionId' });
-      const events = db.createObjectStore('events', { keyPath: 'seq', autoIncrement: true });
-      events.createIndex('bySession', ['sessionId', 'seq']);
-      events.createIndex('byUid', ['sessionId', 'uid'], { unique: true });
-      db.createObjectStore('meta');
+      if (event.oldVersion < 1) {
+        db.createObjectStore('sessions', { keyPath: 'sessionId' });
+        const events = db.createObjectStore('events', { keyPath: 'seq', autoIncrement: true });
+        events.createIndex('bySession', ['sessionId', 'seq']);
+        events.createIndex('byUid', ['sessionId', 'uid'], { unique: true });
+        db.createObjectStore('meta');
+      }
+      if (event.oldVersion < 2) db.createObjectStore('profiles', { keyPath: 'id' });
+      if (event.oldVersion < 3) {
+        // QA annotations and attached screenshots, keyed by subject (one per finding or request).
+        db.createObjectStore('annotations', { keyPath: 'subject' }).createIndex('bySession', 'sessionId');
+        db.createObjectStore('attachments', { keyPath: 'subject' }).createIndex('bySession', 'sessionId');
+      }
     };
     request.onsuccess = () => {
       request.result.onversionchange = () => { request.result.close(); dbPromise = undefined; };
@@ -123,6 +129,19 @@ function removeSessionEvents(tx: IDBTransaction, sessionId: string) {
   };
 }
 
+function removeSessionExtras(tx: IDBTransaction, sessionId: string) {
+  for (const name of ['annotations', 'attachments']) {
+    const store = tx.objectStore(name);
+    const request = store.index('bySession').openKeyCursor(IDBKeyRange.only(sessionId));
+    request.onsuccess = () => {
+      const cursor = request.result;
+      if (!cursor) return;
+      store.delete(cursor.primaryKey);
+      cursor.continue();
+    };
+  }
+}
+
 function eventUid(event: CaptureEvent): string {
   return event.kind === 'network' ? event.id : crypto.randomUUID();
 }
@@ -130,7 +149,7 @@ function eventUid(event: CaptureEvent): string {
 /** Persist one event. A started status begins the session and replaces any previous one. */
 export async function recordEvent(event: CaptureEvent): Promise<void> {
   const db = await open();
-  const tx = db.transaction(['sessions', 'events', 'meta'], 'readwrite');
+  const tx = db.transaction(['sessions', 'events', 'meta', 'annotations', 'attachments'], 'readwrite');
   const sessions = tx.objectStore('sessions');
   const meta = tx.objectStore('meta');
   const finished = done(tx);
@@ -140,6 +159,7 @@ export async function recordEvent(event: CaptureEvent): Promise<void> {
     if (previous && previous !== event.sessionId) {
       sessions.delete(previous);
       removeSessionEvents(tx, previous);
+      removeSessionExtras(tx, previous);
     }
     session = {
       sessionId: event.sessionId, tabId: event.tabId, startedAt: event.timestamp, endedAt: null,
@@ -194,10 +214,11 @@ export async function listEvents(sessionId: string, afterSeq = 0): Promise<Store
 /** Deletes one session's data and unsets it as current. */
 export async function clearSession(sessionId: string): Promise<void> {
   const db = await open();
-  const tx = db.transaction(['sessions', 'events', 'meta'], 'readwrite');
+  const tx = db.transaction(['sessions', 'events', 'meta', 'annotations', 'attachments'], 'readwrite');
   const finished = done(tx);
   tx.objectStore('sessions').delete(sessionId);
   removeSessionEvents(tx, sessionId);
+  removeSessionExtras(tx, sessionId);
   const meta = tx.objectStore('meta');
   if ((await wrap(meta.get(CURRENT) as IDBRequest<string | undefined>)) === sessionId) {
     meta.delete(CURRENT);
@@ -240,4 +261,74 @@ export async function closeOrphanedSession(now = Date.now()): Promise<number | n
   };
   await recordEvent(event);
   return session.tabId;
+}
+
+
+/** A QA note marking a finding or a timeline request as a bug. Stored masked. */
+export interface Annotation {
+  subject: string;
+  sessionId: string;
+  text: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+/** A screenshot the QA previewed and attached. Only attached images are stored. */
+export interface Attachment {
+  subject: string;
+  sessionId: string;
+  name: string;
+  mime: 'image/png';
+  bytes: ArrayBuffer;
+  createdAt: number;
+}
+
+/** Worker command: capture the recorded tab as PNG. The worker resolves the tab from the session. */
+export interface ScreenshotCommand { type: 'screenshot.capture'; sessionId: string }
+export type ScreenshotReply = { ok: true; png: string } | { ok: false; error: string };
+
+async function listBySession<T>(store: 'annotations' | 'attachments', sessionId: string): Promise<T[]> {
+  const db = await open();
+  return wrap(db.transaction(store).objectStore(store).index('bySession')
+    .getAll(IDBKeyRange.only(sessionId)) as IDBRequest<T[]>);
+}
+
+export const listAnnotations = (sessionId: string) => listBySession<Annotation>('annotations', sessionId);
+export const listAttachments = (sessionId: string) => listBySession<Attachment>('attachments', sessionId);
+
+async function writeExtra(store: 'annotations' | 'attachments', sessionId: string,
+  change: (objects: IDBObjectStore) => void): Promise<void> {
+  const db = await open();
+  const tx = db.transaction(['sessions', store], 'readwrite');
+  const finished = done(tx);
+  // Nothing is stored for a session that was cleared or replaced meanwhile.
+  if (await wrap(tx.objectStore('sessions').get(sessionId))) change(tx.objectStore(store));
+  await finished;
+  announce({ type: 'store.changed', sessionId });
+}
+
+export const saveAnnotation = (annotation: Annotation) =>
+  writeExtra('annotations', annotation.sessionId, objects => { objects.put(annotation); });
+export const deleteAnnotation = (sessionId: string, subject: string) =>
+  writeExtra('annotations', sessionId, objects => { objects.delete(subject); });
+export const saveAttachment = (attachment: Attachment) =>
+  writeExtra('attachments', attachment.sessionId, objects => { objects.put(attachment); });
+export const deleteAttachment = (sessionId: string, subject: string) =>
+  writeExtra('attachments', sessionId, objects => { objects.delete(subject); });
+
+/** Everything the store holds besides events, for before/after clear evidence and secret scans. */
+export async function dumpExtras() {
+  const db = await open();
+  const tx = db.transaction(['annotations', 'attachments', 'profiles', 'meta'], 'readonly');
+  const [annotations, attachments, profiles, sessionProfile] = await Promise.all([
+    wrap(tx.objectStore('annotations').getAll() as IDBRequest<Annotation[]>),
+    wrap(tx.objectStore('attachments').getAll() as IDBRequest<Attachment[]>),
+    wrap(tx.objectStore('profiles').getAll()),
+    wrap(tx.objectStore('meta').get('sessionProfile')),
+  ]);
+  return {
+    annotations,
+    attachments: attachments.map(({ bytes, ...meta }) => ({ ...meta, byteLength: bytes.byteLength })),
+    profiles, sessionProfile: sessionProfile ?? null,
+  };
 }

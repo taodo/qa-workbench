@@ -4,6 +4,7 @@ import type { FieldShape, FieldType, NetworkEvent } from '../shared/events.js';
 import { captureFields, makeMatcher } from '../profiles/index.js';
 import type { Matcher, Path, Profile, Relation, Rule } from '../profiles/index.js';
 import { evaluateSession } from '../rules/index.js';
+import { describeRule } from '../report/index.js';
 import type { CaptureEvent } from '../shared/events.js';
 
 const types: FieldType[] = ['array', 'object', 'string', 'number', 'boolean', 'null'];
@@ -111,16 +112,6 @@ function AddRule({ profile, samples, onAdd }: {
     <button type="submit">Add assertion</button>
     {error && <p role="alert" className="error">{error}</p>}
   </form>;
-}
-
-function describeRule(rule: Rule) {
-  switch (rule.kind) {
-    case 'required': return `Required ${pathLabel(rule.path)}`;
-    case 'type': return `${pathLabel(rule.path)} is ${rule.type}`;
-    case 'status': return `Status in ${rule.values.join(', ')}`;
-    case 'duration': return `Duration at most ${rule.maxMs} ms`;
-    case 'compare': return `${pathLabel(rule.value)} ${rule.relation} ${rule.counterpart.route} ${pathLabel(rule.counterpartValue)}`;
-  }
 }
 
 export function ProfileEditor({ initial, sample, samples, save, cancel }: {

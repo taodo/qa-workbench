@@ -1,10 +1,13 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CaptureCommand, CaptureEvent, CaptureReply, NetworkEvent } from '../shared/events.js';
+import type { ConsoleEvent } from '../shared/events.js';
 import type { SessionMeta, StoredEvent } from '../store/index.js';
 import { bindSessionProfile, getSessionProfile, listProfiles, saveProfile } from '../store/index.js';
 import { captureFields } from '../profiles/index.js';
 import type { Profile } from '../profiles/index.js';
 import { fromSample, ProfileEditor, VerdictList } from './Profiles.js';
+import { BugControls, CopyReport, ExtrasContext, ExtrasProvider, FindingsView, useExtras } from './Findings.js';
+import { deriveFindings, subjectKey } from '../report/index.js';
 import { clock, duration, hostOf, summarize } from './format.js';
 import { useSession } from './useSession.js';
 
@@ -88,6 +91,10 @@ export function App() {
   const chosen = profiles.find(profile => profile.id === selected);
   const state = session?.state ?? 'idle';
   const now = useNow(state === 'recording');
+  const [view, setView] = useState<'timeline' | 'findings'>('timeline');
+  const extras = useExtras(sessionId);
+  const findingSet = useMemo(() => activeProfile ? deriveFindings(allEvents, activeProfile) : null,
+    [allEvents, activeProfile]);
 
   useEffect(() => {
     void listProfiles().then(setProfiles, error => setError(String(error)));
@@ -130,6 +137,7 @@ export function App() {
   const elapsed = session ? (state === 'recording' ? now : session.endedAt ?? now) - session.startedAt : 0;
 
   return (
+    <ExtrasProvider value={extras}>
     <main className={editor ? 'panel editing-profile' : 'panel'}>
       <header className="head">
         <h1>QA Workbench</h1>
@@ -169,9 +177,19 @@ export function App() {
         {error && <p className="error" role="alert">⚠ {error}</p>}
       </header>
       {session && <Summary session={session} rows={rows} />}
-      {activeProfile && <VerdictList events={allEvents} profile={activeProfile} />}
+      {session && (
+        <nav className="views" aria-label="Views">
+          <button type="button" aria-pressed={view === 'timeline'} onClick={() => setView('timeline')}>Timeline</button>
+          <button type="button" aria-pressed={view === 'findings'} onClick={() => setView('findings')}>
+            Findings{findingSet ? ` (${findingSet.counts.FAIL + findingSet.counts.INCONCLUSIVE})` : ''}</button>
+        </nav>
+      )}
+      {view === 'timeline' && activeProfile && <VerdictList events={allEvents} profile={activeProfile} />}
+      {session && view === 'findings' && (findingSet
+        ? <FindingsView set={findingSet} hasProfile />
+        : <FindingsView set={{ findings: [], counts: { PASS: 0, FAIL: 0, INCONCLUSIVE: 0 }, checked: 0, skipped: 0 }} hasProfile={false} />)}
       {session
-        ? <Timeline rows={rows} onSample={editFromSample} />
+        ? <div className="timeline-host" hidden={view !== 'timeline'}><Timeline rows={rows} onSample={editFromSample} /></div>
         : loaded && <p className="empty">No session. Events appear here while recording.</p>}
       <section className="profile-toolbar" aria-label="Profiles">
         <label>Capture profile<select value={selected} onChange={event => {
@@ -190,6 +208,7 @@ export function App() {
           setEditor(null);
         }} />}
     </main>
+    </ExtrasProvider>
   );
 }
 
@@ -296,12 +315,23 @@ function Row({ event, onSample }: { event: CaptureEvent; onSample: (event: Netwo
     );
   }
   if (event.kind === 'network') {
+    return <NetworkRow event={event} onSample={onSample} />;
+  }
+  return <ConsoleRow event={event} />;
+}
+
+function NetworkRow({ event, onSample }: { event: NetworkEvent; onSample: (event: NetworkEvent) => void }) {
+  const [open, setOpen] = useState(false);
+  const key = subjectKey(event.id, null);
+  const marked = !!useContext(ExtrasContext)?.annotations.has(key);
+  {
     const frame = event.targetDepth === 0 ? 'main frame' : `iframe, depth ${event.targetDepth}`;
     const ok = event.status !== null && event.status < 400;
     return (
-      <li data-kind="network" data-frame={event.targetDepth}>
-        <details>
+      <li data-kind="network" data-frame={event.targetDepth} data-marked={marked || undefined}>
+        <details onToggle={event => setOpen(event.currentTarget.open)}>
           <summary>
+            {marked && <span className="bad" title="Marked as bug"><span aria-hidden="true">⚑</span> Bug</span>}
             <span className="mono time">{clock(event.timestamp, true)}</span>
             <span className="mono method">{event.method}</span>
             <span className={`mono status ${ok ? 'ok' : 'bad'}`}>
@@ -327,10 +357,17 @@ function Row({ event, onSample }: { event: CaptureEvent; onSample: (event: Netwo
               <pre className="mono">{JSON.stringify(event.body.fields, null, 2)}</pre>
             </details>
           )}
+          {open && <>
+            <BugControls subject={key} event={event} />
+            <CopyReport subject={key} event={event} />
+          </>}
         </details>
       </li>
     );
   }
+}
+
+function ConsoleRow({ event }: { event: ConsoleEvent }) {
   const error = event.level === 'error';
   return (
     <li data-kind="console" data-frame={event.targetDepth}>

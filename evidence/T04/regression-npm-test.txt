@@ -1,0 +1,39 @@
+
+> qa-workbench@0.1.0 test
+> npm run build && node --test "tests/*.test.mjs"
+
+
+> qa-workbench@0.1.0 build
+> tsc && tsc -p tsconfig.sidepanel.json && node build.mjs
+
+✔ selection preserves array shape and masks requested sensitive keys (3.3338ms)
+✔ normalize route drops queries, fragment and URL credentials (0.7533ms)
+✔ normalize route masks credential and private identifier segments (1.7147ms)
+✔ normalize route retains ordinary segments and numeric IDs (0.3763ms)
+✔ unstructured text is discarded and malformed JSON emits a reason (0.2038ms)
+✔ redactText masks credential-shaped text and keeps ordinary prose (1.9365ms)
+✔ maskJson agrees with the capture-side projection on sensitive keys and values (1.3303ms)
+✔ code spans survive backticks and newlines (0.3089ms)
+✔ findings are per request and rule; counterpart refs resolve to the exact event (1.2221ms)
+✔ report is built from a whitelist, shows the note masked, and never dumps the event (2.4161ms)
+✔ a note cannot inject markup and a request without a rule is labelled QA-marked (0.3831ms)
+✔ the report keeps its own labels: the final pass does not touch "Session:" (0.2691ms)
+✔ normalized routes, parameters, redacted literals, and matcher isolation (1.4742ms)
+✔ status, duration and type rules return expected and actual data (1.6962ms)
+✔ missing, null, unselected and unreadable JSON have distinct results (0.5436ms)
+✔ counterparts must be unique and uninterrupted in the same session (0.8266ms)
+✔ replay is deduplicated, repeated routes are distinct, counterpart counted as skipped (0.464ms)
+✔ events persist in order, are deduplicated by network id and counted (13.6413ms)
+✔ a new session replaces the previous one; late events for a replaced session are dropped (3.9479ms)
+✔ worker restart closes a recording session as interrupted and keeps its events (1.416ms)
+✔ clearSession deletes the session data and unsets current (1.1515ms)
+✔ annotations and attachments are stored per session and removed with it (2.9833ms)
+✔ starting a new session drops the previous session annotations and attachments (1.5726ms)
+ℹ tests 23
+ℹ suites 0
+ℹ pass 23
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 160.9602

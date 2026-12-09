@@ -59,3 +59,34 @@ test('clearSession deletes the session data and unsets current', async () => {
   assert.deepEqual(await dumpStore(), { sessions: [], eventCount: 0, current: null });
   assert.equal(await getCurrentSession(), null);
 });
+
+test('annotations and attachments are stored per session and removed with it', async () => {
+  const { saveAnnotation, saveAttachment, deleteAnnotation, listAnnotations, listAttachments, dumpExtras } =
+    await import('../dist/store/index.js');
+  await recordEvent(status('s3', 'started', 20));
+  await saveAnnotation({ subject: 'a', sessionId: 's3', text: 'note', createdAt: 1, updatedAt: 1 });
+  await saveAnnotation({ subject: 'a', sessionId: 's3', text: 'edited', createdAt: 1, updatedAt: 2 });
+  await saveAttachment({ subject: 'a', sessionId: 's3', name: 'x.png', mime: 'image/png', bytes: new Uint8Array([1, 2, 3]).buffer, createdAt: 1 });
+  await saveAttachment({ subject: 'a', sessionId: 's3', name: 'y.png', mime: 'image/png', bytes: new Uint8Array([4]).buffer, createdAt: 2 });
+  assert.deepEqual((await listAnnotations('s3')).map(a => a.text), ['edited']);
+  const attachments = await listAttachments('s3');
+  assert.deepEqual(attachments.map(a => [a.name, a.bytes.byteLength]), [['y.png', 1]]);
+  await saveAnnotation({ subject: 'late', sessionId: 'gone', text: 'no session', createdAt: 1, updatedAt: 1 });
+  assert.equal((await dumpExtras()).annotations.length, 1);
+  await deleteAnnotation('s3', 'a');
+  assert.equal((await listAnnotations('s3')).length, 0);
+  await saveAnnotation({ subject: 'b', sessionId: 's3', text: 'again', createdAt: 1, updatedAt: 1 });
+  await clearSession('s3');
+  const extras = await dumpExtras();
+  assert.deepEqual([extras.annotations.length, extras.attachments.length], [0, 0]);
+});
+
+test('starting a new session drops the previous session annotations and attachments', async () => {
+  const { saveAnnotation, saveAttachment, dumpExtras } = await import('../dist/store/index.js');
+  await recordEvent(status('s4', 'started', 30));
+  await saveAnnotation({ subject: 'a', sessionId: 's4', text: 'n', createdAt: 1, updatedAt: 1 });
+  await saveAttachment({ subject: 'a', sessionId: 's4', name: 'x.png', mime: 'image/png', bytes: new ArrayBuffer(2), createdAt: 1 });
+  await recordEvent(status('s5', 'started', 31));
+  const extras = await dumpExtras();
+  assert.deepEqual([extras.annotations.length, extras.attachments.length], [0, 0]);
+});

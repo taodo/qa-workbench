@@ -1,6 +1,7 @@
 import { Recorder } from '../capture/recorder.js';
 import type { CaptureCommand, CaptureNotification, CaptureReply } from '../shared/events.js';
 import { clearSession, closeOrphanedSession, listEvents, getCurrentSession, recordEvent } from '../store/index.js';
+import type { ScreenshotCommand, ScreenshotReply } from '../store/index.js';
 
 /** Panel-only command: delete a session's stored data. Not part of the frozen capture contract. */
 interface ClearCommand { type: 'session.clear'; sessionId: string }
@@ -26,6 +27,35 @@ async function snapshot(): Promise<CaptureReply> {
   if (recorder) return { ok: true, events: recorder.events };
   const session = await getCurrentSession();
   return { ok: true, events: session ? (await listEvents(session.sessionId)).map(row => row.event) : [] };
+}
+
+/**
+ * QA-initiated screenshot of the tab the current session is bound to (never another tab). While
+ * recording, the recorder's debugger attachment is reused; otherwise the worker attaches only for
+ * the capture and detaches again. No extra manifest permission: it uses the existing `debugger`.
+ */
+async function screenshot(message: ScreenshotCommand): Promise<ScreenshotReply> {
+  const session = await getCurrentSession();
+  if (!session || session.sessionId !== message.sessionId) return { ok: false, error: 'No such session' };
+  if (busy) return { ok: false, error: 'Capture transition in progress' };
+  busy = true;
+  const debuggee = { tabId: session.tabId };
+  let attached = false;
+  try {
+    await chrome.tabs.get(session.tabId);
+    if (!(recording && session.state === 'recording')) {
+      await chrome.debugger.attach(debuggee, '1.3');
+      attached = true;
+    }
+    const shot = await chrome.debugger.sendCommand(debuggee, 'Page.captureScreenshot', { format: 'png' }) as { data: string };
+    return { ok: true, png: shot.data };
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : 'Screenshot failed';
+    return { ok: false, error: /No tab with given id|Cannot access/.test(reason) ? 'The recorded tab is not available.' : reason };
+  } finally {
+    if (attached) await chrome.debugger.detach(debuggee).catch(() => {});
+    busy = false;
+  }
 }
 
 async function command(message: CaptureCommand | ClearCommand): Promise<CaptureReply> {
@@ -73,6 +103,10 @@ async function command(message: CaptureCommand | ClearCommand): Promise<CaptureR
 }
 
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
+  if (sender.id === chrome.runtime.id && message?.type === 'screenshot.capture') {
+    void ready.then(() => screenshot(message)).then(respond);
+    return true;
+  }
   if (sender.id !== chrome.runtime.id ||
       !['capture.start', 'capture.stop', 'capture.snapshot', 'session.clear'].includes(message?.type)) return;
   void command(message).then(respond);
