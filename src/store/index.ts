@@ -1,10 +1,13 @@
 import type { Profile } from '../profiles/index.js';
 import { EVENT_VERSION } from '../shared/events.js';
 import type { CaptureEvent, CaptureStatusEvent } from '../shared/events.js';
+import { redactText } from '../shared/masking.js';
+import { sanitizeDraft } from '../workspace/privacy.js';
+import type { RequestDetail, RequestDraft, SavedRequest } from '../workspace/types.js';
 
 /**
  * IndexedDB session store. Holds only the filtered event stream produced by
- * normalize (never raw bodies). One session is current at a time; a new
+ * normalize and sanitized workspace details. One session is current at a time; a new
  * successful Start replaces the previous session's data.
  */
 
@@ -41,7 +44,7 @@ let dbPromise: Promise<IDBDatabase> | undefined;
 
 function open(): Promise<IDBDatabase> {
   dbPromise ??= new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, 3);
+    const request = indexedDB.open(DB_NAME, 4);
     request.onupgradeneeded = event => {
       const db = request.result;
       if (event.oldVersion < 1) {
@@ -56,6 +59,10 @@ function open(): Promise<IDBDatabase> {
         // QA annotations and attached screenshots, keyed by subject (one per finding or request).
         db.createObjectStore('annotations', { keyPath: 'subject' }).createIndex('bySession', 'sessionId');
         db.createObjectStore('attachments', { keyPath: 'subject' }).createIndex('bySession', 'sessionId');
+      }
+      if (event.oldVersion < 4) {
+        db.createObjectStore('requestDetails', { keyPath: 'eventId' }).createIndex('bySession', 'sessionId');
+        db.createObjectStore('savedRequests', { keyPath: 'id' });
       }
     };
     request.onsuccess = () => {
@@ -130,7 +137,7 @@ function removeSessionEvents(tx: IDBTransaction, sessionId: string) {
 }
 
 function removeSessionExtras(tx: IDBTransaction, sessionId: string) {
-  for (const name of ['annotations', 'attachments']) {
+  for (const name of ['annotations', 'attachments', 'requestDetails']) {
     const store = tx.objectStore(name);
     const request = store.index('bySession').openKeyCursor(IDBKeyRange.only(sessionId));
     request.onsuccess = () => {
@@ -147,9 +154,9 @@ function eventUid(event: CaptureEvent): string {
 }
 
 /** Persist one event. A started status begins the session and replaces any previous one. */
-export async function recordEvent(event: CaptureEvent): Promise<void> {
+export async function recordEvent(event: CaptureEvent, detail?: RequestDetail): Promise<void> {
   const db = await open();
-  const tx = db.transaction(['sessions', 'events', 'meta', 'annotations', 'attachments'], 'readwrite');
+  const tx = db.transaction(['sessions', 'events', 'meta', 'annotations', 'attachments', 'requestDetails'], 'readwrite');
   const sessions = tx.objectStore('sessions');
   const meta = tx.objectStore('meta');
   const finished = done(tx);
@@ -179,8 +186,11 @@ export async function recordEvent(event: CaptureEvent): Promise<void> {
   // Explicit lookup, then add: dedupe must not rely on how an engine rolls back a failed add.
   const duplicate = (await wrap(events.index('byUid').getKey([event.sessionId, record.uid]))) !== undefined;
   const added = !duplicate;
-  if (added) events.add(record);
   if (added) {
+    events.add(record);
+    if (detail && event.kind === 'network' && detail.eventId === event.id && detail.sessionId === event.sessionId) {
+      tx.objectStore('requestDetails').add(detail);
+    }
     if (event.kind === 'network') session.network++;
     else if (event.kind === 'console') session.console++;
     else if (event.status === 'started') session.state = 'recording';
@@ -214,7 +224,7 @@ export async function listEvents(sessionId: string, afterSeq = 0): Promise<Store
 /** Deletes one session's data and unsets it as current. */
 export async function clearSession(sessionId: string): Promise<void> {
   const db = await open();
-  const tx = db.transaction(['sessions', 'events', 'meta', 'annotations', 'attachments'], 'readwrite');
+  const tx = db.transaction(['sessions', 'events', 'meta', 'annotations', 'attachments', 'requestDetails'], 'readwrite');
   const finished = done(tx);
   tx.objectStore('sessions').delete(sessionId);
   removeSessionEvents(tx, sessionId);
@@ -226,6 +236,54 @@ export async function clearSession(sessionId: string): Promise<void> {
   }
   await finished;
   announce({ type: 'store.cleared', sessionId });
+}
+
+export async function getRequestDetail(eventId: string): Promise<RequestDetail | null> {
+  const db = await open();
+  return (await wrap(db.transaction('requestDetails').objectStore('requestDetails').get(eventId))) ?? null;
+}
+
+export async function listSavedRequests(): Promise<SavedRequest[]> {
+  const db = await open();
+  const rows: SavedRequest[] = await wrap(db.transaction('savedRequests').objectStore('savedRequests').getAll());
+  return rows.sort((a, b) => b.updatedAt - a.updatedAt || a.name.localeCompare(b.name));
+}
+
+export async function getSavedRequest(id: string): Promise<SavedRequest | null> {
+  const db = await open();
+  return (await wrap(db.transaction('savedRequests').objectStore('savedRequests').get(id))) ?? null;
+}
+
+export async function saveRequest(name: string, draft: RequestDraft, id?: string): Promise<SavedRequest> {
+  const safeName = redactText(name.trim()).slice(0, 120);
+  if (!safeName) throw new Error('Enter a name for the saved request.');
+  const sanitized = sanitizeDraft(draft);
+  const db = await open();
+  const tx = db.transaction('savedRequests', 'readwrite');
+  const finished = done(tx);
+  const store = tx.objectStore('savedRequests');
+  const previous: SavedRequest | undefined = id === undefined ? undefined : await wrap(store.get(id));
+  if (id !== undefined && !previous) {
+    await finished;
+    throw new Error('The saved request no longer exists.');
+  }
+  const now = Date.now();
+  const saved = { id: previous?.id ?? crypto.randomUUID(), name: safeName, draft: sanitized,
+    createdAt: previous?.createdAt ?? now, updatedAt: now };
+  store.put(saved);
+  await finished;
+  return saved;
+}
+
+export async function deleteSavedRequest(id: string): Promise<boolean> {
+  const db = await open();
+  const tx = db.transaction('savedRequests', 'readwrite');
+  const finished = done(tx);
+  const store = tx.objectStore('savedRequests');
+  const found = (await wrap(store.getKey(id))) !== undefined;
+  if (found) store.delete(id);
+  await finished;
+  return found;
 }
 
 export interface StoreDump {

@@ -1,7 +1,10 @@
 import { EVENT_VERSION } from '../shared/events.js';
 import type { CaptureEvent, CaptureOptions, CaptureStatusEvent, NetworkEvent, ResponseBody } from '../shared/events.js';
 import { isReadable, isStaticResource, mediaType, normalizeBody, requestRoute } from '../normalize/index.js';
-import { redactText } from '../report/index.js';
+import { redactText } from '../shared/masking.js';
+import { bodyFormat, captureUrl, getContentType, headerRows, inspectBody, maskHeaders,
+  unavailable, unsupportedBody } from '../workspace/privacy.js';
+import type { RequestDetail } from '../workspace/types.js';
 
 interface Target {
   id: string;
@@ -27,6 +30,38 @@ interface Request {
   fromCache: boolean;
   zeroLength: boolean;
   ended?: number;
+  detail?: CapturedRequest;
+}
+
+type CapturedRequest = Pick<RequestDetail, 'url' | 'query' | 'headers' | 'body'> & {
+  responseHeaders: RequestDetail['response']['headers'];
+  pendingBody?: Promise<void>;
+};
+
+function captureRequest(source: chrome.debugger.DebuggerSession, requestId: string, request: {
+  url: string; headers?: Record<string, unknown>; hasPostData?: boolean; postData?: string;
+}): CapturedRequest {
+  const headers = headerRows(request.headers);
+  const contentType = getContentType(headers);
+  const capture: CapturedRequest = {
+    ...captureUrl(request.url), headers: maskHeaders(headers),
+    body: unavailable(request.hasPostData ? 'Request body is unavailable.' : 'The request has no body.'),
+    responseHeaders: unavailable('The response headers were not observed.'),
+  };
+  if (typeof request.postData === 'string') {
+    capture.body = inspectBody(request.postData, contentType, true);
+  } else if (request.hasPostData) {
+    if (!bodyFormat(contentType, true)) {
+      capture.body = unsupportedBody(contentType);
+    } else {
+      capture.pendingBody = chrome.debugger.sendCommand(source, 'Network.getRequestPostData', { requestId })
+        .then(response => {
+          const { postData } = response as { postData?: string };
+          if (typeof postData === 'string') capture.body = inspectBody(postData, contentType, true);
+        }).catch(() => {});
+    }
+  }
+  return capture;
 }
 
 function protocolError(error: unknown): string {
@@ -85,7 +120,7 @@ export class Recorder {
   constructor(
     private readonly tabId: number,
     private readonly options: CaptureOptions,
-    private readonly notify: (event: CaptureEvent) => void,
+    private readonly notify: (event: CaptureEvent, detail?: RequestDetail) => void,
   ) {
     this.root = { tabId };
   }
@@ -163,9 +198,9 @@ export class Recorder {
     };
   }
 
-  private emit(event: CaptureEvent) {
+  private emit(event: CaptureEvent, detail?: RequestDetail) {
     this.events.push(event);
-    this.notify(event);
+    this.notify(event, detail);
   }
 
   private async enable(source: chrome.debugger.DebuggerSession, target: Target) {
@@ -266,6 +301,7 @@ export class Recorder {
           this.requests.delete(id);
           previous.status = params.redirectResponse.status;
           previous.mime = params.redirectResponse.mimeType || null;
+          if (previous.detail) previous.detail.responseHeaders = maskHeaders(headerRows(params.redirectResponse.headers));
           this.network(id + ':redirect:' + previous.redirectCount, previous,
             { status: 'unreadable', reason: 'redirect' }, params.timestamp);
         }
@@ -277,6 +313,7 @@ export class Recorder {
           timestamp: params.wallTime * 1000, started: params.timestamp, status: null, mime: null,
           resourceType: params.type, redirectCount: previous ? previous.redirectCount + 1 : 0,
           fromCache: false, zeroLength: false,
+          detail: /^(?:Fetch|XHR)$/.test(params.type ?? '') ? captureRequest(source, params.requestId, params.request) : undefined,
         });
         return;
       }
@@ -288,6 +325,7 @@ export class Recorder {
         const response = params.response;
         request.status = response.status;
         request.mime = response.mimeType || null;
+        if (request.detail) request.detail.responseHeaders = maskHeaders(headerRows(response.headers));
         request.fromCache ||= !!(response.fromDiskCache || response.fromPrefetchCache ||
           response.serviceWorkerResponseSource === 'cache-storage' || response.serviceWorkerResponseSource === 'http-cache');
         request.zeroLength = Object.entries(response.headers ?? {}).some(([name, value]) =>
@@ -311,6 +349,7 @@ export class Recorder {
   private async finish(source: chrome.debugger.DebuggerSession, id: string, request: Request) {
     let body: ResponseBody;
     let gif: boolean | undefined;
+    let detailBody: RequestDetail['response']['body'] | undefined;
     if (request.status === 204 || request.status === 304 || request.method === 'HEAD' || request.zeroLength) {
       body = { status: 'unreadable', reason: 'empty' };
     } else if (request.status === null) {
@@ -320,7 +359,9 @@ export class Recorder {
       const gifMime = mediaType(mime) === 'image/gif';
       const supported = isReadable(mime) && !isStaticResource(request.resourceType, mime);
       body = { status: 'unreadable', reason: 'unsupported-mime' };
-      if (supported || gifMime) {
+      const inspect = !!request.detail && bodyFormat(mime) !== null;
+      if (request.detail && !inspect) detailBody = unsupportedBody(mime);
+      if (supported || gifMime || inspect) {
         try {
           const response = await chrome.debugger.sendCommand(source, 'Network.getResponseBody',
             { requestId: request.requestId }) as { body: string; base64Encoded: boolean };
@@ -330,18 +371,24 @@ export class Recorder {
             const raw = response.base64Encoded
               ? new TextDecoder().decode(Uint8Array.from(atob(response.body), char => char.charCodeAt(0)))
               : response.body;
-            body = !raw && request.fromCache
-              ? { status: 'unreadable', reason: 'cache-without-body' }
-              : normalizeBody(raw, mime, this.options.responseFields ?? []);
+            if (supported) {
+              body = !raw && request.fromCache
+                ? { status: 'unreadable', reason: 'cache-without-body' }
+                : normalizeBody(raw, mime, this.options.responseFields ?? []);
+            }
+            if (inspect && (raw || !request.fromCache)) detailBody = inspectBody(raw, mime);
           }
         } catch (error) {
-          if (supported) body = readError(error, request.fromCache);
+          const failure = readError(error, request.fromCache);
+          if (supported) body = failure;
+          if (inspect && failure.status === 'unreadable') detailBody = unavailable(failure.reason);
         }
       }
     }
+    if (request.detail?.pendingBody) await request.detail.pendingBody;
     if (this.requests.get(id) !== request) return;
     this.requests.delete(id);
-    this.network(id, request, body, request.ended, gif === undefined ? {} : { isOnePixelGif: gif });
+    this.network(id, request, body, request.ended, gif === undefined ? {} : { isOnePixelGif: gif }, detailBody);
   }
 
   private flushRequests(target?: Target) {
@@ -355,12 +402,21 @@ export class Recorder {
   }
 
   private network(id: string, request: Request, body: ResponseBody, ended = request.started,
-    extra: Pick<NetworkEvent, 'failure' | 'isOnePixelGif'> = {}) {
+    extra: Pick<NetworkEvent, 'failure' | 'isOnePixelGif'> = {},
+    detailBody?: RequestDetail['response']['body']) {
+    const durationMs = Math.max(0, (ended - request.started) * 1000);
+    const captured = request.detail;
+    const detail: RequestDetail | undefined = captured && {
+      eventId: id, sessionId: this.sessionId, method: request.method,
+      url: captured.url, query: captured.query, headers: captured.headers, body: captured.body,
+      response: { status: request.status, durationMs, headers: captured.responseHeaders,
+        body: detailBody ?? unavailable(body.status === 'unreadable' ? body.reason : 'The response body is unavailable.') },
+    };
     this.emit({
       ...this.base(request.timestamp), ...this.frame(request.target, request.frameId),
       kind: 'network', id, requestId: request.requestId, method: request.method, host: request.host,
-      route: request.route, status: request.status, durationMs: Math.max(0, (ended - request.started) * 1000),
+      route: request.route, status: request.status, durationMs,
       mimeType: request.mime, body, resourceType: request.resourceType, ...extra,
-    });
+    }, detail);
   }
 }

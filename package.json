@@ -8,6 +8,7 @@
     "test": "npm run build && node --test \"tests/*.test.mjs\"",
     "test:e2e": "npm run build && node tests/live.mjs",
     "test:e2e:panel": "npm run build && node tests/panel.mjs",
+    "test:e2e:workspace": "npm run build && node tests/workspace-live.mjs",
     "test:e2e:evidence": "npm run build && node tests/evidence.mjs",
     "test:smoke:native-copy": "npm run build && node tests/native-copy.mjs",
     "test:smoke:native": "npm run build && node tests/native-smoke.mjs",

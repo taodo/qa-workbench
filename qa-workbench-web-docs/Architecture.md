@@ -130,3 +130,11 @@ Mục tiêu: QA chọn một request API đã thu trong lúc test web, xem chi t
 - Sonnet 5.5: `src/sidepanel/` (Workspace UI, inspector, editor, Send, so sánh, saved requests, M4-T), test UI, UAT guide.
 - Contract cụ thể nằm trong `src/workspace/types.ts`. Sol commit file này trước để Sonnet làm song song.
 
+### M4 core implementation
+
+- `src/workspace/types.ts` defines the shared contract. `src/workspace/index.ts` exposes `draftFromDetail`, `validateDraft`, `compareResponses`, `toCurl`, and `toPostmanCollection`.
+- `requestDetails` is written atomically with the network event and keyed by event ID. IndexedDB v4 adds it and `savedRequests` without rewriting prior evidence. Stop keeps captured details available. Clear and a new Start remove the prior session's details. Saved templates survive both actions and extension reloads.
+- Bodies have a 64 KiB UTF-8 inspection limit. An oversized body reports `truncated: true` with an availability reason. Request form support is URL-encoded. Multipart and binary bodies report their unsupported content type. Details use normal CDP request and response events without accessing ExtraInfo cookies.
+- Drafts seeded from capture omit browser-managed headers. Validation rejects any forbidden header added to the draft. Placeholders in the template are resolved only from the Send command's `replacements` map, and recognizable values echoed by the server are masked before the reply. Chrome host permission patterns apply to a scheme and hostname across ports.
+- The fixture launcher includes Flow D (inventory) on port 4713 and Flow E (work items, with no CORS headers) on port 4714. Set `QAW_FIXTURE_PORT_D` and `QAW_FIXTURE_PORT_E` to override them. Run `npm run test:e2e:workspace` for the headless gate. Its temporary extension manifest grants only the two loopback host patterns after the production manifest has demonstrated permission denial.
+
