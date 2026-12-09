@@ -7,7 +7,8 @@
     "build": "tsc && tsc -p tsconfig.sidepanel.json && node build.mjs",
     "test": "npm run build && node --test \"tests/*.test.mjs\"",
     "test:e2e": "npm run build && node tests/live.mjs",
-    "test:e2e:panel": "npm run build && node tests/panel.mjs"
+    "test:e2e:panel": "npm run build && node tests/panel.mjs",
+    "test:smoke:native": "npm run build && node tests/native-smoke.mjs"
   },
   "devDependencies": {
     "@types/chrome": "0.1.31",

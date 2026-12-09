@@ -5,6 +5,10 @@ import { clearSession, closeOrphanedSession, listEvents, getCurrentSession, reco
 /** Panel-only command: delete a session's stored data. Not part of the frozen capture contract. */
 interface ClearCommand { type: 'session.clear'; sessionId: string }
 
+// Toolbar icon click opens the native side panel (panel behavior wiring only).
+chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true })
+  .catch(error => console.error('Side panel behavior failed', error));
+
 let recorder: Recorder | undefined;
 let busy = false;
 let recording = false;

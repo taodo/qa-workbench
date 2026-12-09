@@ -99,6 +99,13 @@ export function App() {
           <span className="state-label">{meta.label}</span>
         </p>
         {loaded && <Detail session={session} target={target} elapsed={elapsed} events={events} />}
+        {session && target && target.tabId !== session.tabId && (
+          <p className="hint" data-testid="other-tab-note">
+            {state === 'recording'
+              ? `Recording stays on tab #${session.tabId}. Selected tab #${target.tabId}${target.host ? ` (${target.host})` : ''} is not recorded.`
+              : `A new Start would record the selected tab #${target.tabId}${target.host ? ` (${target.host})` : ''}.`}
+          </p>
+        )}
         <div className="actions">
           {state === 'recording'
             ? <button type="button" className="primary" disabled={pending}
@@ -150,8 +157,8 @@ function Detail({ session, target, elapsed, events }: {
   }
   return (
     <dl className="facts">
-      <dt>Tab</dt>
-      <dd className="mono">#{session.tabId}{tabHost ? ` · ${tabHost}` : tabHost === null ? ' · closed' : ''}</dd>
+      <dt>{session.state === 'recording' ? 'Recording tab' : 'Session tab'}</dt>
+      <dd className="mono" data-testid="session-tab">#{session.tabId}{tabHost ? ` · ${tabHost}` : tabHost === null ? ' · closed' : ''}</dd>
       <dt>Session</dt><dd className="mono">{session.sessionId.slice(0, 8)}</dd>
       <dt>Elapsed</dt><dd className="mono" data-testid="elapsed">{duration(elapsed)}</dd>
       <dt>Events seen</dt><dd className="mono" data-testid="event-count">{events}</dd>

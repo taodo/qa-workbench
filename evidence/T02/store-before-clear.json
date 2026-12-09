@@ -1,10 +1,10 @@
 {
   "sessions": [
     {
-      "sessionId": "5a8c622f-0821-46ad-af02-a21facd71e64",
-      "tabId": 353855324,
-      "startedAt": 1796805481031,
-      "endedAt": 1796805482303,
+      "sessionId": "e93aa8b9-24ff-44f2-80e9-166dbfc479ca",
+      "tabId": 571445527,
+      "startedAt": 1796806523967,
+      "endedAt": 1796806525340,
       "state": "stopped",
       "interruptedReason": null,
       "network": 36,
@@ -12,5 +12,5 @@
     }
   ],
   "eventCount": 47,
-  "current": "5a8c622f-0821-46ad-af02-a21facd71e64"
+  "current": "e93aa8b9-24ff-44f2-80e9-166dbfc479ca"
 }
