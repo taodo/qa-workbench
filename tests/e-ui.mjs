@@ -149,21 +149,34 @@ try {
     return `hosts: "${before.replace(/\s+/g, ' ')}" then all 4; id shown "${shown}" (full ${fullAttr.length} chars via Show full id / Copy id); Copy report contains the complete id`;
   });
 
-  await check('E5 compact sticky header at 360 px: Start/Stop, profile and key counts stay visible', async () => {
-    const info = await panel.evaluate(() => {
-      const head = document.querySelector('.head').getBoundingClientRect();
-      const panelEl = document.querySelector('.panel');
-      panelEl.scrollTop = 400;
-      const stuck = document.querySelector('.head').getBoundingClientRect().top;
-      panelEl.scrollTop = 0;
-      return { height: head.height, stuck, scrollable: panelEl.scrollHeight > panelEl.clientHeight };
-    });
-    assert.ok(info.height < 330, `header ${info.height}px`);
-    for (const name of ['Capture profile']) assert.ok(await panel.getByLabel(name).isVisible());
-    assert.ok(await panel.getByTestId('mode').isVisible() && await panel.getByTestId('head-counts').isVisible());
-    assert.ok(await panel.getByRole('button', { name: /^Start new session$/ }).isVisible());
-    await shot('e-360-header.png');
-    return `header ${Math.round(info.height)} px of 900; sticky top ${info.stuck}; mode line, profile, counts and Start visible`;
+  await check('E5 compact sticky strip at 360x655 and 360x900: status, Start/Stop, mode and key counts stay visible while scrolling Timeline and Findings', async () => {
+    const out = [];
+    for (const height of [655, 900]) {
+      await panel.setViewportSize({ width: 360, height });
+      for (const view of ['Timeline', 'Findings']) {
+        await panel.getByRole('button', { name: new RegExp('^' + view) }).click();
+        const info = await panel.evaluate(async () => {
+          const panelEl = document.querySelector('.panel');
+          panelEl.scrollTop = panelEl.scrollHeight;
+          await new Promise(resolve => setTimeout(resolve, 300));
+          const strip = document.querySelector('[data-testid=strip]').getBoundingClientRect();
+          const nav = document.querySelector('nav.views').getBoundingClientRect();
+          return { top: strip.top, height: strip.height, scrolled: panelEl.scrollTop, navTop: nav.top, sh: panelEl.scrollHeight, ch: panelEl.clientHeight, parent: document.querySelector("[data-testid=strip]").parentElement.className };
+        });
+        assert.ok(info.height <= 80, `strip ${info.height}px`);
+        assert.ok(info.top <= 1 || (info.scrolled + info.ch >= info.sh - 1 && info.top + info.height <= info.ch), `strip neither stuck at top nor fully visible at the end of the scroll: ${JSON.stringify(info)} ${height} ${view}`);
+        if (info.scrolled > 0) assert.ok(info.navTop < 0 || info.navTop >= info.height - 1, 'nav hidden under strip');
+        for (const id of ['strip-counts', 'mode']) assert.ok(await panel.getByTestId(id).isVisible(), id);
+        assert.ok(await panel.getByTestId('strip').getByRole('button', { name: /^Start new session$/ }).isVisible());
+        assert.ok(await panel.getByTestId('strip').locator('.state').isVisible());
+        await shot(`e-360x${height}-strip-${view.toLowerCase()}-scrolled.png`);
+        out.push(`${height}/${view}: strip ${Math.round(info.height)} px, top ${Math.round(info.top)}, scrolled ${Math.round(info.scrolled)}`);
+        await panel.evaluate(() => { document.querySelector('.panel').scrollTop = 0; });
+      }
+    }
+    await panel.setViewportSize({ width: 360, height: 900 });
+    await panel.getByRole('button', { name: /^Timeline/ }).click();
+    return out.join('; ');
   });
 
   await check('E2 filters are view-only: counts and stored events identical with filters on and off', async () => {

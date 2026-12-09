@@ -213,13 +213,7 @@ export function App() {
     <ExtrasProvider value={extras}>
     <main className={editor ? 'panel editing-profile' : 'panel'}>
       <header className="head">
-        <div className="head-row">
-          <h1>QA Workbench</h1>
-          <p className={`state state-${state}`} role="status">
-            <span aria-hidden="true" className="icon">{meta.icon}</span>
-            <span className="state-label">{meta.label}</span>
-          </p>
-        </div>
+        <h1>QA Workbench</h1>
         {loaded && <Detail session={session} target={target} elapsed={elapsed} events={events} />}
         {session && target && target.tabId !== session.tabId && (
           <p className="hint" data-testid="other-tab-note">
@@ -253,20 +247,37 @@ export function App() {
             {techFindings.length > 0 && <> ({[...new Set(techFindings.map(item => item.kind))].join(', ')})</>}
           </p>
         )}
-        <p className={`mode ${modeProfile ? 'mode-validating' : 'mode-monitoring'}`} data-testid="mode">
-          {modeProfile
-            ? `Validating: profile ${modeProfile.name} · ${modeProfile.rules.length} assertion${modeProfile.rules.length === 1 ? '' : 's'} · matches ${modeProfile.matcher.method} ${modeProfile.matcher.host}${modeProfile.matcher.route}`
-            : 'Monitoring only: no assertions run'}
-        </p>
-        <div className="actions">
-          {state === 'recording'
-            ? <button type="button" className="primary" disabled={pending}
-                onClick={() => run({ type: 'capture.stop' })}>Stop recording</button>
-            : <button type="button" className="primary" disabled={!canStart} onClick={start}>
-                {session ? 'Start new session' : 'Start recording'}</button>}
-          {session && state !== 'recording' && !confirmClear &&
-            <button type="button" onClick={() => setConfirmClear(true)}>Clear session</button>}
+      </header>
+      <div className="strip" data-testid="strip">
+        <div className="strip-row">
+            <p className={`state state-${state}`} role="status">
+              <span aria-hidden="true" className="icon">{meta.icon}</span>
+              <span className="state-label">{meta.label}</span>
+            </p>
+          <div className="actions">
+            {state === 'recording'
+              ? <button type="button" className="primary" disabled={pending}
+                  onClick={() => run({ type: 'capture.stop' })}>Stop recording</button>
+              : <button type="button" className="primary" disabled={!canStart} onClick={start}>
+                  {session ? 'Start new session' : 'Start recording'}</button>}
+            {session && state !== 'recording' && !confirmClear &&
+              <button type="button" onClick={() => setConfirmClear(true)}>Clear session</button>}
+          </div>
         </div>
+        <div className="strip-row">
+          <p className={`mode ${modeProfile ? 'mode-validating' : 'mode-monitoring'}`} data-testid="mode" title={modeProfile ? `Validating: profile ${modeProfile.name}` : undefined}>
+            {modeProfile
+              ? `Validating: profile ${modeProfile.name} · ${modeProfile.rules.length} assertion${modeProfile.rules.length === 1 ? '' : 's'} · matches ${modeProfile.matcher.method} ${modeProfile.matcher.host}${modeProfile.matcher.route}`
+              : 'Monitoring only: no assertions run'}
+          </p>
+          {session && (
+            <p className="strip-counts" data-testid="strip-counts">
+              Technical <span className="mono">{techFindings.length}</span> · Assertion FAIL <span className="mono">{findingSet ? findingSet.counts.FAIL : 0}</span>
+            </p>
+          )}
+        </div>
+      </div>
+      <div className="strip-notes">
         {state !== 'recording' && session && <p className="hint small">Starting a new session replaces the stored one.</p>}
         {state !== 'recording' && !target?.host &&
           <p className="hint">Select a tab showing an http(s) page, then Start.</p>}
@@ -280,7 +291,7 @@ export function App() {
           </div>
         )}
         {error && <p className="error" role="alert">⚠ {error}</p>}
-      </header>
+      </div>
       {session && <Summary session={session} rows={rows} assertions={assertionLine(activeProfile, findingSet)} />}
       {session && (
         <nav className="views" aria-label="Views">

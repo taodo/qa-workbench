@@ -127,8 +127,15 @@ button[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg)
 .chip { border: 1px solid var(--line); border-radius: 10px; padding: 0 6px; background: var(--bg); overflow-wrap: anywhere; }
 .head-counts { margin: 0; overflow-wrap: anywhere; font-weight: 600; }
 .head { background: var(--bg); padding-bottom: 4px; }
-@media (min-height: 900px) { .head { position: sticky; top: 0; z-index: 2; } }
-.panel { overflow-y: auto; }
+.strip { position: sticky; top: -10px; z-index: 3; background: var(--bg); border-bottom: 1px solid var(--line); padding: 12px 0 4px; display: grid; gap: 3px; }
+.strip-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.strip-row:first-child { justify-content: space-between; }
+.strip .state { white-space: nowrap; font-size: 13px; }
+.strip .mode { flex: 1 1 0; min-width: 0; padding: 1px 6px; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+.strip-counts { margin: 0; font-size: 12px; white-space: nowrap; font-weight: 600; flex: none; }
+.strip .actions { flex-wrap: nowrap; gap: 6px; }
+.strip button { min-height: 26px; padding: 2px 8px; }
+.panel { overflow-y: auto; scroll-padding-top: 90px; }
 .head .facts { display: flex; flex-wrap: wrap; gap: 0 4px; }
 .head .facts dd { margin-right: 10px; }
 .request-id { overflow-wrap: anywhere; }
