@@ -1,0 +1,20 @@
+# UX và tiêu chí chất lượng
+
+Side panel là màn hình chính. QA phải vừa nhìn thấy web app vừa đọc được lượt đang lỗi. Dùng nền trung tính, một màu nhấn cho thao tác chính, font hệ thống và số monospace cho giá trị field, duration và request ID.
+
+| Trạng thái | QA nhìn thấy | Hành động |
+|---|---|---|
+| Chưa bắt đầu | Host/tab đã chọn, profile hiện tại | Start |
+| Đang thu | Recording, thời lượng, số lượt đã kiểm tra và số FAIL | Stop, đánh dấu lượt, lọc Findings |
+| Chưa có match | Số request đã thấy, lý do chưa có request khớp profile | Chọn request mẫu, map field và xem trước |
+| FAIL | Route, rule, expected/actual  ngay đầu thẻ | Mở evidence, copy report |
+| INCONCLUSIVE | Tên field thiếu hoặc lý do không ghép được hai request | Xem mapping và event |
+| Capture gián đoạn | Thời điểm ngắt, dữ liệu nào còn xem được | Bắt đầu lại có chủ ý |
+| Kết thúc | Tổng số PASS/FAIL/INCONCLUSIVE và số lượt bỏ qua | Xem finding, copy hoặc xóa session |
+
+## Tiêu chí UAT
+
+- Kiểm tra tại panel rộng 360 px. Nút Start/Stop, verdict và giá trị expected/actual phải đọc được mà không cuộn ngang. JSON dài nằm trong vùng mở rộng riêng.
+- Mỗi verdict có chữ và biểu tượng, màu chỉ bổ trợ. Tab/Enter dùng được cho Start, chọn finding và Copy. Focus rõ và giữ nguyên khi event mới đến.
+- Một click Copy từ finding tạo report có expected/actual và nguồn evidence. Báo thành công hoặc lỗi clipboard rõ ràng. QA xem trước screenshot trước khi đính kèm.
+- Timeline giữ vị trí đọc khi QA đang xem lỗi cũ. Cho phép quay về event mới nhất. Mọi dữ liệu demo gắn nhãn fixture. Không đưa metrics giả vào panel thật.

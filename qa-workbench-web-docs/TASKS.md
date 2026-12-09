@@ -1,0 +1,17 @@
+# Task board và gates
+
+**Hiện tại:** bộ tài liệu khởi tạo đã soạn. T01 là task đầu tiên có thể giao khi Tao bắt đầu implementation. Chưa có agent giữ task. Các owner dưới đây là phân công đề xuất.
+
+| ID | Milestone / owner đề xuất | Phạm vi được sửa khi claim | Điều kiện để đóng |
+|---|---|---|---|
+| T01 READY | M1 / Codex | manifest, capture, fixture, contract event | Browser thật bắt đúng số request và body trên trang chính và iframe khác site theo log fixture, Stop ngừng thu, detach hiện rõ, evidence đã lọc. Ghi branch/SHA. |
+| T02 WAIT T01 | M1 / Claude | side panel, session store và wiring theo contract T01 | Start/Stop từ panel, timeline network/console, mở lại panel giữ đúng session, xóa được dữ liệu. |
+| T03 WAIT M1 | M2 / Codex | profiles, rules, UI mapping cần thiết | QA lưu mapping từ panel, dùng lại sau reload. Các ca PASS/FAIL/INCONCLUSIVE/skip trong PRD đúng, cả khi thiếu hoặc trùng event. |
+| T04 WAIT M2 | M3 / Claude | findings UI, mark bug, screenshot preview, report | Copy đúng lượt FAIL, đúng phép tính. QA xem trước ảnh. Report và storage qua kiểm tra bằng token giả. |
+| T05 WAIT T04 | M3 / Tao UAT, agent đang giữ task hỗ trợ | Evidence và fix thuộc luồng MVP | Chạy trọn flow PRD trên hai luồng web khác route/schema với cùng extension build; lưu hai profile và report lỗi đúng request. |
+
+Sau mỗi task, ghi kết quả thực tế vào PROGRESS.md và bàn giao trước khi agent sau nhận việc. Trong cùng milestone, người kế tiếp có thể dùng nhánh hiện có sau khi kiểm tra HEAD. Khi chuyển milestone, kiểm tra UAT theo acceptance, integration của milestone trước hoặc quyết định defer cụ thể của Tao. Merge chỉ khi được phép.
+
+**Queue chưa mở:** M4 API Workspace → M5 Performance Lab → M6 Regression Compare. Sau M3, chỉ mở queue khi Tao nghiệm thu giá trị qua case study.
+
+**Mẫu claim:** task | người giữ | branch/worktree | base SHA | target | file được ghi | thời điểm. Nếu hai phiên đang chạy, điều phối viên giao quyền ghi board cho một phiên trước khi bắt đầu.
