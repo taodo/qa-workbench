@@ -71,3 +71,18 @@ Giữ lịch sử theo thứ tự thời gian. Khi sửa kết luận cũ, thêm
 - Trạng thái: M1 IMPLEMENTED / TESTED / REVIEWED (lead). Chưa UAT, chưa INTEGRATED.
 - Phần chưa kiểm tra, chuyển sang UAT của Tao: mở panel trong khung side panel thật từ toolbar; người dùng Cancel trên infobar debugger; xung đột với DevTools; đổi tab khi panel đang mở; timeline trên 1000 dòng; secret nằm trong path URL.
 - Gate: gửi Tao nhánh m1-capture @ 20fddae (code 0fc4177), target main để quyết định merge hoặc defer. T03 chưa mở.
+
+## 2026-12-09 | M1 gate: sửa defect và smoke native theo yêu cầu của Tao
+
+- Tao cho phép merge local m1-capture → main (--ff-only) nếu smoke qua entry point thật đạt. Kiểm tra trước merge: m1-capture @ 64b750d, diff 0fc4177..64b750d chỉ gồm PROGRESS.md và TASKS.md; main = origin/main = fb5714f là tổ tiên của nhánh; working tree sạch.
+- Lead phát hiện hai defect M1 khi chuẩn bị smoke:
+  1. Secret trong URL path được lưu nguyên vào `route`. Sol 6.2 sửa ở 272d056: decode từng segment, thay JWT, email, credential, token mờ dài và giá trị sau tên nhạy cảm bằng `:redacted`. Giữ segment thường và ID số. Chrome for Testing 159.0.8154.6: main, iframe khác site và iframe lồng mỗi frame đạt 3/3 route bị che; IndexedDB khớp export; marker scan trên evidence/ = 0. npm test 9/9, test:e2e 5/5 lần liên tiếp, test:e2e:panel PASS. Evidence: evidence/T01/path-redaction.md. Lưu ý cho T03: heuristic che cả segment dạng chấm như `v1.2.3` hoặc `app.min.js` (che dư, không lộ dữ liệu).
+  2. Click icon toolbar không mở panel vì thiếu `sidePanel.setPanelBehavior`. Sonnet 5.5 sửa ở 055d42d. Panel ghi rõ "Recording stays on tab #A. Selected tab #B is not recorded" khi QA đổi tab.
+- Smoke native (tested SHA 055d42d, Chrome for Testing 159.0.8154.6, `npm run test:smoke:native`): click toolbar bằng Windows UI Automation và mouse_event thật (menu Extensions > QA Workbench), Start/Stop bằng chuột thật trên native side panel.
+  - PASS 1: panel native mở từ toolbar trên tab A.
+  - PASS 2: Start; tab A tạo 12 request, capture được 12.
+  - PASS 3: chuyển sang tab B; fixture server ghi nhận 12 request smoke-b.
+  - PASS 4: IndexedDB session.tabId = tab A; panel hiển thị recording vẫn ở tab A; capture có 0/12 request của tab B.
+  - PASS 5: Stop với tab B đang chọn; 24 request sau Stop trên A và B cho 0 event mới.
+  - Lead đã xem native-3-recording-tab-b-active.png. Chạy thêm trên cùng SHA: npm test 9/9, test:e2e 0 FAIL, test:e2e:panel 13 PASS. Evidence: evidence/T02/smoke-native.md và native-*.png.
+- Chưa kiểm tra, giữ lại: Cancel trên infobar debugger, xung đột DevTools, timeline trên 1000 dòng, đổi tab bằng click tab strip (smoke dùng bringToFront), click icon đã pin, đóng tab A khi đang ghi, nhiều cửa sổ.
