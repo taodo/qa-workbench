@@ -80,7 +80,7 @@ try {
     await tab.reload();
     await tab.locator('[data-case="list"]').click();
     await tab.waitForFunction(() => /^Done/.test(document.querySelector('#fx-status').textContent));
-    await until('row in panel', async () => (await panel.eval(`document.querySelectorAll('li[data-kind=network]').length`)) >= 2);
+    await until('row in panel', async () => panel.eval(`[...document.querySelectorAll('li[data-kind=network] summary')].some(el => el.textContent.includes(${JSON.stringify(flow.list)}) && el.textContent.includes('GET'))`)); // wait for the list request itself, not just any two rows
     return 'recording; list request captured';
   });
   await step('2 Open in API Workspace, Authorize shown (production manifest)', async () => {
