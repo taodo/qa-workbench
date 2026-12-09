@@ -2,7 +2,7 @@
 
 - Tested SHA: `724efe6` (code identical to `0568e34` for src/ and non-native tests; `724efe6` only adds a focus-steal retry to the two native tests). Branch `m4-api-workspace`.
 - Chrome for Testing 159.0.8154.6, Windows 11, Node.js 24.
-- `dist/` sha256 over all files (sorted, `sha256sum` of per-file sums): `c8a46a32b97669e3aa8379c1c0673d5e30077d01064d34f671ef67e4a6e983dd`.
+- `dist/` sha256 over all files (sorted, `sha256sum` of per-file sums): `73741202f2f7a8e868c1db8bf901dafb4338c69ae8e7744ff5ac2813e7231e2c`.
 - Evidence of older milestones that these commands overwrite was restored with `git checkout`; only `evidence/M4/` is kept.
 
 | Command | Result |
@@ -57,3 +57,7 @@ All results are agent tests (Chrome for Testing), not human UAT.
 - Headless host grant uses a temporary manifest copy (loopback hosts only), as in Sol's core test; the real prompt is covered natively on Chrome for Testing, not branded Chrome.
 - Human UAT remains for: real web apps and the Authorize prompt on branded Chrome.
 - The old UAT launcher on 4710–4712 was not stopped (not mine); `uat-ports` was run on 4810–4814.
+
+## AC11 follow-up (same-title tabs)
+
+When the viewed tab is not the recorded tab but has the same title and host, the line reads "Currently viewing: another tab with the same title (<host>)." instead of repeating the title. New case in  (7 checks, screenshot ). Re-run after the change: tab-context-ui PASS, workspace-ui PASS, e-ui PASS, native-smoke (solo) PASS;  regenerated. dist sha256 above is for this build.

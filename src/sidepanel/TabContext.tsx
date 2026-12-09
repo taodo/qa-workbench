@@ -85,7 +85,9 @@ export function TabContext({ session }: { session: SessionMeta }) {
         ? <p className="tab-note ok" data-testid="tab-context-note">You are viewing the recorded tab.</p>
         : <div className="tab-other">
           <p className="tab-note warn" data-testid="tab-context-note">
-            <span data-testid="tab-viewing">Currently viewing: {viewing ? viewing.title : 'another window'}.</span>{' '}
+            <span data-testid="tab-viewing">Currently viewing: {viewing
+              ? (viewing.title === recorded.title && viewing.host === recorded.host ? `another tab with the same title (${viewing.host ?? 'n/a'})` : viewing.title)
+              : 'another window'}.</span>{' '}
             Recording remains attached to the original tab.
           </p>
           <button type="button" data-testid="return-to-recorded" onClick={() => {

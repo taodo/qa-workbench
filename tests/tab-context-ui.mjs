@@ -93,6 +93,21 @@ try {
     assert.ok(overflow);
     return line;
   });
+  await check('another tab with the same title and host is called out, not mistaken for the recorded tab', async () => {
+    const tabC = await context.newPage(); await tabC.goto(base + '/c');
+    await tabC.goto(base + '/c');
+    await tabA.goto(base + '/c'); // recorded tab and tab C now share title and host
+    await tabC.bringToFront();
+    await panel.getByTestId('tab-viewing').filter({ hasText: 'same title' }).waitFor();
+    const text = await panel.getByTestId('tab-viewing').innerText();
+    assert.match(text, /^Currently viewing: another tab with the same title \(127\.0\.0\.1:\d+\)\.$/);
+    assert.equal(await panel.getByTestId('return-to-recorded').count(), 1);
+    await shot('m4t-4-same-title-other-tab.png');
+    await panel.getByTestId('return-to-recorded').click();
+    await panel.getByTestId('tab-context-note').filter({ hasText: 'You are viewing the recorded tab.' }).waitFor();
+    await tabC.close();
+    return text;
+  });
   await check('closing the recorded tab: panel says closed, capture target is not switched', async () => {
     await tabB.bringToFront();
     await tabA.close();
