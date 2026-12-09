@@ -1,16 +1,16 @@
 # QA bug report
 
 - **Verdict:** FAIL
-- **Time:** 2026-12-09T11:49:55.698Z
-- **Request:** `GET localhost:54575/catalog/:redacted/list`
-- **Request id:** `["a088f35e-63fd-42e5-9bca-5d8701710949","724BABA12F1AB540A05DBABEA5BBE7D4","17496.18"]`
+- **Time:** 2026-12-09T11:59:37.765Z
+- **Request:** `GET localhost:62290/catalog/:redacted/list`
+- **Request id:** `["e1671cb1-40dc-4b43-bc81-4753cd6966fb","32B1A6BC68ADDF112DB9205E0ABB08F7","18084.18"]`
 - **Status:** 200 · **Duration:** 1 ms
-- **Rule:** reported eq /ledger/check quantity (`0d3d8127-d6e6-42d6-b578-4dfc2c506dd7`)
+- **Rule:** reported eq /ledger/check quantity (`cc6fa54c-ef3b-4728-b91e-3a0eee87a5e9`)
 - **Expected:** `{"relation":"eq","value":8}`
 - **Actual:** `12`
 - **Reason:** Values violated the relation
-- **Counterpart:** `GET localhost:54575/ledger/check` · id `["a088f35e-63fd-42e5-9bca-5d8701710949","724BABA12F1AB540A05DBABEA5BBE7D4","17496.19"]` · status 200
-- **Session:** `a088f35e-63fd-42e5-9bca-5d8701710949`
+- **Counterpart:** `GET localhost:62290/ledger/check` · id `["e1671cb1-40dc-4b43-bc81-4753cd6966fb","32B1A6BC68ADDF112DB9205E0ABB08F7","18084.19"]` · status 200
+- **Session:** `e1671cb1-40dc-4b43-bc81-4753cd6966fb`
 
 ## QA note
 

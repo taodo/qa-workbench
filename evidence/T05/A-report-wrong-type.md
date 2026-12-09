@@ -1,16 +1,16 @@
 # QA bug report
 
 - **Verdict:** FAIL
-- **Time:** 2026-12-09T11:49:55.677Z
-- **Request:** `GET localhost:54575/catalog/:redacted/list`
-- **Request id:** `["a088f35e-63fd-42e5-9bca-5d8701710949","724BABA12F1AB540A05DBABEA5BBE7D4","17496.9"]`
+- **Time:** 2026-12-09T11:59:37.744Z
+- **Request:** `GET localhost:62290/catalog/:redacted/list`
+- **Request id:** `["e1671cb1-40dc-4b43-bc81-4753cd6966fb","32B1A6BC68ADDF112DB9205E0ABB08F7","18084.9"]`
 - **Status:** 200 · **Duration:** 1 ms
-- **Rule:** products is array (`42bc760c-fcac-4a11-a885-6f61c057fdb0`)
+- **Rule:** products is array (`0cc2ea2b-d721-4748-9efc-8fa42218f2e1`)
 - **Expected:** `"array"`
 - **Actual:** `"string"`
 - **Reason:** Unexpected field type
-- **Session:** `a088f35e-63fd-42e5-9bca-5d8701710949`
-- **Screenshot:** `qa-bug-a088f35e-catalog-redacted-list-115001.png` (saved from QA Workbench; attach the file next to this report)
+- **Session:** `e1671cb1-40dc-4b43-bc81-4753cd6966fb`
+- **Screenshot:** `qa-bug-e1671cb1-catalog-redacted-list-115943.png` (saved from QA Workbench; attach the file next to this report)
 
 ## QA note
 
