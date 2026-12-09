@@ -5,6 +5,15 @@ import { writeFile } from 'node:fs/promises';
 export const markers = ['FIXTURE_CREDENTIAL_A91', 'FIXTURE_COOKIE_D82', 'FIXTURE_QUERY_E73'];
 export const frameNames = ['main', 'child', 'nested'];
 
+const pathValues = ['eyJmaXh0dXJlIjp0cnVlfQ.eyJpZCI6IjVYIn0.FixtureSig059',
+  'path-case-928@fixture.invalid', 'pathK942'];
+const pathCases = [
+  ['login/' + pathValues[0], 'login/:redacted', 'jwt'],
+  ['users/' + encodeURIComponent(pathValues[1]) + '/profile', 'users/:redacted/profile', 'email'],
+  ['api-key/' + pathValues[2], 'api-key/:redacted', 'named-key'],
+];
+export const pathMarkers = [...new Set(pathValues.flatMap(value => [value, encodeURIComponent(value)]))];
+
 export async function startFixture(logPath) {
   const rows = [];
   const servers = [http.createServer(handler), http.createServer(handler)];
@@ -34,9 +43,20 @@ export async function startFixture(logPath) {
     const chunks = [];
     for await (const chunk of req) chunks.push(chunk);
     const input = chunks.length ? JSON.parse(Buffer.concat(chunks)) : null;
-    const sample = endpoint === 'binary' ? null : input?.sample ?? url.searchParams.get('sample');
+    let route = url.pathname;
+    let sample = endpoint === 'binary' ? null : input?.sample ?? url.searchParams.get('sample');
+    if (phase === 'path-redaction') {
+      const base = '/sample/' + frame + '/path-redaction/';
+      const match = pathCases.find(([suffix]) => url.pathname === base + suffix);
+      if (!match) {
+        res.writeHead(404).end();
+        return;
+      }
+      route = base + match[1];
+      sample = match[2];
+    }
     const status = req.method === 'POST' ? 201 : 200;
-    rows.push({ frame, phase, method: req.method, route: url.pathname, status, sample });
+    rows.push({ frame, phase, method: req.method, route, status, sample });
     if (endpoint === 'binary') {
       res.writeHead(status, { 'Content-Type': 'application/octet-stream' }).end(Buffer.from([1, 2]));
     } else {
@@ -70,6 +90,12 @@ ${next ? `<iframe src="${next}"></iframe>` : ''}
 <script>
 const frame = ${JSON.stringify(frame)};
 const [token, cookie, query] = ${JSON.stringify(markers)};
+const credentialPaths = ${JSON.stringify(pathCases.map(([suffix]) => suffix))};
+window.exercisePathRedaction = async () => {
+  for (const suffix of credentialPaths) {
+    await (await fetch('/sample/' + frame + '/path-redaction/' + suffix)).json();
+  }
+};
 window.exerciseFixture = async phase => {
   const base = '/sample/' + frame + '/' + phase;
   await (await fetch(base + '/repeat?sample=' + frame + '-first&credential=' + query)).json();

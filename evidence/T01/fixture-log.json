@@ -1,8 +1,8 @@
 {
   "counts": {
-    "main": 20,
-    "child": 20,
-    "nested": 20
+    "main": 23,
+    "child": 23,
+    "nested": 23
   },
   "requests": [
     {
@@ -196,6 +196,78 @@
       "route": "/sample/nested/active/binary",
       "status": 200,
       "sample": null
+    },
+    {
+      "frame": "main",
+      "phase": "path-redaction",
+      "method": "GET",
+      "route": "/sample/main/path-redaction/login/:redacted",
+      "status": 200,
+      "sample": "jwt"
+    },
+    {
+      "frame": "main",
+      "phase": "path-redaction",
+      "method": "GET",
+      "route": "/sample/main/path-redaction/users/:redacted/profile",
+      "status": 200,
+      "sample": "email"
+    },
+    {
+      "frame": "main",
+      "phase": "path-redaction",
+      "method": "GET",
+      "route": "/sample/main/path-redaction/api-key/:redacted",
+      "status": 200,
+      "sample": "named-key"
+    },
+    {
+      "frame": "child",
+      "phase": "path-redaction",
+      "method": "GET",
+      "route": "/sample/child/path-redaction/login/:redacted",
+      "status": 200,
+      "sample": "jwt"
+    },
+    {
+      "frame": "child",
+      "phase": "path-redaction",
+      "method": "GET",
+      "route": "/sample/child/path-redaction/users/:redacted/profile",
+      "status": 200,
+      "sample": "email"
+    },
+    {
+      "frame": "child",
+      "phase": "path-redaction",
+      "method": "GET",
+      "route": "/sample/child/path-redaction/api-key/:redacted",
+      "status": 200,
+      "sample": "named-key"
+    },
+    {
+      "frame": "nested",
+      "phase": "path-redaction",
+      "method": "GET",
+      "route": "/sample/nested/path-redaction/login/:redacted",
+      "status": 200,
+      "sample": "jwt"
+    },
+    {
+      "frame": "nested",
+      "phase": "path-redaction",
+      "method": "GET",
+      "route": "/sample/nested/path-redaction/users/:redacted/profile",
+      "status": 200,
+      "sample": "email"
+    },
+    {
+      "frame": "nested",
+      "phase": "path-redaction",
+      "method": "GET",
+      "route": "/sample/nested/path-redaction/api-key/:redacted",
+      "status": 200,
+      "sample": "named-key"
     },
     {
       "frame": "main",

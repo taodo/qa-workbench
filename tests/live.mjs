@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { chromium } from 'playwright';
-import { frameNames, markers, startFixture } from '../fixtures/site.mjs';
+import { frameNames, markers, pathMarkers, startFixture } from '../fixtures/site.mjs';
 
 const evidence = 'evidence/T01';
 await mkdir(evidence, { recursive: true });
@@ -76,7 +76,18 @@ try {
   await snapshotUntil(events =>
     events.filter(event => event.kind === 'network' && event.route.includes('/active/')).length >= 12 &&
     events.filter(event => event.kind === 'console' && event.source === 'exceptionThrown').length >= 3);
+  for (const frame of tab.frames()) await frame.evaluate(() => window.exercisePathRedaction());
+  await snapshotUntil(events => events.filter(event => event.kind === 'network' &&
+    event.route.includes('/path-redaction/')).length >= 9);
   const stopped = await invoke({ type: 'capture.stop' });
+  const stored = await control.evaluate(async () => {
+    const { getCurrentSession, listEvents } = await import(chrome.runtime.getURL('store/index.js'));
+    const session = await getCurrentSession();
+    return (await listEvents(session.sessionId)).map(row => row.event);
+  });
+  assert.ok(pathMarkers.every(marker => !JSON.stringify({ stopped, stored }).includes(marker)),
+    'Fixture path secret present in captured or stored events');
+  assert.deepEqual(stored, stopped);
   await exercise(tab, 'stopped');
   assert.deepEqual(await invoke({ type: 'capture.snapshot' }), stopped);
 
@@ -105,7 +116,7 @@ try {
 
   const results = [];
   const comparison = ['# T01 live acceptance', '', `Chrome executable: ${binary}`,
-    `Chrome product: ${browserVersion}`, '', 'Fixture records only /sample requests.', ''];
+    `Chrome product: ${browserVersion}`, '', 'Fixture records only /sample requests. Credential path cases are logged using expected masked paths.', ''];
   function check(label, run) {
     try {
       comparison.push(`- PASS ${label}: ${run()}`);
@@ -118,7 +129,9 @@ try {
   const orderedRows = rows => rows.sort((left, right) =>
     JSON.stringify(left).localeCompare(JSON.stringify(right)));
   for (const [depth, frame] of frameNames.entries()) {
-    const captured = network.filter(event => event.route.startsWith(`/sample/${frame}/`));
+    const frameRequests = network.filter(event => event.route.startsWith(`/sample/${frame}/`));
+    const pathRequests = frameRequests.filter(event => event.route.includes('/path-redaction/'));
+    const captured = frameRequests.filter(event => !event.route.includes('/path-redaction/'));
     const expected = fixture.rows.filter(row => row.frame === frame && row.phase === 'active');
     const target = depth ? 'iframe' : 'page';
     const label = `${frame} (${target}, depth ${depth})`;
@@ -164,6 +177,15 @@ try {
       assert.ok(consoleEvents.some(event => event.source === 'exceptionThrown'));
       return 'log, console error and uncaught exception captured';
     });
+    check(`path redaction ${label}`, () => {
+      const cases = fixture.rows.filter(row => row.frame === frame && row.phase === 'path-redaction');
+      assert.equal(cases.length, 3);
+      assert.deepEqual(orderedRows(pathRequests.map(event => [
+        event.method, event.route, event.status, event.body.fields?.sample,
+      ])), orderedRows(cases.map(row => [row.method, row.route, row.status, row.sample])));
+      assert.ok(pathRequests.every(event => event.targetDepth === depth && event.targetType === target));
+      return '3/3 masked paths matched fixture expectations, with identical stored and exported events';
+    });
     check(`console restart ${label}`, () => {
       const secondConsole = interrupted.filter(event => event.kind === 'console' &&
         event.targetDepth === depth && event.targetType === target);
@@ -181,7 +203,9 @@ try {
   });
   const paths = ['captured-events.json', 'fixture-log.json'];
   const eventJson = JSON.stringify({ stopped, interrupted }, null, 2) + '\n';
-  for (const marker of markers) assert.ok(!eventJson.includes(marker), 'Fixture secret present in capture');
+  for (const marker of [...markers, ...pathMarkers]) {
+    assert.ok(!eventJson.includes(marker), 'Fixture secret present in capture');
+  }
   await fixture.save();
   await writeFile(path.join(evidence, paths[0]), eventJson);
   check('e all frames', () => 'zero fixture token, cookie or query marker matches in saved evidence');
@@ -190,6 +214,11 @@ try {
   for (const marker of markers) assert.ok(![...serialized, report].some(item => item.includes(marker)),
     'Fixture secret present in evidence');
   await writeFile(path.join(evidence, 'comparison.md'), report);
+  for (const entry of await readdir('evidence', { recursive: true, withFileTypes: true })) {
+    if (!entry.isFile()) continue;
+    const bytes = await readFile(path.join(entry.parentPath, entry.name));
+    assert.ok(pathMarkers.every(marker => !bytes.includes(marker)), 'Fixture path secret present in evidence');
+  }
   console.log(report);
   if (results.length) throw new AggregateError(results, 'Live comparison failed');
 } finally {

@@ -17,11 +17,36 @@ export function project(value: Json, paths: string[][]): Json {
   return typeof value === 'string' && privateValue.test(value) ? '[REDACTED]' : value;
 }
 
+const sensitiveSegment = /^(?:access[-_]?token|refresh[-_]?token|token|secret|password|passwd|session(?:[-_]?id)?|auth(?:orization)?|(?:api[-_]?)?key|credential|reset|bearer|basic)$/i;
+const jwtSegment = /^[\w-]+\.[\w-]+\.[\w-]+$/;
+const opaqueSegment = /^(?!\d+$)[A-Za-z0-9+_=-]{20,}$/;
+
+function redactPath(pathname: string): string {
+  let afterSensitiveName = false;
+  return pathname.split('/').map(segment => {
+    if (!segment) return segment;
+
+    let decoded: string;
+    try {
+      decoded = decodeURIComponent(segment);
+    } catch {
+      afterSensitiveName = false;
+      return ':redacted';
+    }
+
+    // Mask credential-shaped segments and values after sensitive names, preserving ordinary slugs and numeric IDs.
+    const redact = afterSensitiveName || privateValue.test(decoded) || jwtSegment.test(decoded) ||
+      opaqueSegment.test(decoded) || /[/\\]/.test(decoded);
+    afterSensitiveName = sensitiveSegment.test(decoded);
+    return redact ? ':redacted' : segment;
+  }).join('/');
+}
+
 export function requestRoute(rawUrl: string) {
   let url: URL;
   try { url = new URL(rawUrl); } catch { return null; }
-  if ( !['http:', 'https:'].includes(url.protocol)) return null;
-  return { host: url.host, route: url.pathname };
+  if (!['http:', 'https:'].includes(url.protocol)) return null;
+  return { host: url.host, route: redactPath(url.pathname) };
 }
 
 export function isReadable(mime: string | null): boolean {
