@@ -1,6 +1,6 @@
 # Task board và gates
 
-**Hiện tại:** M1 + M2 INTEGRATED trên main local @ e18cbb7. M3 trên m3-evidence: T04 DONE, D1 đã sửa, T05-E (E1–E5) IMPLEMENTED / TESTED / REVIEWED, build UAT hợp nhất a4b6f56 (tip 3adafeb + bản ghi của lead). T05 UAT vòng 2 PENDING (Tao). Không merge M3, không push, không mở M4. Lead giữ quyền ghi TASKS.md/PROGRESS.md.
+**Hiện tại:** M1 + M2 + M3 INTEGRATED trên main local @ e64694d (M3 fast-forward từ m3-evidence, build đã test a4b6f56; Tao cho phép đóng M3 ngày 2026-12-09, phần người kiểm Flow A/B DEFERRED). M4 API Workspace OPEN trên nhánh m4-api-workspace. Chưa push. Lead giữ quyền ghi TASKS.md/PROGRESS.md.
 
 | ID | Milestone / owner đề xuất | Phạm vi được sửa khi claim | Điều kiện để đóng |
 |---|---|---|---|
@@ -8,12 +8,17 @@
 | T02 DONE | M1 / Claude | side panel, session store và wiring theo contract T01 | Start/Stop từ panel, timeline network/console, mở lại panel giữ đúng session, xóa được dữ liệu. |
 | T03 DONE | M2 / Codex | profiles, rules, UI mapping cần thiết | QA lưu mapping từ panel, dùng lại sau reload. Các ca PASS/FAIL/INCONCLUSIVE/skip trong PRD đúng, cả khi thiếu hoặc trùng event. |
 | T04 DONE | M3 / Claude | findings UI, mark bug, screenshot preview, report | Copy đúng lượt FAIL, đúng phép tính. QA xem trước ảnh. Report và storage qua kiểm tra bằng token giả. |
-| T05 UAT vòng 2 PENDING (Tao; vòng 1 tạo D1, đã sửa) | M3 / Tao UAT, agent đang giữ task hỗ trợ | Evidence và fix thuộc luồng MVP | Chạy trọn flow PRD trên hai luồng web khác route/schema với cùng extension build; lưu hai profile và report lỗi đúng request. |
-| T05-E DONE (chờ UAT) | M3 / Sol 6.2 (E1, E3 data, metadata E2: nhánh m3-e-data, worktree con) + Sonnet 5.5 (E2, E4, E5 UI, trình bày E1, UAT guide: m3-evidence) | Xem mục "T05-E: phạm vi đã duyệt" trong Architecture.md | Acceptance 1–8 trong quyết định của Tao ngày 2026-12-09 (ghi ở PROGRESS.md); test native cho hai profile; một build hợp nhất cho UAT vòng 2. |
+| T05 DONE, UAT một phần (Tao 2026-12-09: capture web thật, lọc traffic, phát hiện HTTP 500, copy report kỹ thuật, tách tab về chức năng PASS; UX tách tab cần sửa → M4-T; Flow A/B chỉ agent kiểm, phần người kiểm DEFERRED) | M3 / Tao UAT, agent đang giữ task hỗ trợ | Evidence và fix thuộc luồng MVP | Chạy trọn flow PRD trên hai luồng web khác route/schema với cùng extension build; lưu hai profile và report lỗi đúng request. |
+| T05-E DONE | M3 / Sol 6.2 (E1, E3 data, metadata E2: nhánh m3-e-data, worktree con) + Sonnet 5.5 (E2, E4, E5 UI, trình bày E1, UAT guide: m3-evidence) | Xem mục "T05-E: phạm vi đã duyệt" trong Architecture.md | Acceptance 1–8 trong quyết định của Tao ngày 2026-12-09 (ghi ở PROGRESS.md); test native cho hai profile; một build hợp nhất cho UAT vòng 2. |
 
 Sau mỗi task, ghi kết quả thực tế vào PROGRESS.md và bàn giao trước khi agent sau nhận việc. Trong cùng milestone, người kế tiếp có thể dùng nhánh hiện có sau khi kiểm tra HEAD. Khi chuyển milestone, kiểm tra UAT theo acceptance, integration của milestone trước hoặc quyết định defer cụ thể của Tao. Merge chỉ khi được phép.
 
-**Queue chưa mở:** M4 API Workspace → M5 Performance Lab → M6 Regression Compare.
+| M4-C OPEN | M4 / Sol 6.2 (nhánh taodo/m4-core, worktree con) | Xem Architecture.md mục "M4 API Workspace: phạm vi đã duyệt và contract" | F1 dữ liệu inspect, F2 model và validation, F3 gửi request, F4 so sánh, F5 lưu và export; test tự động và live; AC02–AC10, AC14 phần core. |
+| M4-U OPEN | M4 / Sonnet 5.5 (m4-api-workspace) | Như trên, phần UI | UI API Workspace, sửa UX tách tab (M4-T), test trình duyệt; AC01–AC14 phần UI; một build UAT hợp nhất. |
+
+**Queue chưa mở:** M5 Performance Lab → M6 Regression Compare.
+
+**DEFERRED (Tao, 2026-12-09):** người kiểm Flow A/B custom assertion (agent đã PASS), visual polish thêm, thiết kế lại bug ticket, AI hỗ trợ điều tra, năng lực nền tảng API testing đầy đủ.
 
 **Backlog (DEFERRED theo quyết định của Tao, 2026-12-09):** thu frame WebSocket. Chưa điều tra, chưa triển khai. Sau M3, chỉ mở queue khi Tao nghiệm thu giá trị qua case study.
 

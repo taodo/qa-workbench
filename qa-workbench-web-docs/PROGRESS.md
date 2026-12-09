@@ -262,3 +262,18 @@ Giữ lịch sử theo thứ tự thời gian. Khi sửa kết luận cũ, thêm
   - Test native hỏng nếu có người dùng chuột hoặc Chrome trong lúc chạy.
   - Trong fixture, view Findings gần như không tràn màn hình, nên tính sticky được chứng minh trên Timeline.
 - Trạng thái: T05-E IMPLEMENTED / TESTED / REVIEWED (lead). T05 UAT vòng 2 PENDING (Tao). M3 chưa merge, chưa push.
+
+## 2026-12-09 | Đóng M3, INTEGRATED; mở M4
+
+- Kết quả UAT của Tao trên build a4b6f56:
+  - PASS: capture trên website thật, lọc traffic, tự phát hiện HTTP 500, copy bug report kỹ thuật, tách tab về chức năng.
+  - Cần cải thiện: UX tách tab. Panel chưa cho biết rõ đang thu tab nào; chuyển thành bản sửa M4-T.
+  - Flow A/B custom assertion: agent kiểm PASS, người chưa kiểm xong. Tao ghi DEFERRED một cách tường minh. Đây **không** phải UAT PASS đầy đủ.
+  - UI chấp nhận được cho MVP; visual polish DEFERRED.
+- Quyết định của Tao: đóng M3 và tiếp tục M4.
+- Kiểm tra trước merge:
+  - nhánh m3-evidence @ e64694d, working tree sạch, main @ e18cbb7 là tổ tiên của e64694d;
+  - diff từ a4b6f56 (build đã test) đến e64694d chỉ có evidence/ và qa-workbench-web-docs/, không có src, test, fixture hay build config.
+- `git merge --ff-only m3-evidence`: main e18cbb7 → **e64694d**. M3 INTEGRATED. Chưa push.
+- M4 API Workspace OPEN theo phạm vi Tao duyệt (F1–F5 + M4-T). Contract chung ở Architecture.md, mục M4.
+
