@@ -93,3 +93,15 @@ Giữ lịch sử theo thứ tự thời gian. Khi sửa kết luận cũ, thêm
 - Trạng thái M1: IMPLEMENTED / TESTED / REVIEWED (lead) / INTEGRATED (main local @ 03d1e0d). Chưa push, chưa publish, chưa RELEASED. UAT sản phẩm pending ở T05.
 - Mục chưa kiểm tra vẫn giữ như ghi ở mục trước.
 - T03 giao cho Sol 6.2 trên nhánh m2-assertions, base 03d1e0d, target main. Bản ghi này là commit đầu tiên của nhánh đó.
+
+## 2026-12-09 | T03 profiles and assertions
+
+- Sol 6.2 (codex), branch m2-assertions, worktree D:\Project\qa-workbench, base 256b899, tested implementation 8e4b9603d6d02f0902c519f0700fa3a0bce5ec55, integration target main.
+- IMPLEMENTED / TESTED on Windows using Chrome for Testing 159.0.8154.6 at `D:\DevTools\PlaywrightBrowsers\chromium-1255\chrome-win64\chrome.exe`.
+- PASS 1–2. Created two profiles from panel timeline samples, each with three mappings and three assertions. Edited an existing profile. Both profiles remained selectable after panel reload and a full Chrome relaunch with the same browser data.
+- PASS 3–4. Both fixture flows on the same build matched all seven expected cases, including correct and incorrect type, missing required field, unreadable body, missing or ambiguous counterpart, and unequal comparison. Each flow reported 7 checked, 3 with FAIL, and 7 skipped. Seven requests to the same route had distinct IDs. A replay and a server-observed request after Stop added zero stored events or verdicts.
+- PASS 5–6. Zero fake token or unmapped value matches in IndexedDB and exported evidence. The mapping editor and both verdict lists fit 360 px without horizontal scrolling.
+- PASS 7. `npm test` passed 14/14. `npm run test:e2e`, `npm run test:e2e:panel`, and `npm run test:smoke:native` passed. Reproduce the T03 workflow with `npm run build` then `node tests/assertions-live.mjs`. See `evidence/T03/comparison.md`, `regressions.md`, fixture expected log, stored events and verdicts, and screenshots.
+- Event contract v2 adds optional JSON path/type shape and selected paths, with v1 events still readable. T04 can use the rule verdicts and evidence refs documented in Architecture.md. Existing redaction still masks benign dotted segments, so distinct routes that collapse to the same normalized path cannot be distinguished.
+- The two-flow test drove the extension panel page at 360 px. Native toolbar and capture were smoke-tested separately. Status, duration, and interruption between paired requests were covered by unit tests. A deployed v1 database and product UAT were not exercised.
+- T03 complete. T04 waits on the M2 gate. TASKS.md and PROGRESS.md write rights return to the lead.
