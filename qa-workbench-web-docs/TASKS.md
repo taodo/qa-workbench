@@ -1,6 +1,6 @@
 # Task board và gates
 
-**Hiện tại:** M1 (T01 + T02) INTEGRATED trên main local @ 03d1e0d (fast-forward từ m1-capture, được Tao cho phép; chưa push). UAT sản phẩm vẫn pending ở T05. T03 IMPLEMENTED / TESTED on m2-assertions. T04 waits on the M2 gate. Board and progress write rights returned to the lead.
+**Hiện tại:** M1 INTEGRATED trên main local @ 03d1e0d. T03 (M2) IMPLEMENTED / TESTED / REVIEWED (lead) trên m2-assertions, tested SHA 8e4b960. Đang chờ Tao quyết định gate M2: merge m2-assertions → main hoặc defer cụ thể. T04 WAIT M2 gate. Lead giữ quyền ghi TASKS.md/PROGRESS.md.
 
 | ID | Milestone / owner đề xuất | Phạm vi được sửa khi claim | Điều kiện để đóng |
 |---|---|---|---|

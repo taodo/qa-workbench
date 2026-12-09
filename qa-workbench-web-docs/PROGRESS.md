@@ -105,3 +105,17 @@ Giữ lịch sử theo thứ tự thời gian. Khi sửa kết luận cũ, thêm
 - Event contract v2 adds optional JSON path/type shape and selected paths, with v1 events still readable. T04 can use the rule verdicts and evidence refs documented in Architecture.md. Existing redaction still masks benign dotted segments, so distinct routes that collapse to the same normalized path cannot be distinguished.
 - The two-flow test drove the extension panel page at 360 px. Native toolbar and capture were smoke-tested separately. Status, duration, and interruption between paired requests were covered by unit tests. A deployed v1 database and product UAT were not exercised.
 - T03 complete. T04 waits on the M2 gate. TASKS.md and PROGRESS.md write rights return to the lead.
+
+## 2026-12-09 | M2 lead review và gate
+
+- Lead Opus 5.5 đã review T03 trên m2-assertions (base 256b899, code 8e4b960, tip 40b5275), target main. Phạm vi diff: src/profiles, src/rules, src/sidepanel, src/store, src/normalize, src/shared/events.ts (v2), fixtures/assertions.mjs, tests, evidence/T03 và tài liệu; không có gì ngoài scope.
+- Lead đã kiểm tra:
+  - Rule engine là hàm thuần, khai báo, không chạy expression.
+  - Field vắng trong JSON đọc được → FAIL; không đọc được, chưa thu hoặc bị redact → INCONCLUSIVE; counterpart thiếu hoặc nhiều ứng viên, hay capture gián đoạn giữa hai request → INCONCLUSIVE.
+  - Request ngoài profile → skipped, không tính PASS; dedupe theo id event.
+  - Bảng expected của fixture bao phủ mọi dòng của bảng nghiệm thu PRD trên hai luồng khác route/schema.
+  - src/ không hardcode host; ảnh 360 px đọc được.
+  - Contract v2 chỉ thêm `json.shape` (path + type, không có giá trị) và `selectedPaths`; event v1 vẫn đọc được.
+- Hạn chế đã biết, không chặn M2: heuristic che path từ M1 che cả segment dạng chấm (ví dụ `v1.2.3` → `:redacted`), nên hai route chỉ khác ở segment đó bị gộp. Không làm lộ dữ liệu. Đề xuất siết nhận dạng JWT trong một task sau nếu UAT gặp route thực tế bị gộp.
+- Chưa kiểm tra: luồng hai profile trên native side panel (đã chạy trên trang panel của extension; native smoke chạy riêng và PASS), migrate DB v1 đã triển khai, UAT sản phẩm. Các mục M1 chưa kiểm tra vẫn giữ.
+- Gate: gửi Tao m2-assertions, target main, có thể fast-forward từ 03d1e0d.
