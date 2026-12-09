@@ -1,4 +1,4 @@
-export const EVENT_VERSION = 2 as const;
+export const EVENT_VERSION = 3 as const;
 
 export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 
@@ -10,7 +10,7 @@ export interface CaptureOptions {
 }
 
 interface EventBase {
-  version: 1 | typeof EVENT_VERSION;
+  version: 1 | 2 | typeof EVENT_VERSION;
   sessionId: string;
   /** UTC Unix time in milliseconds. */
   timestamp: number;
@@ -27,10 +27,13 @@ interface TargetEvent extends EventBase {
 export type FieldType = 'array' | 'object' | 'string' | 'number' | 'boolean' | 'null';
 export interface FieldShape { path: string[]; type: FieldType }
 
+export type UnreadableBodyReason = 'unsupported-mime' | 'loading-failed' | 'unavailable' |
+  'invalid-json' | 'redirect' | 'missing-response' | 'empty' | 'body-evicted' |
+  'no-resource' | 'cache-without-body' | 'session-interrupted' | 'retrieval-failed';
+
 export type ResponseBody =
   | { status: 'read'; fields: Json; json?: { shape: FieldShape[]; selectedPaths: string[][] } }
-  | { status: 'unreadable'; reason: 'unsupported-mime' | 'loading-failed' |
-      'unavailable' | 'invalid-json' | 'redirect' | 'missing-response' };
+  | { status: 'unreadable'; reason: UnreadableBodyReason; detail?: string };
 
 export interface NetworkEvent extends TargetEvent {
   kind: 'network';
@@ -43,10 +46,16 @@ export interface NetworkEvent extends TargetEvent {
   durationMs: number;
   mimeType: string | null;
   body: ResponseBody;
+  /** CDP Network.ResourceType, when supplied by requestWillBeSent. */
+  resourceType?: string;
+  failure?: { errorText: string; canceled: boolean; blockedReason?: string };
+  /** Dimensions checked from the GIF header. GIF content is never retained. */
+  isOnePixelGif?: boolean;
 }
 
 export interface ConsoleEvent extends TargetEvent {
   kind: 'console';
+  id?: string;
   source: 'consoleAPICalled' | 'exceptionThrown';
   level: string;
   messages: string[];

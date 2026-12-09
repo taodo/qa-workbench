@@ -49,9 +49,21 @@ export function requestRoute(rawUrl: string) {
   return { host: url.host, route: redactPath(url.pathname) };
 }
 
+export function mediaType(mime: string | null): string {
+  return mime?.split(';', 1)[0].trim().toLowerCase() ?? '';
+}
+
+export function isJsonMime(mime: string | null): boolean {
+  return /^(?:application\/json|[^/]+\/[^;]+\+json)$/.test(mediaType(mime));
+}
+
 export function isReadable(mime: string | null): boolean {
-  return mime !== null && (/^(application\/json|[^/]+\/[^;]+\+json)$/i.test(mime) ||
-    mime.startsWith('text/'));
+  return isJsonMime(mime) || mediaType(mime).startsWith('text/');
+}
+
+export function isStaticResource(resourceType: string | undefined, mime: string | null): boolean {
+  return /^(?:Image|Script|Stylesheet|Font|Media|TextTrack|Manifest)$/.test(resourceType ?? '') ||
+    /^(?:image\/|font\/|audio\/|video\/|text\/(?:css|vtt)$|(?:application|text)\/(?:x-)?(?:java|ecma)script$|application\/(?:font-|x-font-|wasm$))/.test(mediaType(mime));
 }
 
 export function fieldType(value: Json): FieldType {
@@ -74,6 +86,7 @@ function describe(value: Json, path: string[] = []): FieldShape[] {
 }
 
 export function normalizeBody(raw: string, mime: string, fields: string[][]): ResponseBody {
+  if (raw.length === 0) return { status: 'unreadable', reason: 'empty' };
   try {
     const value = JSON.parse(raw) as Json;
     return {
@@ -81,7 +94,7 @@ export function normalizeBody(raw: string, mime: string, fields: string[][]): Re
       json: { shape: describe(value), selectedPaths: fields },
     };
   } catch {
-    return mime.includes('json')
+    return isJsonMime(mime)
       ? { status: 'unreadable', reason: 'invalid-json' }
       : { status: 'read', fields: null };
   }

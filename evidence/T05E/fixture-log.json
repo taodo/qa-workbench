@@ -1,0 +1,173 @@
+{
+  "requests": [
+    {
+      "method": "GET",
+      "host": "localhost:50221",
+      "route": "/cases/excluded",
+      "status": 200,
+      "category": "json",
+      "resourceType": "Fetch"
+    },
+    {
+      "method": "GET",
+      "host": "localhost:50221",
+      "route": "/cases/ok",
+      "status": 200,
+      "category": "json",
+      "resourceType": "Fetch"
+    },
+    {
+      "method": "GET",
+      "host": "localhost:50221",
+      "route": "/cases/not-found",
+      "status": 404,
+      "category": "json",
+      "resourceType": "XHR",
+      "finding": "http-4xx"
+    },
+    {
+      "method": "POST",
+      "host": "localhost:50221",
+      "route": "/cases/disconnect",
+      "status": null,
+      "category": "retrieval-failed",
+      "resourceType": "Fetch",
+      "finding": "network-failure"
+    },
+    {
+      "method": "GET",
+      "host": "localhost:50221",
+      "route": "/cases/server-error",
+      "status": 500,
+      "category": "json",
+      "resourceType": "Fetch",
+      "finding": "http-5xx"
+    },
+    {
+      "method": "GET",
+      "host": "localhost:50221",
+      "route": "/cases/zero-length",
+      "status": 200,
+      "category": "empty",
+      "resourceType": "Fetch"
+    },
+    {
+      "method": "GET",
+      "host": "localhost:50221",
+      "route": "/cases/cancel",
+      "status": 200,
+      "category": "retrieval-failed",
+      "resourceType": "Fetch",
+      "canceled": true
+    },
+    {
+      "method": "GET",
+      "host": "localhost:50221",
+      "route": "/cases/no-content",
+      "status": 204,
+      "category": "empty",
+      "resourceType": "Fetch"
+    },
+    {
+      "method": "GET",
+      "host": "localhost:50221",
+      "route": "/cases/html",
+      "status": 200,
+      "category": "text",
+      "resourceType": "Fetch"
+    },
+    {
+      "method": "GET",
+      "host": "localhost:50221",
+      "route": "/cases/style.css",
+      "status": 200,
+      "category": "unsupported-type",
+      "resourceType": "Stylesheet",
+      "static": true
+    },
+    {
+      "method": "GET",
+      "host": "localhost:50221",
+      "route": "/cases/script.js",
+      "status": 200,
+      "category": "unsupported-type",
+      "resourceType": "Script",
+      "static": true
+    },
+    {
+      "method": "GET",
+      "host": "localhost:50221",
+      "route": "/cases/redirect",
+      "status": 302,
+      "category": "capture-limit",
+      "resourceType": "Fetch"
+    },
+    {
+      "method": "GET",
+      "host": "localhost:50221",
+      "route": "/cases/image.svg",
+      "status": 200,
+      "category": "unsupported-type",
+      "resourceType": "Image",
+      "static": true
+    },
+    {
+      "method": "GET",
+      "host": "127.0.0.1:50221",
+      "route": "/collect/pixel.gif",
+      "status": 200,
+      "category": "unsupported-type",
+      "resourceType": "Image",
+      "static": true,
+      "thirdParty": true,
+      "tracking": true
+    },
+    {
+      "method": "GET",
+      "host": "localhost:50221",
+      "route": "/cases/font.woff2",
+      "status": 200,
+      "category": "unsupported-type",
+      "resourceType": "Font",
+      "static": true
+    },
+    {
+      "method": "GET",
+      "host": "localhost:50221",
+      "route": "/cases/redirected",
+      "status": 200,
+      "category": "json",
+      "resourceType": "Fetch"
+    },
+    {
+      "method": "POST",
+      "host": "127.0.0.1:50221",
+      "route": "/collect/beacon",
+      "status": 204,
+      "category": "empty",
+      "resourceType": "Ping",
+      "thirdParty": true,
+      "tracking": true
+    },
+    {
+      "method": "GET",
+      "host": "localhost:50221",
+      "route": "/cases/hold",
+      "status": null,
+      "category": "capture-limit",
+      "resourceType": "Fetch"
+    }
+  ],
+  "console": [
+    {
+      "source": "consoleAPICalled",
+      "level": "error",
+      "finding": "console-error"
+    },
+    {
+      "source": "exceptionThrown",
+      "level": "error",
+      "finding": "uncaught-exception"
+    }
+  ]
+}

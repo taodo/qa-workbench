@@ -1,6 +1,7 @@
 import { EVENT_VERSION } from '../shared/events.js';
-import type { CaptureEvent, CaptureOptions, CaptureStatusEvent, ResponseBody } from '../shared/events.js';
-import { isReadable, normalizeBody, requestRoute } from '../normalize/index.js';
+import type { CaptureEvent, CaptureOptions, CaptureStatusEvent, NetworkEvent, ResponseBody } from '../shared/events.js';
+import { isReadable, isStaticResource, mediaType, normalizeBody, requestRoute } from '../normalize/index.js';
+import { redactText } from '../report/index.js';
 
 interface Target {
   id: string;
@@ -11,6 +12,8 @@ interface Target {
 }
 
 interface Request {
+  target: Target;
+  requestId: string;
   method: string;
   host: string;
   route: string;
@@ -19,6 +22,52 @@ interface Request {
   started: number;
   status: number | null;
   mime: string | null;
+  resourceType?: string;
+  redirectCount: number;
+  fromCache: boolean;
+  zeroLength: boolean;
+  ended?: number;
+}
+
+function protocolError(error: unknown): string {
+  const message = typeof error === 'object' && error !== null && 'message' in error
+    ? String(error.message) : String(error);
+  if (message.startsWith('{')) {
+    try {
+      const parsed = JSON.parse(message);
+      if (typeof parsed?.message === 'string') return parsed.message;
+    } catch {
+      // Some debugger errors are plain text.
+    }
+  }
+  return message;
+}
+
+function readError(error: unknown, fromCache: boolean): ResponseBody {
+  const message = protocolError(error);
+  if (fromCache) return { status: 'unreadable', reason: 'cache-without-body' };
+  if (/evicted/i.test(message)) return { status: 'unreadable', reason: 'body-evicted' };
+  if (/no (?:resource|data) (?:with|found)/i.test(message)) return { status: 'unreadable', reason: 'no-resource' };
+  return { status: 'unreadable', reason: 'retrieval-failed', detail: redactText(message).slice(0, 500) };
+}
+
+function onePixelGif(response: { body: string; base64Encoded: boolean }): boolean {
+  const header = response.base64Encoded ? atob(response.body.slice(0, 16)) : response.body.slice(0, 10);
+  return /^GIF8[79]a\x01\x00\x01\x00/.test(header);
+}
+
+function consoleErrors(messages: unknown[]): string[] {
+  const retained: string[] = [];
+  let remaining = 500;
+  for (const message of messages) {
+    if (typeof message !== 'string' || remaining <= 0) continue;
+    const masked = redactText(message).slice(0, remaining);
+    if (masked) {
+      retained.push(masked);
+      remaining -= masked.length + 1;
+    }
+  }
+  return retained;
 }
 
 export class Recorder {
@@ -76,6 +125,7 @@ export class Recorder {
   }
 
   private close() {
+    if (this.phase === 'active') this.flushRequests();
     this.phase = 'closed';
     chrome.debugger.onEvent.removeListener(this.onEvent);
     chrome.debugger.onDetach.removeListener(this.onDetach);
@@ -161,9 +211,12 @@ export class Recorder {
         case 'Target.attachedToTarget':
           void this.attachChild(source, target, params as Parameters<Recorder['attachChild']>[2]);
           return;
-        case 'Target.detachedFromTarget':
+        case 'Target.detachedFromTarget': {
+          const detached = this.targets.get(params.sessionId);
+          if (this.phase === 'active' && detached) this.flushRequests(detached);
           this.targets.delete(params.sessionId);
           return;
+        }
         case 'Page.frameNavigated':
           if (!params.frame.parentId || target.frameId === params.frame.id) {
             target.frameId = params.frame.id;
@@ -188,15 +241,17 @@ export class Recorder {
         const exception = method === 'Runtime.exceptionThrown';
         const details = params.exceptionDetails;
         const contextId = exception ? details.executionContextId : params.executionContextId;
+        const level = exception ? 'error' : params.type;
         const messages: unknown[] = exception
           ? [details.text]
-          : params.args.map((arg: { value?: unknown }) => arg.value);
+          : params.args.map((arg: { value?: unknown; subtype?: string; description?: string }) =>
+            level === 'error' && arg.subtype === 'error' ? arg.description?.split('\n', 1)[0] : arg.value);
         this.emit({
           ...this.base(params.timestamp),
           ...this.frame(target, target.contexts.get(contextId) ?? target.frameId),
-          kind: 'console', source: exception ? 'exceptionThrown' : 'consoleAPICalled',
-          level: exception ? 'error' : params.type,
-          messages: messages.filter((message): message is string =>
+          kind: 'console', id: crypto.randomUUID(),
+          source: exception ? 'exceptionThrown' : 'consoleAPICalled', level,
+          messages: level === 'error' ? consoleErrors(messages) : messages.filter((message): message is string =>
             typeof message === 'string' && (this.options.consoleMessages?.includes(message) ?? false)),
         });
         return;
@@ -205,51 +260,107 @@ export class Recorder {
       const id = JSON.stringify([this.sessionId, target.id, params.requestId]);
       if (this.completed.has(id)) return;
       if (method === 'Network.requestWillBeSent') {
-        if (this.requests.has(id) && !params.redirectResponse) return;
+        const previous = this.requests.get(id);
+        if (previous && !params.redirectResponse) return;
+        if (previous) {
+          this.requests.delete(id);
+          previous.status = params.redirectResponse.status;
+          previous.mime = params.redirectResponse.mimeType || null;
+          this.network(id + ':redirect:' + previous.redirectCount, previous,
+            { status: 'unreadable', reason: 'redirect' }, params.timestamp);
+        }
         const route = requestRoute(params.request.url);
         if (!route) return;
         this.requests.set(id, {
-          ...route, method: params.request.method, frameId: params.frameId ?? null,
+          ...route, target, requestId: params.requestId,
+          method: params.request.method, frameId: params.frameId ?? null,
           timestamp: params.wallTime * 1000, started: params.timestamp, status: null, mime: null,
+          resourceType: params.type, redirectCount: previous ? previous.redirectCount + 1 : 0,
+          fromCache: false, zeroLength: false,
         });
         return;
       }
       const request = this.requests.get(id);
       if (!request) return;
-      if (method === 'Network.responseReceived') {
-        request.status = params.response.status;
-        request.mime = params.response.mimeType;
-      } else if (method === 'Network.loadingFinished' || method === 'Network.loadingFailed') {
+      if (method === 'Network.requestServedFromCache') {
+        request.fromCache = true;
+      } else if (method === 'Network.responseReceived') {
+        const response = params.response;
+        request.status = response.status;
+        request.mime = response.mimeType || null;
+        request.fromCache ||= !!(response.fromDiskCache || response.fromPrefetchCache ||
+          response.serviceWorkerResponseSource === 'cache-storage' || response.serviceWorkerResponseSource === 'http-cache');
+        request.zeroLength = Object.entries(response.headers ?? {}).some(([name, value]) =>
+          name.toLowerCase() === 'content-length' && String(value).trim() === '0');
+      } else if (method === 'Network.loadingFailed') {
         this.completed.add(id);
         this.requests.delete(id);
-        void this.finish(source, target, id, params.requestId, request, params.timestamp,
-          method === 'Network.loadingFailed');
+        const failure = {
+          errorText: redactText(params.errorText ?? '').slice(0, 500),
+          canceled: params.canceled === true,
+          ...(typeof params.blockedReason === 'string' ? { blockedReason: params.blockedReason } : {}),
+        };
+        this.network(id, request, { status: 'unreadable', reason: 'loading-failed' }, params.timestamp, { failure });
+      } else if (method === 'Network.loadingFinished') {
+        this.completed.add(id);
+        request.ended = params.timestamp;
+        void this.finish(source, id, request);
       }
     };
 
-  private async finish(source: chrome.debugger.DebuggerSession, target: Target, id: string,
-    requestId: string, request: Request, ended: number, failed: boolean) {
+  private async finish(source: chrome.debugger.DebuggerSession, id: string, request: Request) {
     let body: ResponseBody;
-    if (failed) body = { status: 'unreadable', reason: 'loading-failed' };
-    else if (!request.mime) body = { status: 'unreadable', reason: 'missing-response' };
-    else if (!isReadable(request.mime)) body = { status: 'unreadable', reason: 'unsupported-mime' };
-    else {
-      try {
-        const response = await chrome.debugger.sendCommand(source, 'Network.getResponseBody', { requestId }) as { body: string; base64Encoded: boolean };
-        const raw = response.base64Encoded
-          ? new TextDecoder().decode(Uint8Array.from(atob(response.body), char => char.charCodeAt(0)))
-          : response.body;
-        body = normalizeBody(raw, request.mime, this.options.responseFields ?? []);
-      } catch {
-        body = { status: 'unreadable', reason: 'unavailable' };
+    let gif: boolean | undefined;
+    if (request.status === 204 || request.status === 304 || request.method === 'HEAD' || request.zeroLength) {
+      body = { status: 'unreadable', reason: 'empty' };
+    } else if (request.status === null) {
+      body = { status: 'unreadable', reason: 'missing-response' };
+    } else {
+      const mime = request.mime ?? '';
+      const gifMime = mediaType(mime) === 'image/gif';
+      const supported = isReadable(mime) && !isStaticResource(request.resourceType, mime);
+      body = { status: 'unreadable', reason: 'unsupported-mime' };
+      if (supported || gifMime) {
+        try {
+          const response = await chrome.debugger.sendCommand(source, 'Network.getResponseBody',
+            { requestId: request.requestId }) as { body: string; base64Encoded: boolean };
+          if (gifMime) {
+            gif = onePixelGif(response);
+          } else {
+            const raw = response.base64Encoded
+              ? new TextDecoder().decode(Uint8Array.from(atob(response.body), char => char.charCodeAt(0)))
+              : response.body;
+            body = !raw && request.fromCache
+              ? { status: 'unreadable', reason: 'cache-without-body' }
+              : normalizeBody(raw, mime, this.options.responseFields ?? []);
+          }
+        } catch (error) {
+          if (supported) body = readError(error, request.fromCache);
+        }
       }
     }
-    if (this.phase !== 'active') return;
+    if (this.requests.get(id) !== request) return;
+    this.requests.delete(id);
+    this.network(id, request, body, request.ended, gif === undefined ? {} : { isOnePixelGif: gif });
+  }
+
+  private flushRequests(target?: Target) {
+    for (const [id, request] of this.requests) {
+      if (target && request.target !== target) continue;
+      this.requests.delete(id);
+      this.completed.add(id);
+      const ended = request.ended ?? request.started + Math.max(0, Date.now() - request.timestamp) / 1000;
+      this.network(id, request, { status: 'unreadable', reason: 'session-interrupted' }, ended);
+    }
+  }
+
+  private network(id: string, request: Request, body: ResponseBody, ended = request.started,
+    extra: Pick<NetworkEvent, 'failure' | 'isOnePixelGif'> = {}) {
     this.emit({
-      ...this.base(request.timestamp), ...this.frame(target, request.frameId),
-      kind: 'network', id, requestId, method: request.method, host: request.host,
+      ...this.base(request.timestamp), ...this.frame(request.target, request.frameId),
+      kind: 'network', id, requestId: request.requestId, method: request.method, host: request.host,
       route: request.route, status: request.status, durationMs: Math.max(0, (ended - request.started) * 1000),
-      mimeType: request.mime, body,
+      mimeType: request.mime, body, resourceType: request.resourceType, ...extra,
     });
   }
 }

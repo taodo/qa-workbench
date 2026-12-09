@@ -1,0 +1,43 @@
+
+> qa-workbench@0.1.0 test
+> npm run build && node --test "tests/*.test.mjs"
+
+
+> qa-workbench@0.1.0 build
+> tsc && tsc -p tsconfig.sidepanel.json && node build.mjs
+
+✔ selection preserves array shape and masks requested sensitive keys (2.9749ms)
+✔ normalize route drops queries, fragment and URL credentials (0.6529ms)
+✔ normalize route masks credential and private identifier segments (1.1487ms)
+✔ normalize route retains ordinary segments and numeric IDs (0.545ms)
+✔ unstructured text is discarded and malformed JSON emits a reason (0.4368ms)
+✔ redactText masks credential-shaped text and keeps ordinary prose (2.5421ms)
+✔ maskJson agrees with the capture-side projection on sensitive keys and values (1.9651ms)
+✔ code spans survive backticks and newlines (0.3491ms)
+✔ findings are per request and rule; counterpart refs resolve to the exact event (1.8682ms)
+✔ report is built from a whitelist, shows the note masked, and never dumps the event (2.6454ms)
+✔ a note cannot inject markup and a request without a rule is labelled QA-marked (0.5383ms)
+✔ the report keeps its own labels: the final pass does not touch "Session:" (0.2477ms)
+✔ normalized routes, parameters, redacted literals, and matcher isolation (1.6847ms)
+✔ status, duration and type rules return expected and actual data (2.1525ms)
+✔ missing, null, unselected and unreadable JSON have distinct results (0.6187ms)
+✔ counterparts must be unique and uninterrupted in the same session (0.6904ms)
+✔ replay is deduplicated, repeated routes are distinct, counterpart counted as skipped (0.4759ms)
+✔ events persist in order, are deduplicated by network id and counted (15.1821ms)
+✔ a new session replaces the previous one; late events for a replaced session are dropped (3.2241ms)
+✔ worker restart closes a recording session as interrupted and keeps its events (1.4826ms)
+✔ clearSession deletes the session data and unsets current (1.3259ms)
+✔ annotations and attachments are stored per session and removed with it (3.4818ms)
+✔ starting a new session drops the previous session annotations and attachments (1.2691ms)
+✔ body availability covers all categories, reason codes, and legacy events (2.3444ms)
+✔ request metadata uses resource type, MIME, host and explainable tracking indicators (1.4038ms)
+✔ technical findings are status- and event-based, deduped, and reference their event (0.7001ms)
+✔ recorder distinguishes CDP retention errors and flushes interrupted reads once (9.874ms)
+ℹ tests 27
+ℹ suites 0
+ℹ pass 27
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 179.7084
