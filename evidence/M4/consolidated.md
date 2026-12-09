@@ -60,4 +60,4 @@ All results are agent tests (Chrome for Testing), not human UAT.
 
 ## AC11 follow-up (same-title tabs)
 
-When the viewed tab is not the recorded tab but has the same title and host, the line reads "Currently viewing: another tab with the same title (<host>)." instead of repeating the title. New case in  (7 checks, screenshot ). Re-run after the change: tab-context-ui PASS, workspace-ui PASS, e-ui PASS, native-smoke (solo) PASS;  regenerated. dist sha256 above is for this build.
+When the viewed tab is not the recorded tab but has the same title and host, the line reads "Currently viewing: another tab with the same title (<host>)." instead of repeating the title. New case in `tests/tab-context-ui.mjs` (7 checks, screenshot `m4t-4-same-title-other-tab.png`). Re-run after the change: tab-context-ui PASS, workspace-ui PASS, e-ui PASS, native-smoke (solo) PASS; `native-3-context-tab-b.png` regenerated. dist sha256 above is for this build.
