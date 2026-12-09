@@ -3,7 +3,7 @@
 Dữ liệu 2 flow mẫu là **dữ liệu giả (fixture)**. Mọi thao tác dùng nút trên trang và trong panel, **không cần DevTools**.
 
 ## 0. Chuẩn bị
-1. Chạy **một lệnh**: `npm run uat:fixtures` (tự build `dist/`, bật 2 flow, in 2 URL; Ctrl+C để tắt).
+1. Chạy **một lệnh**: `npm run uat:fixtures` (tự build `dist/`, bật 2 flow ở cổng cố định 4710/4711, in 2 URL; Ctrl+C để tắt). Profile đã lưu vẫn khớp sau khi restart fixture.
 2. Chrome → `chrome://extensions` → bật **Developer mode** → **Load unpacked** → chọn `dist/`. Ghim biểu tượng QA Workbench; bấm biểu tượng để mở side panel.
 3. Điền Chrome version + build SHA vào `uat/UAT-result.md`.
 

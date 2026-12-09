@@ -22,9 +22,10 @@ export const flows = [
 ];
 export const expected = cases.map(({ scenario, outcomes }) => ({ scenario, outcomes }));
 
-export async function assertionsFixture() {
+/** `ports` (optional, one per flow) pins the listening ports; the tests leave it unset (random ports). */
+export async function assertionsFixture({ ports = [] } = {}) {
   const requests = [];
-  const servers = await Promise.all(flows.map(async flow => {
+  const servers = await Promise.all(flows.map(async (flow, index) => {
     const server = http.createServer((req, res) => {
       const url = new URL(req.url, 'http://fixture.invalid');
       if (url.pathname === '/') {
@@ -54,8 +55,11 @@ export async function assertionsFixture() {
       }
       res.end(JSON.stringify(payload));
     });
-    server.listen(0);
-    await once(server, 'listening');
+    server.listen(ports[index] ?? 0);
+    try { await once(server, 'listening'); } catch (error) {
+      if (error.code === 'EADDRINUSE') throw new Error(`Port ${ports[index]} for ${flow.name} is already in use. Stop the other process or set QAW_FIXTURE_PORT_${'AB'[index]} to a free port.`);
+      throw error;
+    }
     return server;
   }));
   return {
