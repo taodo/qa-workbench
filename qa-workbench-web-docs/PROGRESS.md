@@ -55,3 +55,11 @@ Giữ lịch sử theo thứ tự thời gian. Khi sửa kết luận cũ, thêm
 - Findings for the lead: console events replay on a second Start (see Architecture.md); the time of a worker-restart interruption is when the new worker noticed it; the pre-existing T01 e2e flake above.
 - Next: T03 waits for the M1 gate. TASKS.md and PROGRESS.md write rights return to the lead; Tao owns integration.
 
+
+## 2026-12-09 | T01 review fixes
+
+- Sol 6.2 (codex), branch m1-capture, worktree D:\Project\qa-workbench, fix-up base 213431c, tested SHA 0fc4177a63ebc96ac586a08c89441566b644826a, target main.
+- The live fixture compares unordered request tuples, preserving matched method, route, status, sample, count, and repeated-route identity checks. The old comparison could flag a failure when write and binary responses finished in a different order.
+- The recorder shares the emitted Start timestamp across all targets and discards console and exception events older than that timestamp. The new same-tab restart regression reproduced stale entries in the child and nested frames with the original recorder. The fixed recorder excluded stale entries and captured fresh logs in all three frames.
+- IMPLEMENTED / TESTED on Windows with Chrome for Testing 159.0.8154.6. npm test passed 7/7. npm run test:e2e passed 10/10 consecutive runs. npm run test:e2e:panel passed in a temporary copy of the tested code, preserving the existing T02 evidence.
+- Evidence is in evidence/T01/comparison.md, evidence/T01/repeat-runs.md, evidence/T01/captured-events.json, and evidence/T01/fixture-log.json. Board and progress write rights return to the lead. Tao owns integration and UAT.
