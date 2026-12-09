@@ -126,7 +126,8 @@ button[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg)
 .active-filters { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; }
 .chip { border: 1px solid var(--line); border-radius: 10px; padding: 0 6px; background: var(--bg); overflow-wrap: anywhere; }
 .head-counts { margin: 0; overflow-wrap: anywhere; font-weight: 600; }
-.head { position: sticky; top: 0; z-index: 2; background: var(--bg); padding-bottom: 4px; }
+.head { background: var(--bg); padding-bottom: 4px; }
+@media (min-height: 900px) { .head { position: sticky; top: 0; z-index: 2; } }
 .panel { overflow-y: auto; }
 .head .facts { display: flex; flex-wrap: wrap; gap: 0 4px; }
 .head .facts dd { margin-right: 10px; }
