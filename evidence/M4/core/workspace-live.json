@@ -1,0 +1,339 @@
+{
+  "flows": [
+    {
+      "flow": "Fixture API inventory",
+      "apiCors": true,
+      "matchedFetches": 9,
+      "isolatedTab": true,
+      "editedGetServerCount": 1,
+      "editedGetResultCount": 2,
+      "sendStates": [
+        401,
+        404,
+        500,
+        "network-error"
+      ],
+      "confirmedPostServerCount": 1,
+      "unconfirmedPostServerCount": 0,
+      "networkFailureServerCount": 1,
+      "originalStoreByteIdentical": true,
+      "captured": {
+        "eventId": "[\"5a063c8d-dab6-4d52-946c-d43e9b127864\",\"6AAC05078FF427F6C219C2967173D436\",\"26252.5\"]",
+        "sessionId": "5a063c8d-dab6-4d52-946c-d43e9b127864",
+        "method": "GET",
+        "url": {
+          "status": "captured",
+          "value": "http://localhost:50075/inventory",
+          "truncated": false
+        },
+        "query": {
+          "status": "redacted",
+          "value": [
+            {
+              "name": "limit",
+              "value": "1"
+            },
+            {
+              "name": "token",
+              "value": "{{redacted:token}}"
+            }
+          ],
+          "truncated": false
+        },
+        "headers": {
+          "status": "redacted",
+          "value": [
+            {
+              "name": "Referer",
+              "value": "http://localhost:50075/"
+            },
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"
+            },
+            {
+              "name": "sec-ch-ua",
+              "value": "\"Chromium\";v=\"159\", \"Not/A)Brand\";v=\"8\""
+            },
+            {
+              "name": "sec-ch-ua-mobile",
+              "value": "?0"
+            },
+            {
+              "name": "sec-ch-ua-platform",
+              "value": "\"Windows\""
+            },
+            {
+              "name": "x-api-key",
+              "value": "{{redacted:x-api-key}}"
+            },
+            {
+              "name": "x-fixture-run",
+              "value": "list"
+            }
+          ],
+          "truncated": false
+        },
+        "body": {
+          "status": "unavailable",
+          "reason": "The request has no body.",
+          "truncated": false
+        },
+        "response": {
+          "status": 200,
+          "durationMs": 2.503999974578619,
+          "headers": {
+            "status": "redacted",
+            "value": [
+              {
+                "name": "Access-Control-Allow-Origin",
+                "value": "*"
+              },
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              },
+              {
+                "name": "Connection",
+                "value": "close"
+              },
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "name": "Date",
+                "value": "Wed, 09 Dec 2026 14:24:24 GMT"
+              },
+              {
+                "name": "Transfer-Encoding",
+                "value": "chunked"
+              },
+              {
+                "name": "X-Session-Token",
+                "value": "{{redacted:x-session-token}}"
+              }
+            ],
+            "truncated": false
+          },
+          "body": {
+            "status": "redacted",
+            "value": {
+              "format": "json",
+              "contentType": "application/json",
+              "text": "{\"items\":[{\"id\":1,\"label\":\"Alpha\"}],\"total\":3,\"apiToken\":\"{{redacted:apitoken}}\"}"
+            },
+            "truncated": false
+          }
+        }
+      },
+      "compared": {
+        "status": {
+          "original": 200,
+          "replay": 200
+        },
+        "durationMs": {
+          "original": 2.503999974578619,
+          "replay": 4.100000023841858
+        },
+        "json": [
+          {
+            "path": [
+              "items",
+              "1"
+            ],
+            "kind": "added",
+            "replay": {
+              "id": 2,
+              "label": "Beta"
+            }
+          },
+          {
+            "path": [
+              "total"
+            ],
+            "kind": "changed",
+            "original": 3,
+            "replay": 4
+          },
+          {
+            "path": [
+              "apiToken"
+            ],
+            "kind": "not-comparable"
+          }
+        ]
+      }
+    },
+    {
+      "flow": "Fixture API work items",
+      "apiCors": false,
+      "matchedFetches": 9,
+      "isolatedTab": true,
+      "editedGetServerCount": 1,
+      "editedGetResultCount": 2,
+      "sendStates": [
+        401,
+        404,
+        500,
+        "network-error"
+      ],
+      "confirmedPostServerCount": 1,
+      "unconfirmedPostServerCount": 0,
+      "networkFailureServerCount": 1,
+      "originalStoreByteIdentical": true,
+      "captured": {
+        "eventId": "[\"31ba7add-1ca1-44c8-a2ff-749fc246a64a\",\"4F874D1C654284F04757C2EB23F7677F\",\"2060.6\"]",
+        "sessionId": "31ba7add-1ca1-44c8-a2ff-749fc246a64a",
+        "method": "GET",
+        "url": {
+          "status": "captured",
+          "value": "http://127.0.0.1:50076/work-items/find",
+          "truncated": false
+        },
+        "query": {
+          "status": "redacted",
+          "value": [
+            {
+              "name": "limit",
+              "value": "1"
+            },
+            {
+              "name": "token",
+              "value": "{{redacted:token}}"
+            }
+          ],
+          "truncated": false
+        },
+        "headers": {
+          "status": "redacted",
+          "value": [
+            {
+              "name": "Referer",
+              "value": "http://127.0.0.1:50076/"
+            },
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"
+            },
+            {
+              "name": "sec-ch-ua",
+              "value": "\"Chromium\";v=\"159\", \"Not/A)Brand\";v=\"8\""
+            },
+            {
+              "name": "sec-ch-ua-mobile",
+              "value": "?0"
+            },
+            {
+              "name": "sec-ch-ua-platform",
+              "value": "\"Windows\""
+            },
+            {
+              "name": "x-api-key",
+              "value": "{{redacted:x-api-key}}"
+            },
+            {
+              "name": "x-fixture-run",
+              "value": "list"
+            }
+          ],
+          "truncated": false
+        },
+        "body": {
+          "status": "unavailable",
+          "reason": "The request has no body.",
+          "truncated": false
+        },
+        "response": {
+          "status": 200,
+          "durationMs": 1.6399999731220305,
+          "headers": {
+            "status": "redacted",
+            "value": [
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              },
+              {
+                "name": "Connection",
+                "value": "close"
+              },
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "name": "Date",
+                "value": "Wed, 09 Dec 2026 14:24:47 GMT"
+              },
+              {
+                "name": "Transfer-Encoding",
+                "value": "chunked"
+              },
+              {
+                "name": "X-Session-Token",
+                "value": "{{redacted:x-session-token}}"
+              }
+            ],
+            "truncated": false
+          },
+          "body": {
+            "status": "redacted",
+            "value": {
+              "format": "json",
+              "contentType": "application/json",
+              "text": "{\"workItems\":[{\"id\":1,\"summary\":\"Alpha\"}],\"total\":3,\"apiToken\":\"{{redacted:apitoken}}\"}"
+            },
+            "truncated": false
+          }
+        }
+      },
+      "compared": {
+        "status": {
+          "original": 200,
+          "replay": 200
+        },
+        "durationMs": {
+          "original": 1.6399999731220305,
+          "replay": 3
+        },
+        "json": [
+          {
+            "path": [
+              "workItems",
+              "1"
+            ],
+            "kind": "added",
+            "replay": {
+              "id": 2,
+              "summary": "Beta"
+            }
+          },
+          {
+            "path": [
+              "total"
+            ],
+            "kind": "changed",
+            "original": 3,
+            "replay": 4
+          },
+          {
+            "path": [
+              "apiToken"
+            ],
+            "kind": "not-comparable"
+          }
+        ]
+      }
+    }
+  ],
+  "permissions": "Production manifest denied Send with zero server traffic. The temporary unpacked manifest then granted the two loopback hosts so Chrome permissions.contains could be exercised without a native prompt.",
+  "chrome": "Chrome/159.0.8154.6",
+  "secretScan": {
+    "indexedDB": 0,
+    "exports": 0,
+    "positiveControl": "All fixture tokens present in the raw server log"
+  },
+  "savedAfterExtensionReloadAndClear": 2,
+  "result": "PASS"
+}
