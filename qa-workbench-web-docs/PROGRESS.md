@@ -86,3 +86,10 @@ Giữ lịch sử theo thứ tự thời gian. Khi sửa kết luận cũ, thêm
   - PASS 5: Stop với tab B đang chọn; 24 request sau Stop trên A và B cho 0 event mới.
   - Lead đã xem native-3-recording-tab-b-active.png. Chạy thêm trên cùng SHA: npm test 9/9, test:e2e 0 FAIL, test:e2e:panel 13 PASS. Evidence: evidence/T02/smoke-native.md và native-*.png.
 - Chưa kiểm tra, giữ lại: Cancel trên infobar debugger, xung đột DevTools, timeline trên 1000 dòng, đổi tab bằng click tab strip (smoke dùng bringToFront), click icon đã pin, đóng tab A khi đang ghi, nhiều cửa sổ.
+
+## 2026-12-09 | M1 INTEGRATED (main local)
+
+- `git merge --ff-only m1-capture` trên main local: fb5714f → 03d1e0d. Không phân kỳ, mọi thay đổi đều thuộc phạm vi M1. Code đã test ở 055d42d; 03d1e0d chỉ thêm PROGRESS.md.
+- Trạng thái M1: IMPLEMENTED / TESTED / REVIEWED (lead) / INTEGRATED (main local @ 03d1e0d). Chưa push, chưa publish, chưa RELEASED. UAT sản phẩm pending ở T05.
+- Mục chưa kiểm tra vẫn giữ như ghi ở mục trước.
+- T03 giao cho Sol 6.2 trên nhánh m2-assertions, base 03d1e0d, target main. Bản ghi này là commit đầu tiên của nhánh đó.
