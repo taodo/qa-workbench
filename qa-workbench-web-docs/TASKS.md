@@ -1,6 +1,6 @@
 # Task board và gates
 
-**Hiện tại:** M1 + M2 INTEGRATED trên main local @ e18cbb7. M3 trên m3-evidence: T04 DONE, D1 đã sửa. Tao đã duyệt T05-E (E1–E5) là cải tiến có giới hạn trong M1–M3; đang triển khai trên m3-evidence từ 147333a. T05 UAT vòng 2 PENDING, dùng một build hợp nhất sau T05-E. Không merge M3, không push, không mở M4. Lead giữ quyền ghi TASKS.md/PROGRESS.md.
+**Hiện tại:** M1 + M2 INTEGRATED trên main local @ e18cbb7. M3 trên m3-evidence: T04 DONE, D1 đã sửa, T05-E (E1–E5) IMPLEMENTED / TESTED / REVIEWED, build UAT hợp nhất a4b6f56 (tip 3adafeb + bản ghi của lead). T05 UAT vòng 2 PENDING (Tao). Không merge M3, không push, không mở M4. Lead giữ quyền ghi TASKS.md/PROGRESS.md.
 
 | ID | Milestone / owner đề xuất | Phạm vi được sửa khi claim | Điều kiện để đóng |
 |---|---|---|---|
@@ -9,7 +9,7 @@
 | T03 DONE | M2 / Codex | profiles, rules, UI mapping cần thiết | QA lưu mapping từ panel, dùng lại sau reload. Các ca PASS/FAIL/INCONCLUSIVE/skip trong PRD đúng, cả khi thiếu hoặc trùng event. |
 | T04 DONE | M3 / Claude | findings UI, mark bug, screenshot preview, report | Copy đúng lượt FAIL, đúng phép tính. QA xem trước ảnh. Report và storage qua kiểm tra bằng token giả. |
 | T05 UAT vòng 2 PENDING (Tao; vòng 1 tạo D1, đã sửa) | M3 / Tao UAT, agent đang giữ task hỗ trợ | Evidence và fix thuộc luồng MVP | Chạy trọn flow PRD trên hai luồng web khác route/schema với cùng extension build; lưu hai profile và report lỗi đúng request. |
-| T05-E IN PROGRESS | M3 / Sol 6.2 (E1, E3 data, metadata E2: nhánh m3-e-data, worktree con) + Sonnet 5.5 (E2, E4, E5 UI, trình bày E1, UAT guide: m3-evidence) | Xem mục "T05-E: phạm vi đã duyệt" trong Architecture.md | Acceptance 1–8 trong quyết định của Tao ngày 2026-12-09 (ghi ở PROGRESS.md); test native cho hai profile; một build hợp nhất cho UAT vòng 2. |
+| T05-E DONE (chờ UAT) | M3 / Sol 6.2 (E1, E3 data, metadata E2: nhánh m3-e-data, worktree con) + Sonnet 5.5 (E2, E4, E5 UI, trình bày E1, UAT guide: m3-evidence) | Xem mục "T05-E: phạm vi đã duyệt" trong Architecture.md | Acceptance 1–8 trong quyết định của Tao ngày 2026-12-09 (ghi ở PROGRESS.md); test native cho hai profile; một build hợp nhất cho UAT vòng 2. |
 
 Sau mỗi task, ghi kết quả thực tế vào PROGRESS.md và bàn giao trước khi agent sau nhận việc. Trong cùng milestone, người kế tiếp có thể dùng nhánh hiện có sau khi kiểm tra HEAD. Khi chuyển milestone, kiểm tra UAT theo acceptance, integration của milestone trước hoặc quyết định defer cụ thể của Tao. Merge chỉ khi được phép.
 

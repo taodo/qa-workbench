@@ -229,3 +229,36 @@ Giữ lịch sử theo thứ tự thời gian. Khi sửa kết luận cũ, thêm
   - Sonnet 5.5 giai đoạn 1: E2 (phần không cần metadata mới), E4, E5 trên m3-evidence.
   - Giai đoạn 2, sau khi lead hợp nhất phần của Sol: Sonnet làm lọc theo resource type/JSON/tracking, trình bày E1, cập nhật UAT guide và chạy hợp nhất toàn bộ test, gồm native.
 - Contract chung: xem Architecture.md, mục T05-E.
+
+## 2026-12-09 | T05-E (E1–E5) hoàn tất, build UAT vòng 2 hợp nhất
+
+- Nhánh m3-evidence, base dbbfef7.
+- Phần dữ liệu (Sol 6.2): nhánh taodo/m3-e-data @ f44c202 (code ef9abec), lead merge vào m3-evidence ở f0655b5.
+  - Thêm: event v3 (resourceType, failure, isOnePixelGif, console id), `src/technical` (bodyAvailability, classifyRequest, technicalFindings) và fixture Flow C (cổng 4712).
+  - Kết quả live: 16 network case khớp log server, 5 finding kỹ thuật đúng ID, 0 lần lộ fake token, tách tab giữ nguyên.
+- Phần UI (Sonnet 5.5): giai đoạn 1 ở cd8cda9 (E4, E5, E2 tìm kiếm và lọc cơ bản); giai đoạn 2 ở 5b0aabc (E2 lọc theo phân loại với preset "API traffic" và ignored hosts mặc định trống, E3 tóm tắt body theo nhóm, E1 mục Technical findings kèm report kỹ thuật). c5014f5 sửa lỗi header che nav ở native 360x655.
+- Lead review yêu cầu thêm:
+  - Đổi cách ghi số đếm: request được kiểm và kết quả assertion là hai đơn vị khác nhau.
+  - Thống nhất tổng số trên timeline.
+  - Test cổng cho Flow C.
+  - Giữ dải sticky gọn ở mọi chiều cao để đúng E5. Đã sửa ở a4b6f56; lead đã xem ảnh 360x655.
+- **Build UAT hợp nhất:** a4b6f56, dist sha256 834203e5…7b97a, Chrome for Testing 159.0.8154.6.
+- Kết quả: c5014f5 chạy đủ 13 lệnh, đều PASS: npm test, test:e2e, test:e2e:panel, test:e2e:evidence, assertions-live, d1-onboarding, e-ui, technical-ui, technical-live, uat-ports, cùng test:agent-uat, test:smoke:native và test:smoke:native-copy chạy native riêng. a4b6f56 chỉ đổi src/sidepanel; trên build này đã chạy lại e-ui, technical-ui, d1-onboarding, test:e2e:panel và ba test native, đều PASS. Evidence: evidence/T05E/consolidated.md.
+- Đối chiếu acceptance của Tao:
+  - 1 (finding kỹ thuật không cần profile): PASS.
+  - 2 (preset API traffic ẩn tracking/static, có lý do): PASS.
+  - 3 (HTTP status trung tính, badge verdict riêng, nhãn Technical và Assertion): PASS.
+  - 4 (lọc không đổi event, verdict, finding đã lưu; có test): PASS.
+  - 5 (T01–T04): PASS.
+  - 6 (hai profile qua native panel): PASS.
+  - 7 (redaction và tách tab): PASS.
+  - 8 (không có domain hay logic riêng trong src, lead đã grep): PASS.
+  - Tất cả là kết quả agent tự kiểm, chưa phải UAT.
+- Hạn chế còn lại:
+  - Lọc tracking/static là heuristic.
+  - WebSocket DEFERRED.
+  - Chưa kiểm tra: nâng cấp DB v1→v3, timeline trên 1000 dòng, Cancel infobar debugger, DevTools mở cùng lúc.
+  - Capture trên web app thật mới là bằng chứng một phần.
+  - Test native hỏng nếu có người dùng chuột hoặc Chrome trong lúc chạy.
+  - Trong fixture, view Findings gần như không tràn màn hình, nên tính sticky được chứng minh trên Timeline.
+- Trạng thái: T05-E IMPLEMENTED / TESTED / REVIEWED (lead). T05 UAT vòng 2 PENDING (Tao). M3 chưa merge, chưa push.
