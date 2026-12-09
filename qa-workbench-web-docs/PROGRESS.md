@@ -160,3 +160,41 @@ Giữ lịch sử theo thứ tự thời gian. Khi sửa kết luận cũ, thêm
 - Evidence: `evidence/T05/agent-run.md` and screenshots. Not tested by agents: Cancel on the debugger infobar, DevTools open at the same time, timeline over 1000 rows, v1 to v3 DB upgrade, dotted-path matcher precision (not fixed; a verdict on the wrong request must be recorded as a matcher-precision defect).
 - UAT kit for Tao: `uat/UAT-guide.md`, `uat/UAT-result.md`; first command `npm run uat:fixtures`. UAT PENDING (Tao); only Tao sets UAT_APPROVED. TASKS.md and PROGRESS.md write rights return to the lead.
 - T05 kit fixes (lead review of 99319ab): fixture pages now have visible buttons "1. Sample (fixture)", "2. Run fixture", "3. After Stop (fixture)" calling the same functions (markup only in `fixtures/assertions.mjs`); the guide uses them and DevTools only appears in section 5 as optional. The dotted-path note is replaced: M1 masks token-like or dotted URL path segments (`v1.2.3` becomes `:redacted`), so routes differing only there can share a matcher; a verdict on a request from a different real route is a matcher-precision defect. Re-run on the new build SHA bd7f8f4d1e635726db723ef034cf58efddb312a6, dist/ sha256 472f2ff66ab5d74922eddd890e1f3601e3eb3a5be78aa47348f14ae4da212532 (unchanged, fixtures are not in dist): `npm run test:agent-uat` (now clicking the page buttons) all PASS for both flows; `node tests/assertions-live.mjs` all PASS. UAT still PENDING (Tao).
+
+## 2026-12-09 | T05 UAT lần 1 của Tao: phản hồi, điều tra, phân loại
+
+**Quan sát của Tao (build bd7f8f4, nhánh m3-evidence):** cài được extension và mở được hai URL fixture. Mọi request đều 200, không thấy FAIL nào. Dropdown Capture profile chỉ có "Sample capture"; Tao không tìm ra cách tạo profile từ panel. UAT vẫn PENDING.
+
+**Điều tra của lead (trên 3ca0941, src giống 2fa4705):**
+- Không có FAIL là đúng với trạng thái đã chạy, không phải defect của capture hay rule.
+  - "Sample capture" là chế độ chỉ quan sát: không có profile thì không rule nào chạy, nên không có finding.
+  - Fixture cố ý trả HTTP 200; lỗi cài sẵn nằm ở nội dung JSON (sai kiểu, thiếu field, so sánh lệch), nên chỉ lộ ra khi có profile.
+  - Dropdown chỉ có "Sample capture" chứng tỏ chưa có profile nào được lưu; chưa phải bằng chứng profile mất.
+- "Map this request" có trong build hiện tại, nhưng chỉ hiện sau khi mở rộng một dòng timeline và chỉ với response JSON đọc được (src/sidepanel/App.tsx, dòng timeline). Shape JSON luôn được ghi nên nút có xuất hiện.
+- Lưu, chọn lại, sửa và dùng lại profile hoạt động trên cùng build: test:agent-uat (native panel) và tests/assertions-live.mjs (reload panel, khởi động lại Chrome) đều PASS. Chưa có bằng chứng defect lưu profile.
+
+**Phân loại theo PRD.md / Design.md:**
+- **D1 — defect acceptance (Design.md), giao Sonnet 5.5:** QA không tự đi được luồng PRD bước 2 ("chọn request mẫu và lưu profile") từ panel:
+  - Không có lối vào "tạo profile" nhìn thấy được.
+  - Bộ chọn profile nằm dưới timeline, trái với trạng thái "Chưa bắt đầu" (phải thấy profile hiện tại cạnh Start).
+  - Không phân biệt chế độ chỉ quan sát với chế độ kiểm assertion.
+  - Không có trạng thái "Chưa có match" theo Design.md (số request đã thấy, lý do chưa khớp, hành động chọn request mẫu/map field).
+  - Không có hướng dẫn khi chưa assertion nào chạy.
+- **Không có defect capture/rule cần Sol 6.2 xử lý** từ đợt phản hồi này.
+- **Đề xuất cải thiện, chờ Tao duyệt; chưa triển khai, không mở milestone mới:**
+  - E1. Tự đánh dấu lỗi HTTP (≥400), lỗi mạng và console error thành finding ngay cả khi không có profile. Hiện timeline chỉ tô ✗ cho status không phải 2xx; đây là tính năng mới.
+  - E2. Lọc nhiễu theo hướng generic:
+    - lọc theo loại tài nguyên (chỉ fetch/XHR, ẩn image/script/font/css);
+    - lọc theo host: host của tab hoặc bên thứ ba;
+    - danh sách host bỏ qua do QA tự khai báo, lưu trong profile;
+    - tìm theo route.
+    
+    Không có danh sách domain cố định trong core.
+  - E3. Tóm tắt lý do body không đọc được theo nhóm (ví dụ unsupported-mime, loading-failed). Đổi cách gọi tài nguyên không phải JSON thành "không kiểm tra (không phải JSON)" thay vì "unreadable".
+  - E4. Tách rõ HTTP status (nhãn trung tính "HTTP 200") với verdict assertion (PASS/FAIL/INCONCLUSIVE có chữ và biểu tượng riêng).
+  - E5. Thu gọn danh sách host dài và request id (rút gọn, bấm để mở rộng hoặc copy).
+  - Câu hỏi phạm vi cho Tao: MVP chỉ thu HTTP (fetch/XHR/tài nguyên). Frame WebSocket chưa được thu. Nếu API thao tác của web app thật đi qua WebSocket thì cần Tao quyết định có thêm vào scope hay không.
+
+**Bằng chứng web app thật (Tao chạy, bằng chứng một phần):**
+- Trên một web app thật do Tao chọn (gambl.com), extension thu traffic qua nhiều host và iframe: 239 request mạng đều 2xx, 171 body không đọc được, 13 console event, 0 console error. Timeline nổi bật POST /collect của www.google-analytics.com (iframe depth 1, image/gif). Profile: Sample capture.
+- Kết luận giới hạn: chứng minh capture hoạt động trên trang thật nhiều host/iframe. **Không** chứng minh đã thu được API thao tác nghiệp vụ của web app: chỉ thấy request analytics, chưa xác định request nghiệp vụ nào, chưa có profile và chưa có assertion nào chạy. 171 body không đọc được chưa được phân loại theo lý do (xem E3). Không suy diễn thêm.
