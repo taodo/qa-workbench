@@ -7,7 +7,7 @@ import { captureFields } from '../profiles/index.js';
 import type { Profile } from '../profiles/index.js';
 import { fromSample, ProfileEditor, VerdictList } from './Profiles.js';
 import { BugControls, CopyReport, ExtrasContext, ExtrasProvider, FindingsView, useExtras } from './Findings.js';
-import { deriveFindings, subjectKey } from '../report/index.js';
+import { deriveFindings, eventKey, subjectKey } from '../report/index.js';
 import { clock, duration, hostOf, summarize } from './format.js';
 import { useSession } from './useSession.js';
 import { apiTraffic, applyFilters, hiddenReasons, isFiltering, noFilters, predicates, RESOURCE_TYPES, STATUS_CLASSES, useIgnoredHosts } from './filters.js';
@@ -580,7 +580,7 @@ function NetworkRow({ event, onSample }: { event: NetworkEvent; onSample: (event
 function ConsoleRow({ event }: { event: ConsoleEvent }) {
   const error = event.level === 'error';
   return (
-    <li data-kind="console" data-event-id={event.id} data-frame={event.targetDepth}>
+    <li data-kind="console" data-event-id={eventKey(event)} data-frame={event.targetDepth}>
       <details>
         <summary>
           <span className="mono time">{clock(event.timestamp, true)}</span>

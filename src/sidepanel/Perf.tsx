@@ -22,8 +22,8 @@ function MetricList({ m, id }: { m: Metrics; id?: string }) {
     <dl className="facts metrics" data-testid={id}>
       <dt>Samples</dt><dd className="mono" data-m="samples">{num(m.samples)}</dd>
       <dt>Errors</dt><dd className="mono" data-m="errors">{num(m.errors)}</dd>
-      <dt>Error rate</dt><dd className="mono" data-m="errorRate">{num(m.errorRatePct, 2)} %</dd>
-      <dt>p95</dt><dd className="mono" data-m="p95">{num(m.p95Ms, 0)} ms</dd>
+      <dt>Error rate</dt><dd className="mono" data-m="errorRate">{num(m.errorRatePct, 4)} %</dd>
+      <dt>p95</dt><dd className="mono" data-m="p95">{num(m.p95Ms, 3)} ms</dd>
       <dt>Throughput</dt><dd className="mono" data-m="throughput">{num(m.throughputPerSec, 2)} samples/s</dd>
     </dl>
   );
