@@ -1,0 +1,489 @@
+{
+  "counts": {
+    "main": 20,
+    "child": 20,
+    "nested": 20
+  },
+  "requests": [
+    {
+      "frame": "main",
+      "phase": "excluded",
+      "method": "GET",
+      "route": "/sample/main/excluded/repeat",
+      "status": 200,
+      "sample": "main-first"
+    },
+    {
+      "frame": "main",
+      "phase": "excluded",
+      "method": "GET",
+      "route": "/sample/main/excluded/repeat",
+      "status": 200,
+      "sample": "main-second"
+    },
+    {
+      "frame": "main",
+      "phase": "excluded",
+      "method": "POST",
+      "route": "/sample/main/excluded/write",
+      "status": 201,
+      "sample": "main-xhr"
+    },
+    {
+      "frame": "main",
+      "phase": "excluded",
+      "method": "GET",
+      "route": "/sample/main/excluded/binary",
+      "status": 200,
+      "sample": null
+    },
+    {
+      "frame": "child",
+      "phase": "excluded",
+      "method": "GET",
+      "route": "/sample/child/excluded/repeat",
+      "status": 200,
+      "sample": "child-first"
+    },
+    {
+      "frame": "child",
+      "phase": "excluded",
+      "method": "GET",
+      "route": "/sample/child/excluded/repeat",
+      "status": 200,
+      "sample": "child-second"
+    },
+    {
+      "frame": "child",
+      "phase": "excluded",
+      "method": "POST",
+      "route": "/sample/child/excluded/write",
+      "status": 201,
+      "sample": "child-xhr"
+    },
+    {
+      "frame": "child",
+      "phase": "excluded",
+      "method": "GET",
+      "route": "/sample/child/excluded/binary",
+      "status": 200,
+      "sample": null
+    },
+    {
+      "frame": "nested",
+      "phase": "excluded",
+      "method": "GET",
+      "route": "/sample/nested/excluded/repeat",
+      "status": 200,
+      "sample": "nested-first"
+    },
+    {
+      "frame": "nested",
+      "phase": "excluded",
+      "method": "GET",
+      "route": "/sample/nested/excluded/repeat",
+      "status": 200,
+      "sample": "nested-second"
+    },
+    {
+      "frame": "nested",
+      "phase": "excluded",
+      "method": "POST",
+      "route": "/sample/nested/excluded/write",
+      "status": 201,
+      "sample": "nested-xhr"
+    },
+    {
+      "frame": "nested",
+      "phase": "excluded",
+      "method": "GET",
+      "route": "/sample/nested/excluded/binary",
+      "status": 200,
+      "sample": null
+    },
+    {
+      "frame": "main",
+      "phase": "active",
+      "method": "GET",
+      "route": "/sample/main/active/repeat",
+      "status": 200,
+      "sample": "main-first"
+    },
+    {
+      "frame": "main",
+      "phase": "active",
+      "method": "GET",
+      "route": "/sample/main/active/repeat",
+      "status": 200,
+      "sample": "main-second"
+    },
+    {
+      "frame": "main",
+      "phase": "active",
+      "method": "POST",
+      "route": "/sample/main/active/write",
+      "status": 201,
+      "sample": "main-xhr"
+    },
+    {
+      "frame": "main",
+      "phase": "active",
+      "method": "GET",
+      "route": "/sample/main/active/binary",
+      "status": 200,
+      "sample": null
+    },
+    {
+      "frame": "child",
+      "phase": "active",
+      "method": "GET",
+      "route": "/sample/child/active/repeat",
+      "status": 200,
+      "sample": "child-first"
+    },
+    {
+      "frame": "child",
+      "phase": "active",
+      "method": "GET",
+      "route": "/sample/child/active/repeat",
+      "status": 200,
+      "sample": "child-second"
+    },
+    {
+      "frame": "child",
+      "phase": "active",
+      "method": "POST",
+      "route": "/sample/child/active/write",
+      "status": 201,
+      "sample": "child-xhr"
+    },
+    {
+      "frame": "child",
+      "phase": "active",
+      "method": "GET",
+      "route": "/sample/child/active/binary",
+      "status": 200,
+      "sample": null
+    },
+    {
+      "frame": "nested",
+      "phase": "active",
+      "method": "GET",
+      "route": "/sample/nested/active/repeat",
+      "status": 200,
+      "sample": "nested-first"
+    },
+    {
+      "frame": "nested",
+      "phase": "active",
+      "method": "GET",
+      "route": "/sample/nested/active/repeat",
+      "status": 200,
+      "sample": "nested-second"
+    },
+    {
+      "frame": "nested",
+      "phase": "active",
+      "method": "POST",
+      "route": "/sample/nested/active/write",
+      "status": 201,
+      "sample": "nested-xhr"
+    },
+    {
+      "frame": "nested",
+      "phase": "active",
+      "method": "GET",
+      "route": "/sample/nested/active/binary",
+      "status": 200,
+      "sample": null
+    },
+    {
+      "frame": "main",
+      "phase": "stopped",
+      "method": "GET",
+      "route": "/sample/main/stopped/repeat",
+      "status": 200,
+      "sample": "main-first"
+    },
+    {
+      "frame": "main",
+      "phase": "stopped",
+      "method": "GET",
+      "route": "/sample/main/stopped/repeat",
+      "status": 200,
+      "sample": "main-second"
+    },
+    {
+      "frame": "main",
+      "phase": "stopped",
+      "method": "POST",
+      "route": "/sample/main/stopped/write",
+      "status": 201,
+      "sample": "main-xhr"
+    },
+    {
+      "frame": "main",
+      "phase": "stopped",
+      "method": "GET",
+      "route": "/sample/main/stopped/binary",
+      "status": 200,
+      "sample": null
+    },
+    {
+      "frame": "child",
+      "phase": "stopped",
+      "method": "GET",
+      "route": "/sample/child/stopped/repeat",
+      "status": 200,
+      "sample": "child-first"
+    },
+    {
+      "frame": "child",
+      "phase": "stopped",
+      "method": "GET",
+      "route": "/sample/child/stopped/repeat",
+      "status": 200,
+      "sample": "child-second"
+    },
+    {
+      "frame": "child",
+      "phase": "stopped",
+      "method": "POST",
+      "route": "/sample/child/stopped/write",
+      "status": 201,
+      "sample": "child-xhr"
+    },
+    {
+      "frame": "child",
+      "phase": "stopped",
+      "method": "GET",
+      "route": "/sample/child/stopped/binary",
+      "status": 200,
+      "sample": null
+    },
+    {
+      "frame": "nested",
+      "phase": "stopped",
+      "method": "GET",
+      "route": "/sample/nested/stopped/repeat",
+      "status": 200,
+      "sample": "nested-first"
+    },
+    {
+      "frame": "nested",
+      "phase": "stopped",
+      "method": "GET",
+      "route": "/sample/nested/stopped/repeat",
+      "status": 200,
+      "sample": "nested-second"
+    },
+    {
+      "frame": "nested",
+      "phase": "stopped",
+      "method": "POST",
+      "route": "/sample/nested/stopped/write",
+      "status": 201,
+      "sample": "nested-xhr"
+    },
+    {
+      "frame": "nested",
+      "phase": "stopped",
+      "method": "GET",
+      "route": "/sample/nested/stopped/binary",
+      "status": 200,
+      "sample": null
+    },
+    {
+      "frame": "main",
+      "phase": "before-detach",
+      "method": "GET",
+      "route": "/sample/main/before-detach/repeat",
+      "status": 200,
+      "sample": "main-first"
+    },
+    {
+      "frame": "main",
+      "phase": "before-detach",
+      "method": "GET",
+      "route": "/sample/main/before-detach/repeat",
+      "status": 200,
+      "sample": "main-second"
+    },
+    {
+      "frame": "main",
+      "phase": "before-detach",
+      "method": "POST",
+      "route": "/sample/main/before-detach/write",
+      "status": 201,
+      "sample": "main-xhr"
+    },
+    {
+      "frame": "main",
+      "phase": "before-detach",
+      "method": "GET",
+      "route": "/sample/main/before-detach/binary",
+      "status": 200,
+      "sample": null
+    },
+    {
+      "frame": "child",
+      "phase": "before-detach",
+      "method": "GET",
+      "route": "/sample/child/before-detach/repeat",
+      "status": 200,
+      "sample": "child-first"
+    },
+    {
+      "frame": "child",
+      "phase": "before-detach",
+      "method": "GET",
+      "route": "/sample/child/before-detach/repeat",
+      "status": 200,
+      "sample": "child-second"
+    },
+    {
+      "frame": "child",
+      "phase": "before-detach",
+      "method": "POST",
+      "route": "/sample/child/before-detach/write",
+      "status": 201,
+      "sample": "child-xhr"
+    },
+    {
+      "frame": "child",
+      "phase": "before-detach",
+      "method": "GET",
+      "route": "/sample/child/before-detach/binary",
+      "status": 200,
+      "sample": null
+    },
+    {
+      "frame": "nested",
+      "phase": "before-detach",
+      "method": "GET",
+      "route": "/sample/nested/before-detach/repeat",
+      "status": 200,
+      "sample": "nested-first"
+    },
+    {
+      "frame": "nested",
+      "phase": "before-detach",
+      "method": "GET",
+      "route": "/sample/nested/before-detach/repeat",
+      "status": 200,
+      "sample": "nested-second"
+    },
+    {
+      "frame": "nested",
+      "phase": "before-detach",
+      "method": "POST",
+      "route": "/sample/nested/before-detach/write",
+      "status": 201,
+      "sample": "nested-xhr"
+    },
+    {
+      "frame": "nested",
+      "phase": "before-detach",
+      "method": "GET",
+      "route": "/sample/nested/before-detach/binary",
+      "status": 200,
+      "sample": null
+    },
+    {
+      "frame": "main",
+      "phase": "after-detach",
+      "method": "GET",
+      "route": "/sample/main/after-detach/repeat",
+      "status": 200,
+      "sample": "main-first"
+    },
+    {
+      "frame": "main",
+      "phase": "after-detach",
+      "method": "GET",
+      "route": "/sample/main/after-detach/repeat",
+      "status": 200,
+      "sample": "main-second"
+    },
+    {
+      "frame": "main",
+      "phase": "after-detach",
+      "method": "POST",
+      "route": "/sample/main/after-detach/write",
+      "status": 201,
+      "sample": "main-xhr"
+    },
+    {
+      "frame": "main",
+      "phase": "after-detach",
+      "method": "GET",
+      "route": "/sample/main/after-detach/binary",
+      "status": 200,
+      "sample": null
+    },
+    {
+      "frame": "child",
+      "phase": "after-detach",
+      "method": "GET",
+      "route": "/sample/child/after-detach/repeat",
+      "status": 200,
+      "sample": "child-first"
+    },
+    {
+      "frame": "child",
+      "phase": "after-detach",
+      "method": "GET",
+      "route": "/sample/child/after-detach/repeat",
+      "status": 200,
+      "sample": "child-second"
+    },
+    {
+      "frame": "child",
+      "phase": "after-detach",
+      "method": "POST",
+      "route": "/sample/child/after-detach/write",
+      "status": 201,
+      "sample": "child-xhr"
+    },
+    {
+      "frame": "child",
+      "phase": "after-detach",
+      "method": "GET",
+      "route": "/sample/child/after-detach/binary",
+      "status": 200,
+      "sample": null
+    },
+    {
+      "frame": "nested",
+      "phase": "after-detach",
+      "method": "GET",
+      "route": "/sample/nested/after-detach/repeat",
+      "status": 200,
+      "sample": "nested-first"
+    },
+    {
+      "frame": "nested",
+      "phase": "after-detach",
+      "method": "GET",
+      "route": "/sample/nested/after-detach/repeat",
+      "status": 200,
+      "sample": "nested-second"
+    },
+    {
+      "frame": "nested",
+      "phase": "after-detach",
+      "method": "POST",
+      "route": "/sample/nested/after-detach/write",
+      "status": 201,
+      "sample": "nested-xhr"
+    },
+    {
+      "frame": "nested",
+      "phase": "after-detach",
+      "method": "GET",
+      "route": "/sample/nested/after-detach/binary",
+      "status": 200,
+      "sample": null
+    }
+  ]
+}

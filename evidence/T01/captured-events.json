@@ -1,0 +1,875 @@
+{
+  "stopped": [
+    {
+      "version": 1,
+      "sessionId": "3c5caa1b-0ae6-494d-ba72-ee704fd54542",
+      "timestamp": 1796804813992,
+      "kind": "capture-status",
+      "tabId": 610230428,
+      "status": "started"
+    },
+    {
+      "version": 1,
+      "sessionId": "3c5caa1b-0ae6-494d-ba72-ee704fd54542",
+      "timestamp": 1796804814038.542,
+      "targetId": "F014C7F3C408D15034DD91971914519E",
+      "targetType": "page",
+      "targetDepth": 0,
+      "frameId": "F014C7F3C408D15034DD91971914519E",
+      "frameType": "main",
+      "kind": "network",
+      "id": "[\"3c5caa1b-0ae6-494d-ba72-ee704fd54542\",\"F014C7F3C408D15034DD91971914519E\",\"27384.4\"]",
+      "requestId": "27384.4",
+      "method": "GET",
+      "host": "localhost:51326",
+      "route": "/sample/main/active/repeat",
+      "status": 200,
+      "durationMs": 1.8079999717883766,
+      "mimeType": "application/json",
+      "body": {
+        "status": "read",
+        "fields": {
+          "sample": "main-first",
+          "authToken": "[REDACTED]"
+        }
+      }
+    },
+    {
+      "version": 1,
+      "sessionId": "3c5caa1b-0ae6-494d-ba72-ee704fd54542",
+      "timestamp": 1796804814041.41,
+      "targetId": "F014C7F3C408D15034DD91971914519E",
+      "targetType": "page",
+      "targetDepth": 0,
+      "frameId": "F014C7F3C408D15034DD91971914519E",
+      "frameType": "main",
+      "kind": "network",
+      "id": "[\"3c5caa1b-0ae6-494d-ba72-ee704fd54542\",\"F014C7F3C408D15034DD91971914519E\",\"27384.5\"]",
+      "requestId": "27384.5",
+      "method": "GET",
+      "host": "localhost:51326",
+      "route": "/sample/main/active/repeat",
+      "status": 200,
+      "durationMs": 1.6049999976530671,
+      "mimeType": "application/json",
+      "body": {
+        "status": "read",
+        "fields": {
+          "sample": "main-second",
+          "authToken": "[REDACTED]"
+        }
+      }
+    },
+    {
+      "version": 1,
+      "sessionId": "3c5caa1b-0ae6-494d-ba72-ee704fd54542",
+      "timestamp": 1796804814043.901,
+      "targetId": "F014C7F3C408D15034DD91971914519E",
+      "targetType": "page",
+      "targetDepth": 0,
+      "frameId": "F014C7F3C408D15034DD91971914519E",
+      "frameType": "main",
+      "kind": "network",
+      "id": "[\"3c5caa1b-0ae6-494d-ba72-ee704fd54542\",\"F014C7F3C408D15034DD91971914519E\",\"27384.6\"]",
+      "requestId": "27384.6",
+      "method": "POST",
+      "host": "localhost:51326",
+      "route": "/sample/main/active/write",
+      "status": 201,
+      "durationMs": 1.4749999972991645,
+      "mimeType": "application/json",
+      "body": {
+        "status": "read",
+        "fields": {
+          "sample": "main-xhr",
+          "authToken": "[REDACTED]"
+        }
+      }
+    },
+    {
+      "version": 1,
+      "sessionId": "3c5caa1b-0ae6-494d-ba72-ee704fd54542",
+      "timestamp": 1796804814045.98,
+      "targetId": "F014C7F3C408D15034DD91971914519E",
+      "targetType": "page",
+      "targetDepth": 0,
+      "frameId": "F014C7F3C408D15034DD91971914519E",
+      "frameType": "main",
+      "kind": "network",
+      "id": "[\"3c5caa1b-0ae6-494d-ba72-ee704fd54542\",\"F014C7F3C408D15034DD91971914519E\",\"27384.7\"]",
+      "requestId": "27384.7",
+      "method": "GET",
+      "host": "localhost:51326",
+      "route": "/sample/main/active/binary",
+      "status": 200,
+      "durationMs": 1.1889999732375145,
+      "mimeType": "application/octet-stream",
+      "body": {
+        "status": "unreadable",
+        "reason": "unsupported-mime"
+      }
+    },
+    {
+      "version": 1,
+      "sessionId": "3c5caa1b-0ae6-494d-ba72-ee704fd54542",
+      "timestamp": 1796804814047.982,
+      "targetId": "F014C7F3C408D15034DD91971914519E",
+      "targetType": "page",
+      "targetDepth": 0,
+      "frameId": "F014C7F3C408D15034DD91971914519E",
+      "frameType": "main",
+      "kind": "console",
+      "source": "consoleAPICalled",
+      "level": "log",
+      "messages": [
+        "fixture log main"
+      ]
+    },
+    {
+      "version": 1,
+      "sessionId": "3c5caa1b-0ae6-494d-ba72-ee704fd54542",
+      "timestamp": 1796804814048.09,
+      "targetId": "F014C7F3C408D15034DD91971914519E",
+      "targetType": "page",
+      "targetDepth": 0,
+      "frameId": "F014C7F3C408D15034DD91971914519E",
+      "frameType": "main",
+      "kind": "console",
+      "source": "consoleAPICalled",
+      "level": "error",
+      "messages": [
+        "fixture error main"
+      ]
+    },
+    {
+      "version": 1,
+      "sessionId": "3c5caa1b-0ae6-494d-ba72-ee704fd54542",
+      "timestamp": 1796804814048.442,
+      "targetId": "F014C7F3C408D15034DD91971914519E",
+      "targetType": "page",
+      "targetDepth": 0,
+      "frameId": "F014C7F3C408D15034DD91971914519E",
+      "frameType": "main",
+      "kind": "console",
+      "source": "exceptionThrown",
+      "level": "error",
+      "messages": []
+    },
+    {
+      "version": 1,
+      "sessionId": "3c5caa1b-0ae6-494d-ba72-ee704fd54542",
+      "timestamp": 1796804814051.888,
+      "targetId": "E53E269352B75BD87B824C5FCC404F0B",
+      "targetType": "iframe",
+      "targetDepth": 1,
+      "frameId": "E53E269352B75BD87B824C5FCC404F0B",
+      "frameType": "iframe",
+      "kind": "network",
+      "id": "[\"3c5caa1b-0ae6-494d-ba72-ee704fd54542\",\"E53E269352B75BD87B824C5FCC404F0B\",\"17852.7\"]",
+      "requestId": "17852.7",
+      "method": "GET",
+      "host": "127.0.0.1:51327",
+      "route": "/sample/child/active/repeat",
+      "status": 200,
+      "durationMs": 2.3999999975785613,
+      "mimeType": "application/json",
+      "body": {
+        "status": "read",
+        "fields": {
+          "sample": "child-first",
+          "authToken": "[REDACTED]"
+        }
+      }
+    },
+    {
+      "version": 1,
+      "sessionId": "3c5caa1b-0ae6-494d-ba72-ee704fd54542",
+      "timestamp": 1796804814055.326,
+      "targetId": "E53E269352B75BD87B824C5FCC404F0B",
+      "targetType": "iframe",
+      "targetDepth": 1,
+      "frameId": "E53E269352B75BD87B824C5FCC404F0B",
+      "frameType": "iframe",
+      "kind": "network",
+      "id": "[\"3c5caa1b-0ae6-494d-ba72-ee704fd54542\",\"E53E269352B75BD87B824C5FCC404F0B\",\"17852.8\"]",
+      "requestId": "17852.8",
+      "method": "GET",
+      "host": "127.0.0.1:51327",
+      "route": "/sample/child/active/repeat",
+      "status": 200,
+      "durationMs": 1.441999978851527,
+      "mimeType": "application/json",
+      "body": {
+        "status": "read",
+        "fields": {
+          "sample": "child-second",
+          "authToken": "[REDACTED]"
+        }
+      }
+    },
+    {
+      "version": 1,
+      "sessionId": "3c5caa1b-0ae6-494d-ba72-ee704fd54542",
+      "timestamp": 1796804814057.7642,
+      "targetId": "E53E269352B75BD87B824C5FCC404F0B",
+      "targetType": "iframe",
+      "targetDepth": 1,
+      "frameId": "E53E269352B75BD87B824C5FCC404F0B",
+      "frameType": "iframe",
+      "kind": "network",
+      "id": "[\"3c5caa1b-0ae6-494d-ba72-ee704fd54542\",\"E53E269352B75BD87B824C5FCC404F0B\",\"17852.9\"]",
+      "requestId": "17852.9",
+      "method": "POST",
+      "host": "127.0.0.1:51327",
+      "route": "/sample/child/active/write",
+      "status": 201,
+      "durationMs": 1.4530000044032931,
+      "mimeType": "application/json",
+      "body": {
+        "status": "read",
+        "fields": {
+          "sample": "child-xhr",
+          "authToken": "[REDACTED]"
+        }
+      }
+    },
+    {
+      "version": 1,
+      "sessionId": "3c5caa1b-0ae6-494d-ba72-ee704fd54542",
+      "timestamp": 1796804814059.812,
+      "targetId": "E53E269352B75BD87B824C5FCC404F0B",
+      "targetType": "iframe",
+      "targetDepth": 1,
+      "frameId": "E53E269352B75BD87B824C5FCC404F0B",
+      "frameType": "iframe",
+      "kind": "network",
+      "id": "[\"3c5caa1b-0ae6-494d-ba72-ee704fd54542\",\"E53E269352B75BD87B824C5FCC404F0B\",\"17852.10\"]",
+      "requestId": "17852.10",
+      "method": "GET",
+      "host": "127.0.0.1:51327",
+      "route": "/sample/child/active/binary",
+      "status": 200,
+      "durationMs": 1.1890000314451754,
+      "mimeType": "application/octet-stream",
+      "body": {
+        "status": "unreadable",
+        "reason": "unsupported-mime"
+      }
+    },
+    {
+      "version": 1,
+      "sessionId": "3c5caa1b-0ae6-494d-ba72-ee704fd54542",
+      "timestamp": 1796804814061.573,
+      "targetId": "E53E269352B75BD87B824C5FCC404F0B",
+      "targetType": "iframe",
+      "targetDepth": 1,
+      "frameId": "E53E269352B75BD87B824C5FCC404F0B",
+      "frameType": "iframe",
+      "kind": "console",
+      "source": "consoleAPICalled",
+      "level": "log",
+      "messages": [
+        "fixture log child"
+      ]
+    },
+    {
+      "version": 1,
+      "sessionId": "3c5caa1b-0ae6-494d-ba72-ee704fd54542",
+      "timestamp": 1796804814061.646,
+      "targetId": "E53E269352B75BD87B824C5FCC404F0B",
+      "targetType": "iframe",
+      "targetDepth": 1,
+      "frameId": "E53E269352B75BD87B824C5FCC404F0B",
+      "frameType": "iframe",
+      "kind": "console",
+      "source": "consoleAPICalled",
+      "level": "error",
+      "messages": [
+        "fixture error child"
+      ]
+    },
+    {
+      "version": 1,
+      "sessionId": "3c5caa1b-0ae6-494d-ba72-ee704fd54542",
+      "timestamp": 1796804814061.868,
+      "targetId": "E53E269352B75BD87B824C5FCC404F0B",
+      "targetType": "iframe",
+      "targetDepth": 1,
+      "frameId": "E53E269352B75BD87B824C5FCC404F0B",
+      "frameType": "iframe",
+      "kind": "console",
+      "source": "exceptionThrown",
+      "level": "error",
+      "messages": []
+    },
+    {
+      "version": 1,
+      "sessionId": "3c5caa1b-0ae6-494d-ba72-ee704fd54542",
+      "timestamp": 1796804814064.5908,
+      "targetId": "7B8CDE9FFB6787DF9F2AEA13CD7DA3EB",
+      "targetType": "iframe",
+      "targetDepth": 2,
+      "frameId": "7B8CDE9FFB6787DF9F2AEA13CD7DA3EB",
+      "frameType": "iframe",
+      "kind": "network",
+      "id": "[\"3c5caa1b-0ae6-494d-ba72-ee704fd54542\",\"7B8CDE9FFB6787DF9F2AEA13CD7DA3EB\",\"27384.8\"]",
+      "requestId": "27384.8",
+      "method": "GET",
+      "host": "localhost:51326",
+      "route": "/sample/nested/active/repeat",
+      "status": 200,
+      "durationMs": 1.5109999803826213,
+      "mimeType": "application/json",
+      "body": {
+        "status": "read",
+        "fields": {
+          "sample": "nested-first",
+          "authToken": "[REDACTED]"
+        }
+      }
+    },
+    {
+      "version": 1,
+      "sessionId": "3c5caa1b-0ae6-494d-ba72-ee704fd54542",
+      "timestamp": 1796804814066.772,
+      "targetId": "7B8CDE9FFB6787DF9F2AEA13CD7DA3EB",
+      "targetType": "iframe",
+      "targetDepth": 2,
+      "frameId": "7B8CDE9FFB6787DF9F2AEA13CD7DA3EB",
+      "frameType": "iframe",
+      "kind": "network",
+      "id": "[\"3c5caa1b-0ae6-494d-ba72-ee704fd54542\",\"7B8CDE9FFB6787DF9F2AEA13CD7DA3EB\",\"27384.9\"]",
+      "requestId": "27384.9",
+      "method": "GET",
+      "host": "localhost:51326",
+      "route": "/sample/nested/active/repeat",
+      "status": 200,
+      "durationMs": 1.4139999984763563,
+      "mimeType": "application/json",
+      "body": {
+        "status": "read",
+        "fields": {
+          "sample": "nested-second",
+          "authToken": "[REDACTED]"
+        }
+      }
+    },
+    {
+      "version": 1,
+      "sessionId": "3c5caa1b-0ae6-494d-ba72-ee704fd54542",
+      "timestamp": 1796804814069.3,
+      "targetId": "7B8CDE9FFB6787DF9F2AEA13CD7DA3EB",
+      "targetType": "iframe",
+      "targetDepth": 2,
+      "frameId": "7B8CDE9FFB6787DF9F2AEA13CD7DA3EB",
+      "frameType": "iframe",
+      "kind": "network",
+      "id": "[\"3c5caa1b-0ae6-494d-ba72-ee704fd54542\",\"7B8CDE9FFB6787DF9F2AEA13CD7DA3EB\",\"27384.10\"]",
+      "requestId": "27384.10",
+      "method": "POST",
+      "host": "localhost:51326",
+      "route": "/sample/nested/active/write",
+      "status": 201,
+      "durationMs": 2.12899997131899,
+      "mimeType": "application/json",
+      "body": {
+        "status": "read",
+        "fields": {
+          "sample": "nested-xhr",
+          "authToken": "[REDACTED]"
+        }
+      }
+    },
+    {
+      "version": 1,
+      "sessionId": "3c5caa1b-0ae6-494d-ba72-ee704fd54542",
+      "timestamp": 1796804814072.092,
+      "targetId": "7B8CDE9FFB6787DF9F2AEA13CD7DA3EB",
+      "targetType": "iframe",
+      "targetDepth": 2,
+      "frameId": "7B8CDE9FFB6787DF9F2AEA13CD7DA3EB",
+      "frameType": "iframe",
+      "kind": "network",
+      "id": "[\"3c5caa1b-0ae6-494d-ba72-ee704fd54542\",\"7B8CDE9FFB6787DF9F2AEA13CD7DA3EB\",\"27384.11\"]",
+      "requestId": "27384.11",
+      "method": "GET",
+      "host": "localhost:51326",
+      "route": "/sample/nested/active/binary",
+      "status": 200,
+      "durationMs": 1.5450000064447522,
+      "mimeType": "application/octet-stream",
+      "body": {
+        "status": "unreadable",
+        "reason": "unsupported-mime"
+      }
+    },
+    {
+      "version": 1,
+      "sessionId": "3c5caa1b-0ae6-494d-ba72-ee704fd54542",
+      "timestamp": 1796804814074.396,
+      "targetId": "7B8CDE9FFB6787DF9F2AEA13CD7DA3EB",
+      "targetType": "iframe",
+      "targetDepth": 2,
+      "frameId": "7B8CDE9FFB6787DF9F2AEA13CD7DA3EB",
+      "frameType": "iframe",
+      "kind": "console",
+      "source": "consoleAPICalled",
+      "level": "log",
+      "messages": [
+        "fixture log nested"
+      ]
+    },
+    {
+      "version": 1,
+      "sessionId": "3c5caa1b-0ae6-494d-ba72-ee704fd54542",
+      "timestamp": 1796804814074.471,
+      "targetId": "7B8CDE9FFB6787DF9F2AEA13CD7DA3EB",
+      "targetType": "iframe",
+      "targetDepth": 2,
+      "frameId": "7B8CDE9FFB6787DF9F2AEA13CD7DA3EB",
+      "frameType": "iframe",
+      "kind": "console",
+      "source": "consoleAPICalled",
+      "level": "error",
+      "messages": [
+        "fixture error nested"
+      ]
+    },
+    {
+      "version": 1,
+      "sessionId": "3c5caa1b-0ae6-494d-ba72-ee704fd54542",
+      "timestamp": 1796804814074.665,
+      "targetId": "7B8CDE9FFB6787DF9F2AEA13CD7DA3EB",
+      "targetType": "iframe",
+      "targetDepth": 2,
+      "frameId": "7B8CDE9FFB6787DF9F2AEA13CD7DA3EB",
+      "frameType": "iframe",
+      "kind": "console",
+      "source": "exceptionThrown",
+      "level": "error",
+      "messages": []
+    },
+    {
+      "version": 1,
+      "sessionId": "3c5caa1b-0ae6-494d-ba72-ee704fd54542",
+      "timestamp": 1796804814091,
+      "kind": "capture-status",
+      "tabId": 610230428,
+      "status": "stopped"
+    }
+  ],
+  "interrupted": [
+    {
+      "version": 1,
+      "sessionId": "038c2847-45d5-407f-9ebf-c982def4bf79",
+      "timestamp": 1796804814178,
+      "kind": "capture-status",
+      "tabId": 610230428,
+      "status": "started"
+    },
+    {
+      "version": 1,
+      "sessionId": "038c2847-45d5-407f-9ebf-c982def4bf79",
+      "timestamp": 1796804814061.573,
+      "targetId": "E53E269352B75BD87B824C5FCC404F0B",
+      "targetType": "iframe",
+      "targetDepth": 1,
+      "frameId": "E53E269352B75BD87B824C5FCC404F0B",
+      "frameType": "iframe",
+      "kind": "console",
+      "source": "consoleAPICalled",
+      "level": "log",
+      "messages": [
+        "fixture log child"
+      ]
+    },
+    {
+      "version": 1,
+      "sessionId": "038c2847-45d5-407f-9ebf-c982def4bf79",
+      "timestamp": 1796804814061.646,
+      "targetId": "E53E269352B75BD87B824C5FCC404F0B",
+      "targetType": "iframe",
+      "targetDepth": 1,
+      "frameId": "E53E269352B75BD87B824C5FCC404F0B",
+      "frameType": "iframe",
+      "kind": "console",
+      "source": "consoleAPICalled",
+      "level": "error",
+      "messages": [
+        "fixture error child"
+      ]
+    },
+    {
+      "version": 1,
+      "sessionId": "038c2847-45d5-407f-9ebf-c982def4bf79",
+      "timestamp": 1796804814061.868,
+      "targetId": "E53E269352B75BD87B824C5FCC404F0B",
+      "targetType": "iframe",
+      "targetDepth": 1,
+      "frameId": "E53E269352B75BD87B824C5FCC404F0B",
+      "frameType": "iframe",
+      "kind": "console",
+      "source": "exceptionThrown",
+      "level": "error",
+      "messages": []
+    },
+    {
+      "version": 1,
+      "sessionId": "038c2847-45d5-407f-9ebf-c982def4bf79",
+      "timestamp": 1796804814074.396,
+      "targetId": "7B8CDE9FFB6787DF9F2AEA13CD7DA3EB",
+      "targetType": "iframe",
+      "targetDepth": 2,
+      "frameId": "7B8CDE9FFB6787DF9F2AEA13CD7DA3EB",
+      "frameType": "iframe",
+      "kind": "console",
+      "source": "consoleAPICalled",
+      "level": "log",
+      "messages": [
+        "fixture log nested"
+      ]
+    },
+    {
+      "version": 1,
+      "sessionId": "038c2847-45d5-407f-9ebf-c982def4bf79",
+      "timestamp": 1796804814074.471,
+      "targetId": "7B8CDE9FFB6787DF9F2AEA13CD7DA3EB",
+      "targetType": "iframe",
+      "targetDepth": 2,
+      "frameId": "7B8CDE9FFB6787DF9F2AEA13CD7DA3EB",
+      "frameType": "iframe",
+      "kind": "console",
+      "source": "consoleAPICalled",
+      "level": "error",
+      "messages": [
+        "fixture error nested"
+      ]
+    },
+    {
+      "version": 1,
+      "sessionId": "038c2847-45d5-407f-9ebf-c982def4bf79",
+      "timestamp": 1796804814074.665,
+      "targetId": "7B8CDE9FFB6787DF9F2AEA13CD7DA3EB",
+      "targetType": "iframe",
+      "targetDepth": 2,
+      "frameId": "7B8CDE9FFB6787DF9F2AEA13CD7DA3EB",
+      "frameType": "iframe",
+      "kind": "console",
+      "source": "exceptionThrown",
+      "level": "error",
+      "messages": []
+    },
+    {
+      "version": 1,
+      "sessionId": "038c2847-45d5-407f-9ebf-c982def4bf79",
+      "timestamp": 1796804814181.267,
+      "targetId": "F014C7F3C408D15034DD91971914519E",
+      "targetType": "page",
+      "targetDepth": 0,
+      "frameId": "F014C7F3C408D15034DD91971914519E",
+      "frameType": "main",
+      "kind": "network",
+      "id": "[\"038c2847-45d5-407f-9ebf-c982def4bf79\",\"F014C7F3C408D15034DD91971914519E\",\"27384.20\"]",
+      "requestId": "27384.20",
+      "method": "GET",
+      "host": "localhost:51326",
+      "route": "/sample/main/before-detach/repeat",
+      "status": 200,
+      "durationMs": 1.454999961424619,
+      "mimeType": "application/json",
+      "body": {
+        "status": "read",
+        "fields": {
+          "sample": "main-first",
+          "authToken": "[REDACTED]"
+        }
+      }
+    },
+    {
+      "version": 1,
+      "sessionId": "038c2847-45d5-407f-9ebf-c982def4bf79",
+      "timestamp": 1796804814183.391,
+      "targetId": "F014C7F3C408D15034DD91971914519E",
+      "targetType": "page",
+      "targetDepth": 0,
+      "frameId": "F014C7F3C408D15034DD91971914519E",
+      "frameType": "main",
+      "kind": "network",
+      "id": "[\"038c2847-45d5-407f-9ebf-c982def4bf79\",\"F014C7F3C408D15034DD91971914519E\",\"27384.21\"]",
+      "requestId": "27384.21",
+      "method": "GET",
+      "host": "localhost:51326",
+      "route": "/sample/main/before-detach/repeat",
+      "status": 200,
+      "durationMs": 1.1630000080913305,
+      "mimeType": "application/json",
+      "body": {
+        "status": "read",
+        "fields": {
+          "sample": "main-second",
+          "authToken": "[REDACTED]"
+        }
+      }
+    },
+    {
+      "version": 1,
+      "sessionId": "038c2847-45d5-407f-9ebf-c982def4bf79",
+      "timestamp": 1796804814187.769,
+      "targetId": "F014C7F3C408D15034DD91971914519E",
+      "targetType": "page",
+      "targetDepth": 0,
+      "frameId": "F014C7F3C408D15034DD91971914519E",
+      "frameType": "main",
+      "kind": "network",
+      "id": "[\"038c2847-45d5-407f-9ebf-c982def4bf79\",\"F014C7F3C408D15034DD91971914519E\",\"27384.23\"]",
+      "requestId": "27384.23",
+      "method": "GET",
+      "host": "localhost:51326",
+      "route": "/sample/main/before-detach/binary",
+      "status": 200,
+      "durationMs": 1.2830000487156212,
+      "mimeType": "application/octet-stream",
+      "body": {
+        "status": "unreadable",
+        "reason": "unsupported-mime"
+      }
+    },
+    {
+      "version": 1,
+      "sessionId": "038c2847-45d5-407f-9ebf-c982def4bf79",
+      "timestamp": 1796804814185.242,
+      "targetId": "F014C7F3C408D15034DD91971914519E",
+      "targetType": "page",
+      "targetDepth": 0,
+      "frameId": "F014C7F3C408D15034DD91971914519E",
+      "frameType": "main",
+      "kind": "network",
+      "id": "[\"038c2847-45d5-407f-9ebf-c982def4bf79\",\"F014C7F3C408D15034DD91971914519E\",\"27384.22\"]",
+      "requestId": "27384.22",
+      "method": "POST",
+      "host": "localhost:51326",
+      "route": "/sample/main/before-detach/write",
+      "status": 201,
+      "durationMs": 1.859000010881573,
+      "mimeType": "application/json",
+      "body": {
+        "status": "read",
+        "fields": {
+          "sample": "main-xhr",
+          "authToken": "[REDACTED]"
+        }
+      }
+    },
+    {
+      "version": 1,
+      "sessionId": "038c2847-45d5-407f-9ebf-c982def4bf79",
+      "timestamp": 1796804814191.708,
+      "targetId": "E53E269352B75BD87B824C5FCC404F0B",
+      "targetType": "iframe",
+      "targetDepth": 1,
+      "frameId": "E53E269352B75BD87B824C5FCC404F0B",
+      "frameType": "iframe",
+      "kind": "network",
+      "id": "[\"038c2847-45d5-407f-9ebf-c982def4bf79\",\"E53E269352B75BD87B824C5FCC404F0B\",\"17852.15\"]",
+      "requestId": "17852.15",
+      "method": "GET",
+      "host": "127.0.0.1:51327",
+      "route": "/sample/child/before-detach/repeat",
+      "status": 200,
+      "durationMs": 1.672999991569668,
+      "mimeType": "application/json",
+      "body": {
+        "status": "read",
+        "fields": {
+          "sample": "child-first",
+          "authToken": "[REDACTED]"
+        }
+      }
+    },
+    {
+      "version": 1,
+      "sessionId": "038c2847-45d5-407f-9ebf-c982def4bf79",
+      "timestamp": 1796804814194.052,
+      "targetId": "E53E269352B75BD87B824C5FCC404F0B",
+      "targetType": "iframe",
+      "targetDepth": 1,
+      "frameId": "E53E269352B75BD87B824C5FCC404F0B",
+      "frameType": "iframe",
+      "kind": "network",
+      "id": "[\"038c2847-45d5-407f-9ebf-c982def4bf79\",\"E53E269352B75BD87B824C5FCC404F0B\",\"17852.16\"]",
+      "requestId": "17852.16",
+      "method": "GET",
+      "host": "127.0.0.1:51327",
+      "route": "/sample/child/before-detach/repeat",
+      "status": 200,
+      "durationMs": 1.0689999908208847,
+      "mimeType": "application/json",
+      "body": {
+        "status": "read",
+        "fields": {
+          "sample": "child-second",
+          "authToken": "[REDACTED]"
+        }
+      }
+    },
+    {
+      "version": 1,
+      "sessionId": "038c2847-45d5-407f-9ebf-c982def4bf79",
+      "timestamp": 1796804814195.7432,
+      "targetId": "E53E269352B75BD87B824C5FCC404F0B",
+      "targetType": "iframe",
+      "targetDepth": 1,
+      "frameId": "E53E269352B75BD87B824C5FCC404F0B",
+      "frameType": "iframe",
+      "kind": "network",
+      "id": "[\"038c2847-45d5-407f-9ebf-c982def4bf79\",\"E53E269352B75BD87B824C5FCC404F0B\",\"17852.17\"]",
+      "requestId": "17852.17",
+      "method": "POST",
+      "host": "127.0.0.1:51327",
+      "route": "/sample/child/before-detach/write",
+      "status": 201,
+      "durationMs": 1.0469999979250133,
+      "mimeType": "application/json",
+      "body": {
+        "status": "read",
+        "fields": {
+          "sample": "child-xhr",
+          "authToken": "[REDACTED]"
+        }
+      }
+    },
+    {
+      "version": 1,
+      "sessionId": "038c2847-45d5-407f-9ebf-c982def4bf79",
+      "timestamp": 1796804814197.312,
+      "targetId": "E53E269352B75BD87B824C5FCC404F0B",
+      "targetType": "iframe",
+      "targetDepth": 1,
+      "frameId": "E53E269352B75BD87B824C5FCC404F0B",
+      "frameType": "iframe",
+      "kind": "network",
+      "id": "[\"038c2847-45d5-407f-9ebf-c982def4bf79\",\"E53E269352B75BD87B824C5FCC404F0B\",\"17852.18\"]",
+      "requestId": "17852.18",
+      "method": "GET",
+      "host": "127.0.0.1:51327",
+      "route": "/sample/child/before-detach/binary",
+      "status": 200,
+      "durationMs": 0.952000031247735,
+      "mimeType": "application/octet-stream",
+      "body": {
+        "status": "unreadable",
+        "reason": "unsupported-mime"
+      }
+    },
+    {
+      "version": 1,
+      "sessionId": "038c2847-45d5-407f-9ebf-c982def4bf79",
+      "timestamp": 1796804814199.961,
+      "targetId": "7B8CDE9FFB6787DF9F2AEA13CD7DA3EB",
+      "targetType": "iframe",
+      "targetDepth": 2,
+      "frameId": "7B8CDE9FFB6787DF9F2AEA13CD7DA3EB",
+      "frameType": "iframe",
+      "kind": "network",
+      "id": "[\"038c2847-45d5-407f-9ebf-c982def4bf79\",\"7B8CDE9FFB6787DF9F2AEA13CD7DA3EB\",\"27384.24\"]",
+      "requestId": "27384.24",
+      "method": "GET",
+      "host": "localhost:51326",
+      "route": "/sample/nested/before-detach/repeat",
+      "status": 200,
+      "durationMs": 1.1079999967478216,
+      "mimeType": "application/json",
+      "body": {
+        "status": "read",
+        "fields": {
+          "sample": "nested-first",
+          "authToken": "[REDACTED]"
+        }
+      }
+    },
+    {
+      "version": 1,
+      "sessionId": "038c2847-45d5-407f-9ebf-c982def4bf79",
+      "timestamp": 1796804814201.616,
+      "targetId": "7B8CDE9FFB6787DF9F2AEA13CD7DA3EB",
+      "targetType": "iframe",
+      "targetDepth": 2,
+      "frameId": "7B8CDE9FFB6787DF9F2AEA13CD7DA3EB",
+      "frameType": "iframe",
+      "kind": "network",
+      "id": "[\"038c2847-45d5-407f-9ebf-c982def4bf79\",\"7B8CDE9FFB6787DF9F2AEA13CD7DA3EB\",\"27384.25\"]",
+      "requestId": "27384.25",
+      "method": "GET",
+      "host": "localhost:51326",
+      "route": "/sample/nested/before-detach/repeat",
+      "status": 200,
+      "durationMs": 1.1049999739043415,
+      "mimeType": "application/json",
+      "body": {
+        "status": "read",
+        "fields": {
+          "sample": "nested-second",
+          "authToken": "[REDACTED]"
+        }
+      }
+    },
+    {
+      "version": 1,
+      "sessionId": "038c2847-45d5-407f-9ebf-c982def4bf79",
+      "timestamp": 1796804814205.6,
+      "targetId": "7B8CDE9FFB6787DF9F2AEA13CD7DA3EB",
+      "targetType": "iframe",
+      "targetDepth": 2,
+      "frameId": "7B8CDE9FFB6787DF9F2AEA13CD7DA3EB",
+      "frameType": "iframe",
+      "kind": "network",
+      "id": "[\"038c2847-45d5-407f-9ebf-c982def4bf79\",\"7B8CDE9FFB6787DF9F2AEA13CD7DA3EB\",\"27384.27\"]",
+      "requestId": "27384.27",
+      "method": "GET",
+      "host": "localhost:51326",
+      "route": "/sample/nested/before-detach/binary",
+      "status": 200,
+      "durationMs": 1.0979999788105488,
+      "mimeType": "application/octet-stream",
+      "body": {
+        "status": "unreadable",
+        "reason": "unsupported-mime"
+      }
+    },
+    {
+      "version": 1,
+      "sessionId": "038c2847-45d5-407f-9ebf-c982def4bf79",
+      "timestamp": 1796804814203.547,
+      "targetId": "7B8CDE9FFB6787DF9F2AEA13CD7DA3EB",
+      "targetType": "iframe",
+      "targetDepth": 2,
+      "frameId": "7B8CDE9FFB6787DF9F2AEA13CD7DA3EB",
+      "frameType": "iframe",
+      "kind": "network",
+      "id": "[\"038c2847-45d5-407f-9ebf-c982def4bf79\",\"7B8CDE9FFB6787DF9F2AEA13CD7DA3EB\",\"27384.26\"]",
+      "requestId": "27384.26",
+      "method": "POST",
+      "host": "localhost:51326",
+      "route": "/sample/nested/before-detach/write",
+      "status": 201,
+      "durationMs": 1.3899999903514981,
+      "mimeType": "application/json",
+      "body": {
+        "status": "read",
+        "fields": {
+          "sample": "nested-xhr",
+          "authToken": "[REDACTED]"
+        }
+      }
+    },
+    {
+      "version": 1,
+      "sessionId": "038c2847-45d5-407f-9ebf-c982def4bf79",
+      "timestamp": 1796804814227,
+      "kind": "capture-status",
+      "tabId": 610230428,
+      "status": "interrupted",
+      "reason": "target_closed"
+    }
+  ]
+}

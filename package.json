@@ -1,0 +1,16 @@
+{
+  "name": "qa-workbench",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc && node build.mjs",
+    "test": "npm run build && node --test tests/normalize.test.mjs",
+    "test:e2e": "npm run build && node tests/live.mjs"
+  },
+  "devDependencies": {
+    "@types/chrome": "0.1.31",
+    "playwright": "1.65.2",
+    "typescript": "5.9.3"
+  }
+}

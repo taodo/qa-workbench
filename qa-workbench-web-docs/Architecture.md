@@ -18,3 +18,20 @@ Chrome MV3, TypeScript và React side panel. Extension chạy local. Service wor
 ## Kiểm chứng quyết định capture
 
 Trước khi dựng UI đầy đủ, chạy flow fetch/XHR trên trang chính và một fixture iframe khác site. So sánh method, route, số request và field mẫu với log fixture. Kiểm tra body, detach và Stop. Ghi rõ Chrome version và loại frame đã kiểm tra. Tài liệu nền: https://developer.chrome.com/docs/extensions/reference/api/debugger/
+
+## Event contract (T01, verified)
+
+1. The TypeScript contract is in `src/shared/events.ts`. Every event has `version: 1`, `sessionId`, and a UTC Unix timestamp in milliseconds.
+2. A trusted extension page sends `capture.start` with a selected `tabId` and optional response field paths and console messages to retain.
+3. `capture.stop` ends recording. `capture.snapshot` returns the current or most recent session from the service worker's memory.
+4. Subscribe to `capture.event` for incremental delivery. Successful command replies include an event snapshot.
+5. `capture-status` emits `started`, `stopped`, or `interrupted`. Interruptions include a reason and timestamp. The capture is scoped to one tab at a time.
+6. Network IDs encode `[sessionId, targetId, requestId]`. Deduplicate using the ID. CDP reuses one request ID across a redirect chain, so the network event represents its final hop.
+7. Network events carry host and pathname, method, status, MIME type, duration in milliseconds, target ID, target depth, frame ID and frame type. Target depth counts debugger targets.
+8. The body union is `read` with projected JSON fields (or null for plain text), or `unreadable` with a reason. Configure exact JSON paths for the fields rules need. Sensitive key values are masked, and headers and query values are discarded.
+9. Console events identify `consoleAPICalled` or `exceptionThrown`, level and frame. Message text is retained only when explicitly allowlisted. Unmatched messages still produce metadata.
+10. T02 can persist the filtered event stream using IndexedDB. A new successful Start replaces the current snapshot. The current snapshot can be lost on service worker termination.
+
+### Reproduce the Chrome gate
+
+With Node.js 24, run `npm ci` and `npx playwright install chromium --no-shell` once. Run `npm run test:e2e` to build the unpacked extension, launch Chrome for Testing, and regenerate the filtered artifacts in `evidence/T01/`. The test uses the extension debugger API to capture events. `npm test` runs the build and normalization unit tests.
