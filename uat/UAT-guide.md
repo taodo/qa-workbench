@@ -2,6 +2,57 @@
 
 Dữ liệu 3 flow mẫu là **dữ liệu giả (fixture)**. Mọi thao tác dùng nút trên trang và trong panel, **không cần DevTools**.
 
+## M4 + M5 UAT (2026-12-10)
+
+Làm đúng thứ tự dưới đây, một lượt liền. Chuẩn bị chung ở mục **0** (một lệnh `npm run uat:fixtures`; nếu báo cổng 4710–4714 đang bận thì tắt launcher cũ bằng Ctrl+C rồi chạy lại). Dữ liệu và "bí mật" đều là **giá trị giả của fixture**. Các mục khác của M4 (AC01–AC14) vẫn theo **mục 5b** bên dưới; phần này chỉ là đường chạy liền mạch M4 → M5.
+
+**Windows có thể hiện hộp thoại "Windows Security: allow public and private networks to access this app? (OpenJDK Platform binary)" lần đầu chạy JMeter.** Bấm **Cancel** là đủ: fixture chạy trên loopback, không cần quyền mạng.
+
+### A. M4: capture GET → đổi limit → Send → diff → ngữ cảnh tab (Flow D, `http://localhost:4713/`)
+1. Mở Flow D, mở panel, **Start recording**, bấm **GET list (limit 1)** (đợi "Done").
+2. Dòng ngữ cảnh trong dải sticky: *"You are viewing the recorded tab."* Mở tab khác (vd. Flow E): *"Currently viewing: … Recording remains attached to the original tab."* → bấm **Return to recorded tab**.
+3. Timeline → mở dòng `GET /inventory` → **Open in API Workspace** → **Authorize http://localhost:4713 for sending** → **Allow** trong hộp thoại thật của Chrome.
+4. Đổi query `limit` từ `1` sang `2`; gõ giá trị bất kỳ (vd. `FixtureReplay991_Secret`) cho `token` và `x-api-key` → **Send** một lần → *Response received · HTTP 200*.
+5. **Compare:** status 200 → 200, *Added* `items.1`, *Not comparable* `apiToken`; ghi "not a verdict". Đặt tên **UAT list** → **Save request**.
+
+### B. M5: cùng request → scenario → export JMX → chạy JMeter → import JTL
+6. Tab **Performance Lab** → **Saved requests** → **Add as step** cho *UAT list*. Đặt: think time `250` ms; Virtual users `2`, Ramp-up `2` s, Duration `10` s; p95 `1000` ms; Error rate `5` %. Biến `token` và `x-api-key` hiện là bí mật: *"provided at run time, never saved"*. **Before export** phải ghi "No issues".
+7. **Export plan → JMX (primary)** → **Preview .jmx** (đọc plan text) → **Download performance-scenario.jmx**; bấm **Copy command**. Panel ghi định dạng kết quả **JTL CSV** và biến bí mật cần truyền: `token`, `x-api-key`.
+8. Chạy JMeter 5.6.3 (non-GUI) trên **đúng file vừa tải**, PowerShell:
+```powershell
+$perf = 'D:\DevTools\perf'
+$env:JAVA_HOME = "$perf\jdk-21.0.13.1+2-jre"
+$env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
+$env:NO_PROXY = 'localhost,127.0.0.1'
+Set-Location "$env:USERPROFILE\Downloads"      # nơi Chrome lưu file .jmx
+& "$perf\apache-jmeter-5.6.3\bin\jmeter.bat" -v
+& "$perf\apache-jmeter-5.6.3\bin\jmeter.bat" -n -t .\performance-scenario.jmx -l .\result.jtl -Jtoken=FixtureReplay991_Secret -Jx-api-key=FixtureReplay991_Secret
+Get-FileHash .\performance-scenario.jmx, .\result.jtl -Algorithm SHA256
+```
+   Mất khoảng 12 giây; cuối log có `... end of run`; `result.jtl` có khoảng 70–75 dòng. Ghi version JMeter và hai SHA-256 vào `uat/UAT-result.md`. (Các dòng này đã chạy thật từ PowerShell trên launcher cổng cố định. File `.jtl` có cột URL chứa `token=` giả vì token đi trong query; đó là hành vi của engine và file nằm trên máy bạn, panel và export không chứa nó.)
+9. Panel → **Import result** → chọn engine **Apache JMeter: JTL CSV** → chọn `result.jtl`. Đọc **Overall** (samples, errors, error rate %, p95 ms, throughput samples/s) và **Per step**. Mong đợi: 0 errors; p95 vài ms; hai ngưỡng **✓ PASS**, mỗi ngưỡng ghi *Expected ≤ … · actual … · N samples*. Thử đổi p95 và error rate thành `0` rồi import lại: **✗ FAIL** ngay; để trống cả hai: **? NOT EVALUATED**, lý do *not configured*.
+
+### C. k6 (đã kiểm chứng: chạy thật, import, đối chiếu số)
+10. Trên máy này k6 phân giải `localhost` ra IPv4 còn fixture nghe trên `::1`, nên **trước khi export k6** đặt **Base URL** của scenario thành `http://[::1]:4713`. Chọn **k6** → **Preview** → **Download performance-scenario.k6.js**, rồi:
+```powershell
+$perf = 'D:\DevTools\perf'
+Set-Location "$env:USERPROFILE\Downloads"
+$env:K6_NO_USAGE_REPORT = 'true'
+& "$perf\k6-v2.4.0-windows-amd64\k6.exe" version
+& "$perf\k6-v2.4.0-windows-amd64\k6.exe" run --out csv=result.csv -e token=FixtureReplay991_Secret -e QAW_x_api_key=FixtureReplay991_Secret .\performance-scenario.k6.js
+```
+    Import: engine **k6 --out csv**, file `result.csv`. Mong đợi khoảng 68 samples, 0 errors, hai ngưỡng PASS. (JMeter và k6 là hai engine khác nhau nên số mẫu và p95 khác nhau; panel tính cùng một phương pháp cho cả hai.)
+
+### D. Summary sau Stop (Flow C) và Export
+11. Mở Flow C (`http://localhost:4712/`), No profile (monitoring only) → **Start recording** → **4. Technical cases (fixture)** (đợi "Done") → **Stop recording**. Ngay trên màn hình kết thúc: **Issue summary** có **5 nhóm / 5 occurrences** (4xx, 5xx, network failure, console error, uncaught exception); *Not defects* (canceled, unsupported bodies); *Checks*: Ran = Technical detectors, *Did not run* = **Custom assertions: not run (no profile selected)**. Bấm một nhóm → mở evidence (dòng timeline hoặc dòng console); **Mark as bug** và **Copy report** vẫn có trong dòng đó.
+12. Flow E (`http://127.0.0.1:4714/`): Start, bấm **GET error (500)** ba lần + **GET missing (404)** + **GET protected (401)** → Stop: lỗi 500 là **một** nhóm × 3; 404 và 401 là hai nhóm riêng; gõ vào ô *Search* của Timeline thì tổng nhóm **không đổi**; reload panel vẫn y nguyên.
+13. Flow D chỉ **GET list** → Stop: *"No issues found by: Technical detectors …"* (không viết "pass").
+14. **Export session**: **Export JSON**, **Export Markdown** → xem text, **Copy**, **Download**. Khi đang lọc Timeline có ghi chú *"A timeline filter is active … The export still contains all events."* và scope ghi *"UI filter … was active; export contains all events"*. Làm tương tự với **Export run** ở Performance Lab sau khi import. File không có token, Authorization hay body.
+
+Ghi kết quả vào `uat/UAT-result.md`: phần M4 và phần M5 có quyết định riêng.
+
+---
+
 ## 0. Chuẩn bị
 1. Chạy **một lệnh**: `npm run uat:fixtures` (tự build `dist/`, bật 5 flow ở cổng cố định 4710 (A) / 4711 (B) / 4712 (C) / 4713 (D) / 4714 (E), in 5 URL; Ctrl+C để tắt). Profile đã lưu vẫn khớp sau khi restart fixture.
 2. Chrome → `chrome://extensions` → bật **Developer mode** → **Load unpacked** → chọn `dist/`. Ghim biểu tượng QA Workbench; bấm biểu tượng để mở side panel.

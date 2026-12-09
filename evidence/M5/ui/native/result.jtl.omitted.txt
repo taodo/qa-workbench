@@ -1,0 +1,1 @@
+Not kept: the engine result file records the synthetic runtime secret in its URL column. See native-m4m5.md for its SHA-256.

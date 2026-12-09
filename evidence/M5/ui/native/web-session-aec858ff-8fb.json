@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 1,
+  "kind": "web-session",
+  "generatedAt": "2026-12-09T16:17:19.979Z",
+  "id": "aec858ff-8fbb-48bd-9597-9ed904c81f9e",
+  "scope": {
+    "kind": "all"
+  },
+  "context": {
+    "mode": "monitoring-only",
+    "profile": null
+  },
+  "summary": {
+    "scope": {
+      "kind": "web-session",
+      "sessionId": "aec858ff-8fbb-48bd-9597-9ed904c81f9e"
+    },
+    "checks": {
+      "ran": [
+        "Technical detectors: HTTP 4xx/5xx, network failure, console error, uncaught exception"
+      ],
+      "notRun": [
+        "Custom assertions: not run (no profile selected)"
+      ],
+      "notDefects": []
+    },
+    "notConcluded": [],
+    "groups": [],
+    "totalOccurrences": 0
+  },
+  "data": {
+    "events": [
+      {
+        "version": 3,
+        "kind": "capture-status",
+        "sessionId": "aec858ff-8fbb-48bd-9597-9ed904c81f9e",
+        "timestamp": 1796832998066,
+        "tabId": 229030598,
+        "status": "started"
+      },
+      {
+        "version": 3,
+        "kind": "network",
+        "sessionId": "aec858ff-8fbb-48bd-9597-9ed904c81f9e",
+        "timestamp": 1796832998279.122,
+        "id": "[\"aec858ff-8fbb-48bd-9597-9ed904c81f9e\",\"146FC7FA097DE079E49C2DE37206658D\",\"EC96D6D28260BF0EC6930D47E5BE48D1\"]",
+        "targetId": "146FC7FA097DE079E49C2DE37206658D",
+        "targetType": "page",
+        "targetDepth": 0,
+        "frameId": "146FC7FA097DE079E49C2DE37206658D",
+        "frameType": "main",
+        "requestId": "EC96D6D28260BF0EC6930D47E5BE48D1",
+        "method": "GET",
+        "host": "localhost:63686",
+        "route": "/",
+        "status": 200,
+        "durationMs": 2.7889999910257757,
+        "mimeType": "text/html",
+        "resourceType": "Document",
+        "bodyAvailability": {
+          "category": "text",
+          "reason": "Text response was read without retaining the text."
+        }
+      },
+      {
+        "version": 3,
+        "kind": "network",
+        "sessionId": "aec858ff-8fbb-48bd-9597-9ed904c81f9e",
+        "timestamp": 1796832998297.8042,
+        "id": "[\"aec858ff-8fbb-48bd-9597-9ed904c81f9e\",\"146FC7FA097DE079E49C2DE37206658D\",\"11440.4\"]",
+        "targetId": "146FC7FA097DE079E49C2DE37206658D",
+        "targetType": "page",
+        "targetDepth": 0,
+        "frameId": "146FC7FA097DE079E49C2DE37206658D",
+        "frameType": "main",
+        "requestId": "11440.4",
+        "method": "GET",
+        "host": "localhost:63686",
+        "route": "/favicon.ico",
+        "status": 204,
+        "durationMs": 8.155000046826899,
+        "mimeType": "text/plain",
+        "resourceType": "Other",
+        "bodyAvailability": {
+          "category": "empty",
+          "reason": "Response has no body."
+        }
+      },
+      {
+        "version": 3,
+        "kind": "network",
+        "sessionId": "aec858ff-8fbb-48bd-9597-9ed904c81f9e",
+        "timestamp": 1796832998425.2131,
+        "id": "[\"aec858ff-8fbb-48bd-9597-9ed904c81f9e\",\"146FC7FA097DE079E49C2DE37206658D\",\"11440.5\"]",
+        "targetId": "146FC7FA097DE079E49C2DE37206658D",
+        "targetType": "page",
+        "targetDepth": 0,
+        "frameId": "146FC7FA097DE079E49C2DE37206658D",
+        "frameType": "main",
+        "requestId": "11440.5",
+        "method": "GET",
+        "host": "localhost:63686",
+        "route": "/inventory",
+        "status": 200,
+        "durationMs": 3.2350000110454857,
+        "mimeType": "application/json",
+        "resourceType": "Fetch",
+        "bodyAvailability": {
+          "category": "json",
+          "reason": "JSON response was read."
+        }
+      },
+      {
+        "version": 3,
+        "kind": "capture-status",
+        "sessionId": "aec858ff-8fbb-48bd-9597-9ed904c81f9e",
+        "timestamp": 1796833039745,
+        "tabId": 229030598,
+        "status": "stopped"
+      }
+    ],
+    "totalEvents": 5,
+    "includedEvents": 5
+  }
+}
