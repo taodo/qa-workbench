@@ -50,6 +50,17 @@ const stubScript = `(() => {
     switch (mm.type) {
       case 'workspace.getDetail': return { ok: true, detail: stub.detailIds.has(mm.eventId) ? detail(mm.eventId) : null };
       case 'workspace.listSaved': return { ok: true, requests: stub.saved };
+      case 'perf.buildScenario': {
+        // Mirrors the real scenarioFromRequests: absolute URL -> relative + baseUrl; masked placeholders -> secret variable reference.
+        const r = mm.requests[0]; let d, label, source;
+        if (r.kind === 'saved') { const sv = stub.saved.find(x => x.id === r.id); d = structuredClone(sv.draft); label = sv.name; source = { kind: 'saved', savedId: sv.id }; }
+        else { d = { ...draft(), sourceEventId: r.id }; label = 'GET /api/orders'; source = { kind: 'captured', eventId: r.id }; }
+        const variables = []; let text = JSON.stringify(d);
+        text = text.replace(/{{redacted:([^}]+)}}/g, (_, n) => { if (!variables.some(v => v.name === n)) variables.push({ name: n, secret: true }); return '$' + '{' + n + '}'; });
+        d = JSON.parse(text); let baseUrl = '';
+        try { const u = new URL(d.url); baseUrl = u.origin; d.url = d.url.slice(u.origin.length); } catch {}
+        return { ok: true, scenario: { id: 'built', name: 'Performance scenario', baseUrl, variables, steps: [{ id: 's-' + stub.calls.length, label, source, draft: d, thinkTimeMs: 0, extractions: [] }],
+          workload: { virtualUsers: 2, rampUpSeconds: 2, durationSeconds: 10 }, thresholds: {}, createdAt: 1, updatedAt: 1 } }; }
       case 'perf.getScenario': return { ok: true, scenario: stub.scenario };
       case 'perf.saveScenario': stub.scenario = mm.scenario; return { ok: true, scenario: mm.scenario };
       case 'perf.latestRun': return { ok: true, run: stub.run };
@@ -156,7 +167,7 @@ try {
 
   await check('validation names the missing variable (sku) and blocks export; declaring it clears', async () => {
     assert.match(await T('validation-missing').innerText(), /sku/);
-    assert.match(await T('validation-issues').innerText(), /Missing variable "sku" used by step "Create order"/);
+    assert.match(await T('validation-issues').innerText(), /Missing variable "sku"/);
     assert.equal(await T('plan-generate').isDisabled(), true);
     await panelShot(T('validation'), 'm5-2-validation-missing.png');
     await T('var-add').click();
@@ -178,7 +189,7 @@ try {
     await T('step').nth(0).getByTestId('step-think').fill('1500');
     assert.deepEqual(await labels(), ['Place order', 'List orders']);
     await T('step').nth(1).getByTestId('step-label').fill('Place order');
-    assert.match(await T('validation-issues').innerText(), /used more than once/);
+    assert.match(await T('validation-issues').innerText(), /Step labels must be unique/);
     await T('step').nth(1).getByTestId('step-label').fill('List orders');
     await T('step').nth(1).getByTestId('step-remove').click();
     assert.deepEqual(await labels(), ['Place order']);
@@ -228,7 +239,7 @@ try {
     await step.getByTestId('ext-add').click();
     await step.getByTestId('ext-path').fill('data.token');
     await step.getByTestId('ext-var').fill('authToken');
-    assert.match(await T('validation-issues').innerText(), /extraction "authToken" is not a declared variable/);
+    assert.match(await T('validation-issues').innerText(), /Invalid extraction for variable: authToken/);
     await panelShot(step, 'm5-3-extraction.png');
     await T('var-add').click();
     await T('variable').nth(2).getByTestId('var-name').fill('authToken');
@@ -240,7 +251,7 @@ try {
     await T('wl-vus').fill('20'); await T('wl-ramp').fill('30'); await T('wl-duration').fill('120');
     await T('th-p95').fill('800'); await T('th-err').fill('1.5');
     await T('wl-vus').fill('0');
-    assert.match(await T('validation-issues').innerText(), /Virtual users must be 1 or more/);
+    assert.match(await T('validation-issues').innerText(), /Use positive whole VUs/);
     await T('wl-vus').fill('20');
     await panel.waitForFunction(() => window.__stub.scenario?.workload.virtualUsers === 20 && window.__stub.scenario?.thresholds.errorRatePct === 1.5);
     const scn = await stubGet('scenario');

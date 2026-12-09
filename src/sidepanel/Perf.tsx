@@ -2,9 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { NetworkEvent } from '../shared/events.js';
 import type { SavedRequest } from '../workspace/types.js';
 import { ws } from './Workspace.js';
-import { draftFromDetail } from './workspaceLib.js';
 import type { Engine, PerfRun, PlanExport, Scenario, ScenarioStep } from './perfLib.js';
-import { draftSecretNames, emptyScenario, perf, uniqueLabel, validateScenario } from './perfLib.js';
+import { buildScenario, emptyScenario, moveStep, perf, removeStep, uniqueLabel, validateScenario } from './perfLib.js';
 import { download, ExportBar, IssueSummaryCard, useSummary } from './Summary.js';
 import type { Metrics, ThresholdVerdict } from '../perf/types.js';
 
@@ -186,8 +185,6 @@ function PlanPanel({ scenario, issues }: { scenario: Scenario; issues: string[] 
 
 /* ---------- Scenario editor ---------- */
 
-const move = <T,>(items: T[], from: number, to: number): T[] => { const c = [...items]; const [x] = c.splice(from, 1); c.splice(to, 0, x); return c; };
-
 function StepCard({ step, index, last, scenario, update, onMove, onRemove }: {
   step: ScenarioStep; index: number; last: boolean; scenario: Scenario;
   update: (patch: Partial<ScenarioStep>) => void; onMove: (delta: -1 | 1) => void; onRemove: () => void;
@@ -225,20 +222,17 @@ function StepCard({ step, index, last, scenario, update, onMove, onRemove }: {
   );
 }
 
-function Picker({ captured, add }: { captured: NetworkEvent[]; add: (steps: Omit<ScenarioStep, 'id'>[]) => void }) {
+type Pick = { kind: 'saved' | 'captured'; id: string };
+function Picker({ captured, add }: { captured: NetworkEvent[]; add: (request: Pick) => Promise<void> }) {
   const [saved, setSaved] = useState<SavedRequest[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<'saved' | 'captured'>('saved');
   useEffect(() => {
     ws<'workspace.listSaved'>({ type: 'workspace.listSaved' }).then(r => setSaved(r.requests), e => setError(msg(e)));
   }, []);
-  const fromCaptured = async (ev: NetworkEvent) => {
+  const addPicked = async (request: Pick) => {
     setError(null);
-    try {
-      const { detail } = await ws<'workspace.getDetail'>({ type: 'workspace.getDetail', eventId: ev.id });
-      if (!detail) throw new Error(`No inspectable detail is stored for ${ev.method} ${ev.route}.`);
-      add([{ label: `${ev.method} ${ev.route}`, source: { kind: 'captured', eventId: ev.id }, draft: draftFromDetail(detail), thinkTimeMs: 0, extractions: [] }]);
-    } catch (e) { setError(msg(e)); }
+    try { await add(request); } catch (e) { setError(msg(e)); }
   };
   const seen = new Set<string>();
   const rows = captured.filter(ev => { const k = `${ev.method} ${ev.host}${ev.route}`; if (seen.has(k)) return false; seen.add(k); return true; });
@@ -254,12 +248,12 @@ function Picker({ captured, add }: { captured: NetworkEvent[]; add: (steps: Omit
         ? <p className="hint" data-testid="pick-saved-empty">No saved requests yet. Save one in API Workspace, or pick a captured request.</p>
         : <ul className="saved pick">{saved?.map(item => (
           <li key={item.id} data-testid="pick-saved"><span className="mono wrap">{item.name}<br />{item.draft.method} {item.draft.url}</span>
-            <button type="button" data-testid="pick-saved-add" onClick={() => add([{ label: item.name, source: { kind: 'saved', savedId: item.id }, draft: structuredClone(item.draft), thinkTimeMs: 0, extractions: [] }])}>Add as step</button></li>))}</ul>)}
+            <button type="button" data-testid="pick-saved-add" onClick={() => void addPicked({ kind: 'saved', id: item.id })}>Add as step</button></li>))}</ul>)}
       {tab === 'captured' && (rows.length === 0
         ? <p className="hint" data-testid="pick-captured-empty">No captured Fetch/XHR requests in the current session. Record a session first (or use saved requests).</p>
         : <ul className="saved pick">{rows.map(ev => (
           <li key={ev.id} data-testid="pick-captured"><span className="mono wrap">{ev.method} {ev.host}{ev.route}<br />HTTP {ev.status ?? 'no response'}</span>
-            <button type="button" data-testid="pick-captured-add" onClick={() => void fromCaptured(ev)}>Add as step</button></li>))}</ul>)}
+            <button type="button" data-testid="pick-captured-add" onClick={() => void addPicked({ kind: 'captured', id: ev.id })}>Add as step</button></li>))}</ul>)}
     </section>
   );
 }
@@ -323,19 +317,24 @@ export function PerfLabView({ captured }: { captured: NetworkEvent[] }) {
   }, [scenario]);
 
   const set = useCallback((patch: Partial<Scenario>) => { dirty.current = true; setSaveNote(null); setScenario(s => s && { ...s, ...patch }); }, []);
-  const validation = useMemo(() => scenario ? validateScenario(scenario) : { valid: true as const }, [scenario]);
-  const issues = validation.valid ? [] : validation.issues;
+  const issues = useMemo(() => scenario ? validateScenario(scenario) : [], [scenario]);
   if (!scenario) return <p className="hint" role="status">Loading Performance Lab…</p>;
 
-  const addSteps = (items: Omit<ScenarioStep, 'id'>[]) => {
-    let steps = scenario.steps; let variables = scenario.variables; let baseUrl = scenario.baseUrl;
-    for (const item of items) {
-      const step: ScenarioStep = { ...item, id: crypto.randomUUID(), label: uniqueLabel(steps, item.label) };
-      steps = [...steps, step];
-      for (const name of draftSecretNames(step.draft)) if (!variables.some(v => v.name === name)) variables = [...variables, { name, secret: true }];
-      if (!baseUrl) baseUrl = originOf(step.draft.url);
-    }
-    set({ steps, variables, baseUrl });
+  const addRequest = async (request: Pick) => {
+    const built = await buildScenario([request]);
+    const first = built.steps[0];
+    if (!first) throw new Error('That request could not be turned into a step.');
+    dirty.current = true; setSaveNote(null);
+    setScenario(current => {
+      if (!current) return current;
+      const step: ScenarioStep = { ...first, id: crypto.randomUUID(), label: uniqueLabel(current.steps, first.label) };
+      // Keep the step absolute when its origin differs from this scenario's base URL.
+      if (current.baseUrl && built.baseUrl && built.baseUrl !== current.baseUrl && step.draft.url.startsWith('/'))
+        step.draft = { ...step.draft, url: built.baseUrl + step.draft.url };
+      const variables = [...current.variables];
+      for (const v of built.variables) if (!variables.some(x => x.name === v.name)) variables.push(v);
+      return { ...current, steps: [...current.steps, step], variables, baseUrl: current.baseUrl || built.baseUrl };
+    });
   };
   const updateStep = (id: string, patch: Partial<ScenarioStep>) => set({ steps: scenario.steps.map(s => s.id === id ? { ...s, ...patch } : s) });
   const missing = [...new Set(issues.filter(i => i.code === 'missing-variable').map(i => /"([^"]+)"/.exec(i.message)?.[1] ?? ''))].filter(Boolean);
@@ -353,7 +352,7 @@ export function PerfLabView({ captured }: { captured: NetworkEvent[] }) {
         {saveNote && <p className={saveNote.startsWith('Not') ? 'error small' : 'hint small'} role="status" data-testid="scn-note">{saveNote}</p>}
       </section>
 
-      <Picker captured={captured} add={addSteps} />
+      <Picker captured={captured} add={addRequest} />
 
       <section className="ws-card" aria-label="Steps" data-testid="steps-card">
         <h3>Steps ({scenario.steps.length})</h3>
@@ -362,8 +361,8 @@ export function PerfLabView({ captured }: { captured: NetworkEvent[] }) {
           : <ol className="steps" data-testid="steps">{scenario.steps.map((step, i) => (
             <StepCard key={step.id} step={step} index={i} last={i === scenario.steps.length - 1} scenario={scenario}
               update={patch => updateStep(step.id, patch)}
-              onMove={d => set({ steps: move(scenario.steps, i, i + d) })}
-              onRemove={() => set({ steps: scenario.steps.filter(s => s.id !== step.id) })} />))}</ol>}
+              onMove={d => set(moveStep(scenario, step.id, i + d))}
+              onRemove={() => set(removeStep(scenario, step.id))} />))}</ol>}
       </section>
 
       <Variables scenario={scenario} set={set} />
