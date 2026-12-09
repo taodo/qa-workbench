@@ -151,3 +151,11 @@ Giữ lịch sử theo thứ tự thời gian. Khi sửa kết luận cũ, thêm
   2. The v1 database upgrade is still unverified.
   3. A dotted path can make two routes match the same matcher. If UAT reproduces an assertion attached to the wrong request, record a matcher precision defect; T04 did not fix it.
 - T04 complete. T05 is READY for Tao's UAT. TASKS.md and PROGRESS.md write rights return to the lead.
+
+## 2026-12-09 | T05 agent self-check TESTED, UAT PENDING (Tao)
+
+- Sonnet 5.5 (claude), branch m3-evidence, build SHA 598480dc8b7c115f420581b42d7b406a6908448d (product code unchanged since 2fa4705; no src defect found, nothing fixed), dist/ sha256 472f2ff66ab5d74922eddd890e1f3601e3eb3a5be78aa47348f14ae4da212532 (12 files, identical before and after the run). Chrome for Testing 159.0.8154.6, Windows.
+- AGENT SELF-CHECK, not UAT. Command: `npm run test:agent-uat`. One build, one Chrome launch, native side panel opened from the toolbar; both profiles created from samples inside the panel; profile switched without rebuild or reload.
+- Flow A (Fixture inventory) and Flow B (Fixture reservations): all 7 same-route requests matched the fixture verdict table (3 FAIL, 7 skipped, 7 checked), Mark Bug with note, screenshot preview (0 stored) then Attach (1 stored), Copy report named the exact request among 7 same-route siblings (wrong type: expected "array", actual "string"; comparison: expected value 8, actual 12, counterpart id correct, 0 sibling ids), Stop plus a post-Stop request added 0 events, 0 fake-token hits (2 fixture tokens and 1 typed in the note).
+- Evidence: `evidence/T05/agent-run.md` and screenshots. Not tested by agents: Cancel on the debugger infobar, DevTools open at the same time, timeline over 1000 rows, v1 to v3 DB upgrade, dotted-path matcher precision (not fixed; a verdict on the wrong request must be recorded as a matcher-precision defect).
+- UAT kit for Tao: `uat/UAT-guide.md`, `uat/UAT-result.md`; first command `npm run uat:fixtures`. UAT PENDING (Tao); only Tao sets UAT_APPROVED. TASKS.md and PROGRESS.md write rights return to the lead.

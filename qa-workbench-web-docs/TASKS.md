@@ -8,7 +8,7 @@
 | T02 DONE | M1 / Claude | side panel, session store và wiring theo contract T01 | Start/Stop từ panel, timeline network/console, mở lại panel giữ đúng session, xóa được dữ liệu. |
 | T03 DONE | M2 / Codex | profiles, rules, UI mapping cần thiết | QA lưu mapping từ panel, dùng lại sau reload. Các ca PASS/FAIL/INCONCLUSIVE/skip trong PRD đúng, cả khi thiếu hoặc trùng event. |
 | T04 DONE | M3 / Claude | findings UI, mark bug, screenshot preview, report | Copy đúng lượt FAIL, đúng phép tính. QA xem trước ảnh. Report và storage qua kiểm tra bằng token giả. |
-| T05 READY | M3 / Tao UAT, agent đang giữ task hỗ trợ | Evidence và fix thuộc luồng MVP | Chạy trọn flow PRD trên hai luồng web khác route/schema với cùng extension build; lưu hai profile và report lỗi đúng request. |
+| T05 waiting for Tao's UAT (agent self-check TESTED @ 598480d) | M3 / Tao UAT, agent đang giữ task hỗ trợ | Evidence và fix thuộc luồng MVP | Chạy trọn flow PRD trên hai luồng web khác route/schema với cùng extension build; lưu hai profile và report lỗi đúng request. |
 
 Sau mỗi task, ghi kết quả thực tế vào PROGRESS.md và bàn giao trước khi agent sau nhận việc. Trong cùng milestone, người kế tiếp có thể dùng nhánh hiện có sau khi kiểm tra HEAD. Khi chuyển milestone, kiểm tra UAT theo acceptance, integration của milestone trước hoặc quyết định defer cụ thể của Tao. Merge chỉ khi được phép.
 
@@ -21,3 +21,5 @@ Claim: T02 | holder: Sonnet 5.5 (claude) | branch m1-capture / worktree D:Projec
 
 Claim: T03 | holder: Sol 6.2 (codex) | m2-assertions / D:\Project\qa-workbench | base 256b899 | target main | src/profiles, src/rules, src/sidepanel, src/store, src/shared/events.ts, src/normalize, fixtures, tests, evidence/T03, TASKS.md, PROGRESS.md, Architecture.md | 2026-12-09T15:57:42.5900985+07:00
 Claim: T04 | holder: Sonnet 5.5 (claude) | branch m3-evidence / worktree D:\Project\qa-workbench | base 360504f | target main | src/sidepanel, src/store, src/report, manifest.json (screenshot permission only), src/background/index.ts (screenshot routing only), tests, evidence/T04, TASKS.md, PROGRESS.md, Design.md/Architecture.md | 2026-12-09T09:23:55.964490Z
+Claim: T05 support | holder: Sonnet 5.5 (claude), prep only; UAT owner: Tao | branch m3-evidence | base 96d7cdf | target main | tests, fixtures (launcher only), evidence/T05, uat/, TASKS.md, PROGRESS.md; src only for a confirmed MVP defect | 2026-12-09T09:43:07Z
+Release: T05 support | agent self-check TESTED (evidence/T05/agent-run.md), UAT kit in uat/; T05 waiting for Tao's UAT; TASKS.md/PROGRESS.md write right returned to lead | 2026-12-09T09:51:17Z
