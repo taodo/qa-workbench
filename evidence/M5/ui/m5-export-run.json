@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "kind": "performance-run",
+  "id": "run1",
+  "scope": {
+    "kind": "all"
+  },
+  "visibleEventIds": null
+}

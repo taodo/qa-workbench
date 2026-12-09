@@ -20,6 +20,10 @@ import { RequestId } from './RequestId.js';
 import { TabContext } from './TabContext.js';
 import { WorkspaceEntry, WorkspaceOpenContext, WorkspaceView } from './Workspace.js';
 import type { WorkspaceTarget } from './Workspace.js';
+import { PerfLabView } from './Perf.js';
+import { ExportBar, IssueSummaryCard, useSummary } from './Summary.js';
+import { perf } from './perfLib.js';
+import type { IssueGroup } from '../summary/types.js';
 
 const RENDER_LIMIT = 1000;
 
@@ -154,9 +158,12 @@ export function App() {
   const chosen = profiles.find(profile => profile.id === selected);
   const state = session?.state ?? 'idle';
   const now = useNow(state === 'recording');
-  const [view, setView] = useState<'timeline' | 'findings' | 'workspace'>('timeline');
+  const [view, setView] = useState<'timeline' | 'findings' | 'workspace' | 'perf'>('timeline');
   const [wsTarget, setWsTarget] = useState<WorkspaceTarget>({ kind: 'home' });
   const openInWorkspace = useCallback((eventId: string) => { setWsTarget({ kind: 'event', eventId }); setView('workspace'); }, []);
+  const [openEvidence, setOpenEvidence] = useState<{ id: string; n: number } | null>(null);
+  const ended = !!session && state !== 'recording';
+  const webSummary = useSummary(ended && sessionId ? () => perf.webSummary(sessionId) : null, ended && sessionId ? `${sessionId}:${state}` : '');
   const extras = useExtras(sessionId);
   const findingSet = useMemo(() => activeProfile ? deriveFindings(allEvents, activeProfile) : null,
     [allEvents, activeProfile]);
@@ -206,6 +213,27 @@ export function App() {
     tabHost: sessionHost ?? (samples.find(event => event.targetDepth === 0)?.host ?? ''), ignoredHosts,
   }), [sessionHost, samples, ignoredHosts]);
   const visibleRows = useMemo(() => applyFilters(rows, filters, filterCtx), [rows, filters, filterCtx]);
+  const filteringNow = isFiltering(filters, filterCtx);
+  const exportFilter = useMemo(() => filteringNow ? {
+    description: predicates(filters, filterCtx).map(p => p.label).join('; '),
+    visibleEventIds: visibleRows.flatMap(r => r.event.kind === 'capture-status' ? [] : r.event.id ? [r.event.id] : []),
+    shown: visibleRows.filter(r => r.event.kind === 'network').length, total: rows.filter(r => r.event.kind === 'network').length,
+  } : undefined, [filteringNow, filters, filterCtx, visibleRows, rows]);
+  // Evidence from the summary: show the real row. Clears view filters so the row is visible; stored data is untouched.
+  const showRow = useCallback((_: IssueGroup, ref: string) => { setFilters(noFilters); setView('timeline'); setOpenEvidence(current => ({ id: ref, n: (current?.n ?? 0) + 1 })); }, []);
+  const [evidenceMissing, setEvidenceMissing] = useState<string | null>(null);
+  useEffect(() => {
+    if (!openEvidence || view !== 'timeline') return;
+    const timer = setTimeout(() => {
+      const li = [...document.querySelectorAll<HTMLElement>('[data-event-id]')].find(el => el.dataset.eventId === openEvidence.id);
+      if (!li) { setEvidenceMissing(openEvidence.id); return; }
+      setEvidenceMissing(null);
+      const details = li.querySelector('details'); if (details) details.open = true;
+      li.scrollIntoView({ block: 'center' });
+      li.dataset.evidence = 'true'; setTimeout(() => delete li.dataset.evidence, 4000);
+    }, 50);
+    return () => clearTimeout(timer);
+  }, [openEvidence, view]);
   const techFindings = useMemo(() => technicalFindings(allEvents), [allEvents]);
   const modeProfile = state === 'recording' ? activeProfile : chosen;
   const noMatch = !!session && !!activeProfile && !!findingSet && findingSet.checked === 0;
@@ -305,10 +333,20 @@ export function App() {
             Findings ({(findingSet ? findingSet.counts.FAIL + findingSet.counts.INCONCLUSIVE : 0) + techFindings.length})</button>
         </>}
         <button type="button" aria-pressed={view === 'workspace'} data-testid="nav-workspace" onClick={() => setView('workspace')}>API Workspace</button>
+        <button type="button" aria-pressed={view === 'perf'} data-testid="nav-perf" onClick={() => setView('perf')}>Performance Lab</button>
       </nav>
       {view === 'workspace' && <WorkspaceView target={wsTarget} setTarget={setWsTarget} />}
+      {view === 'perf' && <PerfLabView captured={samples.filter(e => e.resourceType === 'Fetch' || e.resourceType === 'XHR')} />}
+      {ended && session && (view === 'timeline' || view === 'findings') && (<>
+        {webSummary.error && <p className="error" role="alert" data-testid="web-summary-error">Issue summary unavailable: {webSummary.error}</p>}
+        {webSummary.summary && <IssueSummaryCard summary={webSummary.summary} title={state === 'interrupted' ? 'Issue summary (capture interrupted)' : 'Issue summary for this session'}
+          openLabel={(g, _ref, i) => `Open ${g.kind.startsWith('console') || g.kind === 'uncaught-exception' ? 'console' : 'timeline'} row ${i + 1}`}
+          onOpen={showRow} onOpenFindings={() => setView('findings')} />}
+        {evidenceMissing && <p className="hint" role="status" data-testid="evidence-missing">That event is no longer in the timeline list (only the latest {RENDER_LIMIT} are drawn). It is still stored.</p>}
+        <ExportBar kind="web-session" id={session.sessionId} noun="session" filter={exportFilter} />
+      </>)}
       {creating && !editor && <CreateList samples={samples} onPick={createFromSample} close={() => setCreating(false)} />}
-      {noMatch && activeProfile && view !== 'workspace' && <NoMatch profile={activeProfile} samples={samples} recording={state === 'recording'}
+      {noMatch && activeProfile && view !== 'workspace' && view !== 'perf' && <NoMatch profile={activeProfile} samples={samples} recording={state === 'recording'}
         onPick={() => { setEditor(null); setCreating(true); }}
         onEdit={() => { setCreating(false); setEditor({ profile: activeProfile }); }} />}
       {view === 'timeline' && activeProfile && !noMatch && <VerdictList events={allEvents} profile={activeProfile} />}
@@ -325,7 +363,7 @@ export function App() {
         ? <div className="timeline-host" hidden={view !== 'timeline'}>
           <FilterBar rows={rows} filters={filters} setFilters={setFilters} ctx={filterCtx} ignored={ignoredHosts} addIgnored={addIgnored} removeIgnored={removeIgnored} />
           <Timeline rows={visibleRows} total={rows} filtering={isFiltering(filters, filterCtx)} onSample={editFromSample} /></div>
-        : loaded && view !== 'workspace' && <p className="empty">No session. Events appear here while recording. To validate responses, record once, then use Create profile to pick a JSON request to map.</p>}
+        : loaded && view !== 'workspace' && view !== 'perf' && <p className="empty">No session. Events appear here while recording. To validate responses, record once, then use Create profile to pick a JSON request to map.</p>}
       {editor && <ProfileEditor key={editor.profile.id + (editor.sample?.id ?? '')} initial={editor.profile}
         sample={editor.sample} samples={samples} cancel={() => setEditor(null)} save={async profile => {
           await saveProfile(profile);
@@ -500,7 +538,7 @@ function NetworkRow({ event, onSample }: { event: NetworkEvent; onSample: (event
     const httpError = event.status === null || event.status >= 400;
     const body = bodyAvailability(event);
     return (
-      <li data-kind="network" data-frame={event.targetDepth} data-marked={marked || undefined}>
+      <li data-kind="network" data-event-id={event.id} data-frame={event.targetDepth} data-marked={marked || undefined}>
         <details onToggle={event => setOpen(event.currentTarget.open)}>
           <summary>
             {marked && <span className="bad" title="Marked as bug"><span aria-hidden="true">⚑</span> Bug</span>}
@@ -543,7 +581,7 @@ function NetworkRow({ event, onSample }: { event: NetworkEvent; onSample: (event
 function ConsoleRow({ event }: { event: ConsoleEvent }) {
   const error = event.level === 'error';
   return (
-    <li data-kind="console" data-frame={event.targetDepth}>
+    <li data-kind="console" data-event-id={event.id} data-frame={event.targetDepth}>
       <details>
         <summary>
           <span className="mono time">{clock(event.timestamp, true)}</span>

@@ -1,0 +1,25 @@
+# M5 Performance Lab and summary UI (Playwright, 360 px, stubbed worker)
+
+- PASS Lab opens next to API Workspace; empty scenario lists what blocks export: no session needed; units users / s / s / ms / % visible; export blocked with reason
+- PASS pick from Saved requests: copies, secret variable auto-declared, base URL suggested: two steps; variable authorization secret: "provided at run time, never saved"
+- PASS validation names the missing variable (sku) and blocks export; declaring it clears: missing sku listed by name, then declared with a default: no issues
+- PASS order up/down, rename, remove, think time; edits never touch the saved request: up/down, rename, duplicate label flagged, remove, think time 1500 ms; saved request intact
+- PASS captured picker explains an empty session: empty state explains why
+- PASS captured picker adds a copy of a Fetch/XHR row only; declared secret is not duplicated: added "GET /api/orders"
+- PASS explicit extraction mapping: path → variable; undeclared variable blocks export: data.token → authToken; blocked until the variable is declared
+- PASS workload, thresholds, autosave (no secret in saved scenario): users/s/s and ms/% fields; invalid value flagged; scenario autosaved with no secret value
+- PASS export JMX: preview, command + Copy, result format, secrets to pass, download: plan text shown before download; command copied; "JTL CSV"; secret authorization named
+- PASS export k6: command and "k6 --out csv"; editing the scenario clears the stale preview: k6 command shown; preview cleared when the scenario changes
+- PASS worker failure on export is shown, not swallowed: error visible
+- PASS import: engine must be chosen first; JMeter result shows overall, per step, thresholds: samples 1,200 · errors 36 · 3 % · p95 912 ms · 19.8/s; per step; p95 FAIL with expected/actual/samples, error rate PASS
+- PASS NOT EVALUATED shows its reason; zero-sample run does not pass anything: NOT EVALUATED + reason; n/a metrics; summary lists it under not concluded, zero-issue wording stays inside the checks that ran
+- PASS import error: bad file shows the line; k6 import works: line number reported; k6 run labelled with its format
+- PASS run summary: groups, evidence opens the error sample or the run metrics: 2 groups / 37 occurrences; sample #19 highlighted; run metrics highlighted; threshold shows expected, actual, samples
+- PASS export run: JSON and Markdown, copy and download: JSON schemaVersion 1 + Markdown; both downloaded; JSON copied
+- PASS right after Stop: issue summary on the ended screen (groups, not concluded, ran / not run, not defects): 2 groups / 4 occurrences / 1 not concluded with reason; ran and not run listed; not-defects counts
+- PASS group → evidence: opens the timeline row, with Mark Bug and Copy report still there: row opened and highlighted; Mark Bug + Copy report present; an id that is no longer drawn is reported, not silent
+- PASS assertion group can open Findings: Open in Findings switches to the Findings view
+- PASS filters do not change summary totals; export states the scope: totals unchanged by a filter; default scope all; filtered scope carries description + visible ids
+- PASS Markdown export of the session: download: web-session.md
+- PASS clean session / monitoring-only wording; worker error is visible: zero issues says "No issues found by: …" and lists what did not run; export still available; summary error visible
+- PASS sticky strip and M4-T context line stay while the lab is open: strip + tab-context present (88 px tall); lab view reachable after Stop
