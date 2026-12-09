@@ -67,7 +67,13 @@ export async function assertionsFixture() {
 
 function makePage(flow) {
   return `<!doctype html><title>${flow.name}</title><h1>${flow.name}</h1>
-<p>Synthetic fixture data</p>
+<p>Synthetic fixture data (fixture)</p>
+<p>
+<button id="fx-sample" onclick="fxRun(this, sampleFixture)">1. Sample (fixture)</button>
+<button id="fx-run" onclick="fxRun(this, runFixture)">2. Run fixture</button>
+<button id="fx-after" onclick="fxRun(this, afterStop)">3. After Stop (fixture)</button>
+</p>
+<p id="fx-status" role="status">Ready</p>
 <script>
 const { route, counterpart } = ${JSON.stringify(flow)};
 async function request(path, key, phase) {
@@ -87,5 +93,12 @@ window.runFixture = async () => {
   await request('/outside', 0, 'active');
 };
 window.afterStop = () => request(route, 1, 'after-stop');
+window.fxRun = async (button, fn) => {
+  const status = document.getElementById('fx-status');
+  button.disabled = true; status.textContent = 'Running ' + button.textContent + '...';
+  try { await fn(); status.textContent = 'Done: ' + button.textContent; }
+  catch (error) { status.textContent = 'Failed: ' + error.message; }
+  button.disabled = false;
+};
 </script>`;
 }

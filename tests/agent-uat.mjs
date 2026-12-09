@@ -100,6 +100,8 @@ class Cdp {
   }
 }
 let panel;
+let tab;
+const pageButton = async selector => { await tab.bringToFront(); await tab.click(selector); await tab.waitForFunction(() => /^Done|^Failed/.test(document.getElementById('fx-status').textContent) && !document.querySelector('#fx-sample').disabled && !document.querySelector('#fx-run').disabled); assert.match(await tab.textContent('#fx-status'), /^Done/); };
 const J = JSON.stringify;
 const view = async name => { if (await panel.eval(`!!(${button(name)})`)) await panel.click(button(name)); };
 const button = (text, root = 'document') => `[...${root}.querySelectorAll('button')].find(b => b.textContent.trim().startsWith(${J(text)}) && b.offsetParent)`;
@@ -122,9 +124,10 @@ try {
     `dist/ hash before run: ${hashBefore}`,
     `Chrome product: ${version}`, `Chrome executable: ${chromium.executablePath()}`,
     'Entry: native side panel opened with a toolbar click (Windows UI Automation + mouse_event); buttons and checkboxes clicked with real mouse events on the panel target; text and select values set with the native value setter + input/change events (no typing simulation).',
+    'Page steps use the on-page fixture buttons ("1. Sample", "2. Run fixture", "3. After Stop"), clicked with Playwright, no DevTools Console.',
     'One Chrome launch, one build for both flows; the profile is switched in the panel, the extension is never rebuilt or reloaded.', '');
   browser = await chromium.connectOverCDP(`http://127.0.0.1:${PORT}`);
-  const tab = (await browser.contexts()[0].pages())[0];
+  tab = (await browser.contexts()[0].pages())[0];
   await tab.goto(fixture.urls[0]);
   await tab.bringToFront();
   await sleep(500);
@@ -197,7 +200,7 @@ try {
       await view('Timeline');
       await panel.click(button('Start'));
       await until('Recording', async () => /Recording/.test(await status()));
-      await tab.evaluate(() => window.sampleFixture());
+      await pageButton('#fx-sample');
       await until('2 sample requests', async () => (await state()).events.filter(e => e.kind === 'network').length >= 2);
       await panel.click(button('Stop recording'));
       await until('Ended', async () => /Ended/.test(await status()));
@@ -234,7 +237,7 @@ try {
       await panel.click(button('Start'));
       await until('Recording', async () => /Recording/.test(await status()));
       const before = wasEvents();
-      await tab.evaluate(() => window.runFixture());
+      await pageButton('#fx-run');
       const active = wasEvents() - before;
       await until('requests captured', async () => (await state()).events.filter(e => e.kind === 'network').length >= active);
       await sleep(1500);
@@ -332,7 +335,7 @@ try {
       await panel.click(button('Stop recording'));
       await until('Ended', async () => /Ended/.test(await status()));
       const before = (await state()).events;
-      await tab.evaluate(() => window.afterStop());
+      await pageButton('#fx-after');
       await sleep(1500);
       const after = (await state()).events;
       assert.equal(fixture.requests.filter(r => r.flow === flow.name && r.phase === 'after-stop').length, 1, 'after-stop request reached the server');
