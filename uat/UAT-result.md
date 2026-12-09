@@ -7,7 +7,7 @@
 
 | Bước | Nội dung | PASS/FAIL | Ghi chú |
 |---|---|---|---|
-| 0 | `npm run uat:fixtures` chạy, in 3 URL (A 4710, B 4711, C 4712) | | |
+| 0 | `npm run uat:fixtures` chạy, in 5 URL (A 4710, B 4711, C 4712, D 4713, E 4714) | | |
 | 0 | Load unpacked `dist/`, mở được side panel từ biểu tượng | | |
 | C1 | Flow C, không profile: Start → "4. Technical cases (fixture)" → Stop | | |
 | C2 | Technical findings đúng 5 loại (4xx, 5xx, network failure, console error, exception), tách khỏi Assertion findings | | |
@@ -28,6 +28,20 @@
 | B4 | Stop; `afterStop()` không thêm event | | |
 | N | "No match": profile Flow A trên Flow B báo lý do + hành động | | |
 | T | Kiểm tra tab A/B (request tab B không vào phiên A) | | |
+| M4-AC01 | Flow D và E: capture → **Open in API Workspace** trên dòng Fetch/XHR; dòng không phải Fetch/XHR nói rõ lý do | | |
+| M4-AC02 | Inspector: từng phần ghi Captured / Redacted / Unavailable (lý do) / Unsupported (kiểu), truncated; không lộ token | | |
+| M4-AC03 | Dữ liệu capture gốc không đổi sau khi sửa draft và Send | | |
+| M4-AC04 | Authorize: prompt thật của Chrome (Allow cho phép Send; Deny không gửi, không có traffic) | | |
+| M4-AC05 | Sửa query `limit` 1→2: response đổi (2 item); đúng một request tới server | | |
+| M4-AC06 | Compare: status, duration, Added / Not comparable; ghi "not a verdict" | | |
+| M4-AC07 | 401 / 404 / 500 hiện "Response received" (không ghi thành công); lỗi mạng hiện Network error với các khả năng | | |
+| M4-AC08 | POST cần xác nhận ("may change data on …"); Cancel không gửi; Confirm gửi đúng một lần | | |
+| M4-AC09 | Save với tên → reload extension → mở lại; ô giá trị gõ không được lưu; update/delete (có xác nhận) | | |
+| M4-AC10 | Export cURL và Postman v2.1: copy/download; dùng biến, không có giá trị đã gõ hay token | | |
+| M4-AC11 | Dòng ngữ cảnh tab (M4-T): Recording/Host, viewing tab, Return to recorded tab, tab đóng | | |
+| M4-AC12 | Tab isolation: request tab khác không vào phiên | | |
+| M4-AC13 | Flow D (CORS) và E (không CORS) cùng build, cùng kết quả | | |
+| M4-AC14 | Bố cục panel 360 px: không cuộn ngang, nút Send/Confirm đọc được | | |
 | R | (Tùy chọn) Chạy trên web app thật | | |
 | U | Mục "agent không kiểm được" đã thử / bỏ qua có chủ đích (ghi rõ từng mục) | | |
 

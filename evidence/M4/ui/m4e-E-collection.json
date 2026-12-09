@@ -1,0 +1,37 @@
+{
+  "info": {
+    "name": "Fixture API work items list",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Request 1",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:55926/work-items/find?limit=1&token={{redacted_token}}",
+        "header": [
+          {
+            "key": "x-api-key",
+            "value": "{{redacted_x_api_key}}"
+          },
+          {
+            "key": "x-fixture-run",
+            "value": "list"
+          }
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "redacted_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "redacted_x_api_key",
+      "value": "",
+      "type": "string"
+    }
+  ]
+}

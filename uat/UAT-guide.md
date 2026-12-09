@@ -3,7 +3,7 @@
 Dữ liệu 3 flow mẫu là **dữ liệu giả (fixture)**. Mọi thao tác dùng nút trên trang và trong panel, **không cần DevTools**.
 
 ## 0. Chuẩn bị
-1. Chạy **một lệnh**: `npm run uat:fixtures` (tự build `dist/`, bật 3 flow ở cổng cố định 4710 (A) / 4711 (B) / 4712 (C), in 3 URL; Ctrl+C để tắt). Profile đã lưu vẫn khớp sau khi restart fixture.
+1. Chạy **một lệnh**: `npm run uat:fixtures` (tự build `dist/`, bật 5 flow ở cổng cố định 4710 (A) / 4711 (B) / 4712 (C) / 4713 (D) / 4714 (E), in 5 URL; Ctrl+C để tắt). Profile đã lưu vẫn khớp sau khi restart fixture.
 2. Chrome → `chrome://extensions` → bật **Developer mode** → **Load unpacked** → chọn `dist/`. Ghim biểu tượng QA Workbench; bấm biểu tượng để mở side panel.
 3. Điền Chrome version + build SHA vào `uat/UAT-result.md`.
 
@@ -48,7 +48,24 @@ Mở 2 tab (A = Flow A, B = Flow B). Start ở tab A, chuyển sang tab B: panel
 ## 5. (Tùy chọn) Web app thật
 Mở web app, **Start recording** (No profile), thao tác 1 lần, **Stop**, **Create profile** → chọn request JSON cần kiểm → tick field + thêm assertion → **Save profile**; rồi chọn profile, **Start new session**, thao tác lại. Không gõ token/mật khẩu thật vào ghi chú.
 
+## 5b. M4 – API Workspace (Flow D `localhost:4713`, Flow E `127.0.0.1:4714`)
+Hai flow là API giả (fixture): D có CORS, E không CORS. Làm lần lượt cho từng flow, cùng một build.
+1. Mở URL Flow D, mở panel, **Start recording**. **Kiểm tra dòng ngữ cảnh (M4-T)** trong dải sticky: *"Recording: Fixture API inventory · Host: localhost:…"* và *"You are viewing the recorded tab."*. Mở tab khác (ví dụ Flow E): dòng đổi thành *"Currently viewing: … Recording remains attached to the original tab."* kèm nút **Return to recorded tab**; bấm nút → về đúng tab. Đóng tab đang ghi (thử ở lượt khác): panel nói *"Recorded tab is closed"*, không tự chuyển sang tab khác.
+2. Trên trang bấm lần lượt: **GET list (limit 1)**, **GET protected (401)**, **GET missing (404)**, **GET error (500)**, **POST disconnect**, **POST JSON**, **POST form**, **GET text**, **GET large response** (đợi "Done" sau mỗi nút). **Stop recording**.
+3. Timeline → mở dòng `GET …/inventory` (Flow E: `…/work-items/find`) → **Open in API Workspace**. Dòng Document (`/`) chỉ nói *"No inspectable detail: … not Fetch/XHR"*.
+4. **Inspector:** mỗi phần ghi bằng chữ *Captured / Redacted / Unavailable: lý do / Unsupported: kiểu* (+ *truncated*). Query `token`, header `x-api-key`, response `apiToken` hiện `{{redacted:…}}`, **không** có giá trị thật. Dòng `GET large response` ghi *Unavailable … truncated*; `POST disconnect` ghi *Unavailable*.
+5. **Draft (original unchanged):** đổi tham số `limit` từ 1 sang 2. Ô *"Value for token (used for this Send only, never saved)"* và *x-api-key*: gõ giá trị bất kỳ (vd `my-test-value`).
+6. **Authorize (prompt thật của Chrome):** lần đầu cho origin này, nút **Authorize http://localhost:4713 for sending** hiện thay cho Send. Bấm → Chrome hỏi *"QA Workbench has requested additional permissions … Read and change your data on localhost"* → **Allow**. Panel ghi *authorized* và hiện **Send**. Thử **Deny** ở một lượt khác: không gửi được, không có request nào ra server.
+7. **Send** một lần: *Response received · HTTP 200*; body có 2 item. Server chỉ nhận **một** request, không có cookie của trang.
+8. **Compare:** status 200 → 200, duration, dòng *Added* `items.1` (Flow E: `workItems.1`), *Not comparable* cho `apiToken` (giá trị đã che). Nhãn: *"Observations — not a verdict"*. Mở lại dòng gốc: dữ liệu capture **không đổi**.
+9. Thử 3 request lỗi: `…/protected` → *HTTP 401* kèm gợi ý xác thực; `…/missing` → *HTTP 404*; `…/error` → *HTTP 500* (đều ghi "Response received", không ghi thành công). `POST disconnect` → xác nhận (xem 10) rồi *Network error — no HTTP response* nêu các khả năng (DNS, connection, TLS, CORS/preflight).
+10. **POST cần xác nhận:** mở `POST …/inventory` (Flow E: `/work-items/add`), điền hai ô giá trị, **Send** → *"This may change data on localhost:4713."* Bấm **Cancel** → không có request. **Send** → **Confirm and send** → *HTTP 201*, `total` tăng 1.
+11. **Save → reload → reopen:** gõ **Name** `List orders`, **Save request**. Chrome → `chrome://extensions` → **Reload** QA Workbench. Mở lại panel → **API Workspace** → request đã lưu còn đó → **Open / edit**: các ô giá trị rỗng (giá trị gõ không được lưu), placeholder vẫn là `{{redacted:…}}`. Đổi tên + **Update saved request**; **Delete** có bước xác nhận.
+12. **Export:** **Export cURL** / **Export Postman** → **Copy** hoặc **Download**. cURL dùng biến `$QAW_REDACTED_…`; Postman là Collection v2.1 dùng biến `{{redacted_…}}`; cả hai **không** chứa giá trị bạn đã gõ hay token fixture (`Fixture…_Secret`).
+13. **Tab isolation:** trong lúc ghi Flow D, bấm một nút ở tab Flow E: request đó **không** vào phiên (Timeline D không có).
+
 ## 6. Agent KHÔNG kiểm được / giới hạn
+- **M4:** prompt cấp quyền origin của Chrome do agent bấm bằng UI Automation trên Chrome for Testing (`tests/native-workspace.mjs`); người vẫn cần xem trên Chrome thật. Thử với web app thật (bước 5) cho API Workspace chưa làm. Multipart/binary body đánh dấu *Unsupported*; body > 64 KiB đánh dấu *truncated/unavailable*. Chrome cấp quyền host theo mọi cổng của host đó.
 - **Cancel** trên thanh debugger infobar của Chrome khi đang ghi.
 - Ghi khi **DevTools đang mở** (tùy chọn): luồng chính không cần DevTools.
 - Timeline **> 1000 dòng**; nâng cấp DB **v1 → v3** (event v1/v2 đọc được nhưng chưa thử DB cũ thật).

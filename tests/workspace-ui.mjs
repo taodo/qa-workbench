@@ -30,11 +30,11 @@ const stubScript = `(() => {
     eventId: id, sessionId: 's1', method: 'GET',
     url: part('captured', { value: BASE + '/api/orders' }),
     query: part('captured', { value: [{ name: 'page', value: '1' }] }),
-    headers: part('redacted', { value: [{ name: 'authorization', value: '{{redacted:authorization}}' }, { name: 'accept', value: 'application/json' }] }),
+    headers: part('redacted', { truncated: true, value: [{ name: 'authorization', value: '{{redacted:authorization}}' }, { name: 'accept', value: 'application/json' }] }),
     body: part('unsupported', { contentType: 'multipart/form-data' }),
     response: { status: 200, durationMs: 42,
       headers: part('unavailable', { reason: 'response headers were not exposed' }),
-      body: part('captured', { value: body('{"orders":[{"id":1,"total":10,"note":"a"}],"count":1,"gone":true}'), truncated: true }) },
+      body: part('captured', { value: body('{"orders":[{"id":1,"total":10,"note":"a"}],"count":1,"gone":true}')}) },
   });
   const ok = (extra = {}) => ({ kind: 'success', response: { status: 200, durationMs: 55, headers: part('captured', { value: [{ name: 'content-type', value: 'application/json' }] }),
     body: part('captured', { value: body('{"orders":[{"id":1,"total":"12","note":"a"}],"count":1,"extra":1}') }) }, ...extra });
@@ -131,10 +131,10 @@ try {
     const s = id => T(`part-${id}-status`).innerText();
     assert.equal(await s('url'), 'Captured');
     assert.equal(await s('query'), 'Captured');
-    assert.match(await s('req-headers'), /^Redacted/);
+    assert.match(await s('req-headers'), /^Redacted.* · truncated$/);
     assert.equal(await s('req-body'), 'Unsupported: multipart/form-data');
     assert.equal(await s('res-headers'), 'Unavailable: response headers were not exposed');
-    assert.equal(await s('res-body'), 'Captured · truncated');
+    assert.equal(await s('res-body'), 'Captured');
     assert.equal(await T('insp-method').innerText(), 'GET');
     assert.match(await T('insp-host').innerText(), /^127\.0\.0\.1:\d+$/);
     assert.equal(await T('insp-status').innerText(), 'HTTP 200');
@@ -319,7 +319,8 @@ try {
     await T('export-curl').click();
     const curl = await T('export-text').inputValue();
     assert.match(curl, /^curl /);
-    assert.ok(!curl.includes(SECRET) && curl.includes('redacted'), curl);
+    assert.ok(!curl.includes(SECRET), 'typed value absent from cURL');
+    assert.match(curl, /\$QAW_REDACTED_AUTHORIZATION|redacted/i, 'placeholder becomes a variable reference');
     await T('export-copy').click();
     await panel.getByText('Copied to clipboard.').waitFor();
     assert.equal((await panel.evaluate(() => window.__copied))[0], curl);
@@ -328,8 +329,10 @@ try {
     await T('export-postman').click();
     const pm = await T('export-text').inputValue();
     const parsed = JSON.parse(pm);
-    assert.ok(parsed.info && parsed.item.length === 1);
+    assert.match(parsed.info.schema, /collection\/v2\.1\.0\/collection\.json$/);
+    assert.equal(parsed.item.length, 1);
     assert.ok(!pm.includes(SECRET));
+    assert.match(pm, /\{\{redacted_authorization\}\}/i, 'placeholder becomes a Postman variable');
     const [dl2] = await Promise.all([panel.waitForEvent('download'), T('export-download').click()]);
     assert.match(dl2.suggestedFilename(), /\.json$/);
     const file = path.join(evidence, 'm4-export-collection.json');

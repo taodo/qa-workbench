@@ -1,7 +1,9 @@
 # Real Windows UI input for the native smoke test.
 #   -Mode action : click Extensions menu, then the "QA Workbench" item (the extension's toolbar action)
 #   -Mode shot   : save a screenshot of the Chrome window to -Out
-param([Parameter(Mandatory)][int]$ChromePid, [ValidateSet('action', 'shot')][string]$Mode, [string]$Out)
+#   -Mode dump  : print every button / text / menu item name in the Chrome window and its popups (for the permission prompt)
+#   -Mode click : click the button named -Name (exact, case-insensitive) anywhere in the Chrome window, popups included
+param([Parameter(Mandatory)][int]$ChromePid, [ValidateSet('action', 'shot', 'dump', 'click')][string]$Mode, [string]$Out, [string]$Name)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing
 Add-Type @'
@@ -9,6 +11,14 @@ using System;using System.Runtime.InteropServices;
 public class Mouse{[DllImport("user32.dll")]public static extern bool SetCursorPos(int x,int y);
 [DllImport("user32.dll")]public static extern void mouse_event(uint f,uint dx,uint dy,uint d,UIntPtr e);
 [DllImport("user32.dll")]public static extern bool SetForegroundWindow(IntPtr h);
+[DllImport("user32.dll")]public static extern IntPtr GetForegroundWindow();
+[DllImport("user32.dll")]public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+[DllImport("user32.dll")]public static extern bool ShowWindow(IntPtr h,int cmd);
+[DllImport("user32.dll")]public static extern bool BringWindowToTop(IntPtr h);
+[DllImport("user32.dll")]public static extern void keybd_event(byte vk,byte scan,uint flags,UIntPtr extra);
+public static uint ForegroundPid(){uint p;GetWindowThreadProcessId(GetForegroundWindow(),out p);return p;}
+// Windows refuses SetForegroundWindow from a background process unless the process just received input: tap Alt first.
+public static void Raise(IntPtr h){keybd_event(0x12,0,0,UIntPtr.Zero);keybd_event(0x12,0,2,UIntPtr.Zero);ShowWindow(h,9);BringWindowToTop(h);SetForegroundWindow(h);}
 public static void Click(int x,int y){SetCursorPos(x,y);System.Threading.Thread.Sleep(200);mouse_event(2,0,0,0,UIntPtr.Zero);mouse_event(4,0,0,0,UIntPtr.Zero);}}
 '@
 $A = [System.Windows.Automation.AutomationElement]
@@ -20,8 +30,11 @@ function Find($scope, $name, [bool]$prefix = $false) {
 function ClickEl($e) { $r = $e.Current.BoundingRectangle; [Mouse]::Click([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2)) }
 $win = $A::RootElement.FindFirst('Children', (New-Object System.Windows.Automation.PropertyCondition($A::ProcessIdProperty, $ChromePid)))
 if (-not $win) { throw "No window for pid $ChromePid" }
-[Mouse]::SetForegroundWindow([IntPtr]$win.Current.NativeWindowHandle) | Out-Null
-Start-Sleep -Milliseconds 600
+$handle = [IntPtr]$win.Current.NativeWindowHandle
+for ($i = 0; $i -lt 10 -and [Mouse]::ForegroundPid() -ne $ChromePid; $i++) { [Mouse]::Raise($handle); Start-Sleep -Milliseconds 300 }
+# Safety: never click or capture unless the test Chrome really is in front (the machine may have other windows open).
+if ([Mouse]::ForegroundPid() -ne $ChromePid) { throw "Test Chrome (pid $ChromePid) could not be brought to the foreground; foreground pid is $([Mouse]::ForegroundPid())" }
+Start-Sleep -Milliseconds 400
 if ($Mode -eq 'shot') {
   $r = $win.Current.BoundingRectangle
   $bmp = New-Object System.Drawing.Bitmap([int]$r.Width, [int]$r.Height)
@@ -29,6 +42,22 @@ if ($Mode -eq 'shot') {
   $g.CopyFromScreen([int]$r.X, [int]$r.Y, 0, 0, $bmp.Size)
   $bmp.Save($Out, [System.Drawing.Imaging.ImageFormat]::Png)
   "saved $Out"; exit 0
+}
+if ($Mode -eq 'dump') {
+  foreach ($e in $win.FindAll('Descendants', [System.Windows.Automation.Condition]::TrueCondition)) {
+    $t = $e.Current.ControlType.ProgrammaticName -replace 'ControlType\.', ''
+    if ($t -in 'Button', 'MenuItem', 'Text', 'CheckBox', 'Hyperlink' -and $e.Current.Name) { "$t|$($e.Current.Name)" }
+  }
+  exit 0
+}
+if ($Mode -eq 'click') {
+  $hit = $null
+  foreach ($e in $win.FindAll('Descendants', [System.Windows.Automation.Condition]::TrueCondition)) {
+    $t = $e.Current.ControlType.ProgrammaticName
+    if ($t -in 'ControlType.Button', 'ControlType.MenuItem' -and $e.Current.Name -ieq $Name) { $hit = $e; break }
+  }
+  if (-not $hit) { throw "Button '$Name' not found" }
+  ClickEl $hit; "clicked: $Name"; exit 0
 }
 $menu = Find $win 'Extensions menu'
 if (-not $menu) { throw 'Extensions menu button not found' }

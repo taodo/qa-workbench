@@ -1,0 +1,147 @@
+Button|Minimize
+Button|Maximize
+Button|Close
+Button|Back
+Button|Forward
+Button|Reload
+Button|View site information
+Button|Bookmark this tab
+Button|Extensions menu
+Button|Close side panel
+Button|Sign in to Chromium?
+Button|Chromium
+Text|Fixture API inventory
+Text|Local API fixture with synthetic data.
+Button|GET list (limit 1)
+Button|GET protected (401)
+Button|GET missing (404)
+Button|GET error (500)
+Button|POST disconnect
+Button|POST JSON (adds one item)
+Button|POST form
+Button|GET text
+Button|GET large response
+Text|Done: HTTP 200
+Text|{"items":[{"id":1,"label":"Alpha"}],"total":3,"apiToken":"FixtureResponse872_Secret"}
+Text|Chrome for Testing v159.0.8154.6 is only for automated testing. For regular browsing, use a standard version of Chrome that updates automatically.
+Hyperlink|Download Chrome
+Text|"QA Workbench" started debugging this browser
+Text|"QA Workbench" started debugging this browser
+Button|Cancel
+Button|Close
+Text|QA Workbench
+Text|Recording tab
+Text|#
+Text|405374960
+Text| � localhost:55127
+Text|Session
+Text|e12b60ca
+Text|Elapsed
+Text|0:05
+Text|Events seen
+Text|3
+Text|Capture profile
+Button|Create profile
+Text|Technical findings: 
+Text|0
+Text|Recording
+Button|Stop recording
+Text|Monitoring only: no assertions run
+Text|Technical 
+Text|0
+Text| � Assertion FAIL 
+Text|0
+Text|Recording: 
+Text|Fixture API inventory
+Text| � Host: 
+Text|localhost:55127
+Text|You are viewing the recorded tab.
+Button|Timeline
+Button|Findings (0)
+Text|Findings (
+Text|0
+Text|)
+Button|API Workspace
+Text|API Workspace
+Button| Saved requests
+Text|Captured request
+Text|Method
+Text|GET
+Text|Host
+Text|localhost:55127
+Text|URL
+Text|Captured
+Text|http://localhost:55127/inventory
+Text|Query
+Text|Redacted (sensitive values masked)
+Text|Request headers
+Text|Redacted (sensitive values masked)
+Text|Request body
+Text|Unavailable: The request has no body.
+Text|Captured response
+Text|Status
+Text|HTTP 200
+Text|Duration
+Text|3
+Text| ms
+Text|Response headers
+Text|Redacted (sensitive values masked)
+Text|Response body
+Text|Redacted (sensitive values masked)
+Button|Show json body (81 characters)
+Text|Show 
+Text|json
+Text| body (
+Text|81
+Text| characters)
+Text|Draft (original unchanged)
+Text|Edits apply to this draft only. The captured request and its response stay as recorded.
+Text|Method
+Text|URL
+Text|Query
+Button|Remove Query parameter 1
+Button|Remove Query parameter 2
+Button|Add query parameter
+Text|Headers
+Button|Remove Header 1
+Button|Remove Header 2
+Button|Add header
+Text|Body
+Text|Masked values to fill in
+Text|Sensitive values were masked when captured and are never restored. Send is blocked until each one is filled.
+Text|Value for 
+Text|token
+Text| (used for this Send only, never saved)
+Text|Value for 
+Text|x-api-key
+Text| (used for this Send only, never saved)
+Text|Send
+Text|Sends one request from the extension without page cookies. Nothing is sent until you click.
+Text|Origin: 
+Text|http://localhost:55127
+Text| � 
+Text|not authorized
+Text|Fill in: 
+Text|token, x-api-key
+Text|.
+Button|Authorize http://localhost:55127 for sending
+Text|Compare original and replay
+Text|Observations - not a verdict; assertions remain the source of verdicts.
+Text|Send the draft to compare its response with the original.
+Text|Save and export
+Text|Name
+Button|Save request
+Text|Saved and exported data keep masked placeholders. Values typed above are never included.
+Button|Export cURL
+Button|Export Postman
+Text|QA Workbench
+Button|Pin to toolbar
+Button|Close side panel
+Button|Tab search
+Button|Close
+Button|New Tab
+Text|"QA Workbench" has requested additional permissions.
+Text|It could:
+Text|Read and change your data on localhost
+Button|Allow
+Button|Deny
