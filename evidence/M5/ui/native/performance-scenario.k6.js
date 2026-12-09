@@ -10,7 +10,7 @@ export function setup() { ["token","QAW_x_api_key"].forEach(requiredSecret); }
 export default function () {
   const values = Object.assign(Object.create(null), Object.fromEntries([]));
   {
-    http.request("GET", "http://[::1]:63686/inventory" + "?" + [encodeURIComponent("limit") + "=" + encodeURIComponent("2"), encodeURIComponent("token") + "=" + encodeURIComponent(requiredSecret("token"))].join("&"), null, { headers: Object.fromEntries([["x-api-key", requiredSecret("QAW_x_api_key")], ["x-fixture-run", "list"]]), tags: { name: "UAT list" } });
+    http.request("GET", "http://[::1]:51530/inventory" + "?" + [encodeURIComponent("limit") + "=" + encodeURIComponent("2"), encodeURIComponent("token") + "=" + encodeURIComponent(requiredSecret("token"))].join("&"), null, { headers: Object.fromEntries([["x-api-key", requiredSecret("QAW_x_api_key")], ["x-fixture-run", "list"]]), tags: { name: "UAT list" } });
     sleep(0.25);
   }
 }

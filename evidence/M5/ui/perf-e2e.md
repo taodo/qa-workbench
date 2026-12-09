@@ -2,7 +2,7 @@
 
 - PASS a. Flow C monitoring-only: after Stop the summary lists the technical groups; custom assertions not run (no profile): 5 groups / 5 occurrences (console-error, http-4xx, http-5xx, network-failure, uncaught-exception); ran = technical detectors only; "Custom assertions: not run (no profile selected)"
 - PASS a2. Flow C: every group opens its evidence (network row and console row): http-5xx → network row, console-error → console row, both highlighted
-- PASS d1. Flow C export: JSON parses, counts equal the UI, evidence refs resolve, 0 fake-token hits; Markdown too: web-session-5751c57c-f18.json + web-session-5751c57c-f18.md: 5 groups/5 occurrences, 20 timeline ids, every evidence ref resolves, no fixture token
+- PASS d1. Flow C export: JSON parses, counts equal the UI, evidence refs resolve, 0 fake-token hits; Markdown too: web-session-ba9b3675-4f9.json + web-session-ba9b3675-4f9.md: 5 groups/5 occurrences, 20 timeline ids, every evidence ref resolves, no fixture token
 - PASS b. repeated 500s on one endpoint become ONE group (x3); other endpoints stay separate; totals ignore filters; reload = no duplicates: groups 4, occurrences 6: 5xx x3 in ONE group, 404, 401 and network failure separate; unchanged by filter and by reload
 - PASS b2. clicking the 500 group opens its three evidence rows: three distinct /error rows opened
 - PASS d2. Flow E export JSON: refs resolve; the 3x group is one group; filter active = whole export + note: scope.kind all with the filter note; 3 occurrences in one group; no fixture token
@@ -15,4 +15,4 @@
 - PASS e. M4 → M5: a saved M4 request becomes a scenario step; saved request and capture are unchanged by scenario edits; tab isolation: saved request → step (source saved, label/think/extraction edited); saved request and capture byte-identical; other tab hit the server but not the capture; JMX and k6 plans exported with no secret; IndexedDB has no fixture token
 - PASS regression: M4-T context line and sticky strip are intact in the lab: strip 88 px tall with the recording-context line
 
-Chrome for Testing Chrome/159.0.8154.6; dist sha256 (manifest, panel.js/html/css, background) dff0566793f541ec228a76ff2372a69ad70408b957ed1c712bcc6e8c31d4f019
+Chrome for Testing Chrome/159.0.8154.6; dist sha256 (manifest, panel.js/html/css, background) c3f783c529527e06d6095853c03b3575c093940b75cd9fdfc236509d9b051a41
