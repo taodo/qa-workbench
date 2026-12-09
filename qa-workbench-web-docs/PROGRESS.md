@@ -277,3 +277,38 @@ Giữ lịch sử theo thứ tự thời gian. Khi sửa kết luận cũ, thêm
 - `git merge --ff-only m3-evidence`: main e18cbb7 → **e64694d**. M3 INTEGRATED. Chưa push.
 - M4 API Workspace OPEN theo phạm vi Tao duyệt (F1–F5 + M4-T). Contract chung ở Architecture.md, mục M4.
 
+## 2026-12-09 | M4 API Workspace + M4-T hoàn tất, build UAT M4 hợp nhất
+
+- Nhánh m4-api-workspace (base 42151e4 trên main).
+- Contract 673eb2e (`src/workspace/types.ts`), không đổi đến cuối.
+- Core (Sol 6.2): nhánh taodo/m4-core-f7759f1 @ f6e709a, code de8d680, lead merge ở 9f93518.
+  - Thêm: RequestDetail đã sanitize cho Fetch/XHR, store v4 (`requestDetails`, `savedRequests`), module mask dùng chung `src/shared/masking.ts`, Send ở worker (`credentials: 'omit'`, timeout, cần ủy quyền origin, POST cần xác nhận), compare, cURL/Postman v2.1 export, fixture API D/E (cổng 4713/4714).
+- UI (Sonnet 5.5):
+  - M4-T dòng ngữ cảnh tab, 40c8488;
+  - API Workspace UI, 0cf82e3;
+  - phase 2 (e2e thật, sửa harness native, test prompt quyền thật, uat-ports A–E, UAT kit), 0568e34/724efe6;
+  - AC11 trường hợp hai tab cùng tiêu đề, e68f000.
+  - Lead thay hàm tạm bằng hàm thật ở 1a89184.
+- Lead review:
+  - Khôi phục 4 ảnh evidence/T04 bị commit dọn dẹp 600c4ad xóa.
+  - Đổi bảng AC về đúng số AC01–AC14 của Tao.
+  - Phát hiện dòng ngữ cảnh mơ hồ khi hai tab cùng tiêu đề; Sonnet sửa ở e68f000.
+  - Lead tự chạy lại npm test (37) và workspace-e2e (PASS), xem ảnh inspector, compare và native tab B.
+- **Build UAT M4:** e68f000, dist sha256 73741202f2f7a8e868c1db8bf901dafb4338c69ae8e7744ff5ac2813e7231e2c, Chrome for Testing 159.0.8154.6.
+- Kết quả: 19 lệnh trên 724efe6 đều PASS, gồm 4 test native chạy riêng, trong đó native-workspace bấm Allow trên prompt quyền thật của Chrome. e68f000 chỉ đổi src/sidepanel/TabContext.tsx; đã chạy lại tab-context-ui (7/7), workspace-ui, e-ui và native-smoke, đều PASS. Evidence: evidence/M4/consolidated.md, evidence/M4/core/verification.md.
+- AC01–AC14 PASS (agent tự kiểm, chưa phải UAT). AC13: toàn bộ test M1–M3 PASS.
+- Hạn chế:
+  - Test headless cấp quyền host bằng bản copy manifest tạm. Prompt thật mới kiểm native trên Chrome for Testing, chưa kiểm trên Chrome thường.
+  - AC08 kiểm bằng cách đóng rồi mở lại trình duyệt (headless `runtime.reload` không khởi động lại worker).
+  - Body giới hạn 64 KiB; quá giới hạn ghi truncated/unavailable. Multipart và binary: unsupported.
+  - Chrome cấp quyền theo host, áp dụng mọi cổng.
+  - Mask theo mẫu, có thể sót bí mật không có hình dạng nhận ra được.
+  - Send không dùng cookie của trang, và các header trình duyệt cấm (Cookie, Host, Origin) không gửi được. API cần session cookie sẽ trả 401/403 kèm gợi ý.
+  - Chỉ request Fetch/XHR thu bằng build M4 mới có chi tiết inspect.
+  - Lỗi mạng nêu các khả năng, không khẳng định một nguyên nhân.
+  - Vẫn chưa kiểm: nâng cấp DB v1, trên 1000 dòng, Cancel infobar debugger, DevTools mở cùng lúc.
+  - Người chưa kiểm Flow A/B (DEFERRED).
+  - Test native cần máy không bị dùng trong lúc chạy.
+- Tiến trình uat-launch cũ (PID 27764) còn giữ cổng 4710–4712; agent không tắt.
+- Trạng thái: M4 IMPLEMENTED / TESTED / REVIEWED. M4 UAT PENDING (Tao). Chưa merge M4, chưa push.
+

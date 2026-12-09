@@ -1,6 +1,6 @@
 # Task board và gates
 
-**Hiện tại:** M1 + M2 + M3 INTEGRATED trên main local @ e64694d (M3 fast-forward từ m3-evidence, build đã test a4b6f56; Tao cho phép đóng M3 ngày 2026-12-09, phần người kiểm Flow A/B DEFERRED). M4 API Workspace OPEN trên nhánh m4-api-workspace. Chưa push. Lead giữ quyền ghi TASKS.md/PROGRESS.md.
+**Hiện tại:** M1 + M2 + M3 INTEGRATED trên main local (merge M3 e64694d, bản ghi 42151e4). M4 API Workspace IMPLEMENTED / TESTED / REVIEWED trên m4-api-workspace, build UAT hợp nhất e68f000 (dist sha256 73741202…2e2c). M4 UAT PENDING (Tao). Không merge M4, chưa push. Lead giữ quyền ghi TASKS.md/PROGRESS.md.
 
 | ID | Milestone / owner đề xuất | Phạm vi được sửa khi claim | Điều kiện để đóng |
 |---|---|---|---|
@@ -13,8 +13,8 @@
 
 Sau mỗi task, ghi kết quả thực tế vào PROGRESS.md và bàn giao trước khi agent sau nhận việc. Trong cùng milestone, người kế tiếp có thể dùng nhánh hiện có sau khi kiểm tra HEAD. Khi chuyển milestone, kiểm tra UAT theo acceptance, integration của milestone trước hoặc quyết định defer cụ thể của Tao. Merge chỉ khi được phép.
 
-| M4-C OPEN | M4 / Sol 6.2 (nhánh taodo/m4-core, worktree con) | Xem Architecture.md mục "M4 API Workspace: phạm vi đã duyệt và contract" | F1 dữ liệu inspect, F2 model và validation, F3 gửi request, F4 so sánh, F5 lưu và export; test tự động và live; AC02–AC10, AC14 phần core. |
-| M4-U OPEN | M4 / Sonnet 5.5 (m4-api-workspace) | Như trên, phần UI | UI API Workspace, sửa UX tách tab (M4-T), test trình duyệt; AC01–AC14 phần UI; một build UAT hợp nhất. |
+| M4-C DONE | M4 / Sol 6.2 (nhánh taodo/m4-core, worktree con) | Xem Architecture.md mục "M4 API Workspace: phạm vi đã duyệt và contract" | F1 dữ liệu inspect, F2 model và validation, F3 gửi request, F4 so sánh, F5 lưu và export; test tự động và live; AC02–AC10, AC14 phần core. |
+| M4-U DONE (chờ UAT) | M4 / Sonnet 5.5 (m4-api-workspace) | Như trên, phần UI | UI API Workspace, sửa UX tách tab (M4-T), test trình duyệt; AC01–AC14 phần UI; một build UAT hợp nhất. |
 
 **Queue chưa mở:** M5 Performance Lab → M6 Regression Compare.
 
@@ -33,3 +33,4 @@ Claim: T05 support | holder: Sonnet 5.5 (claude), prep only; UAT owner: Tao | br
 Release: T05 support | agent self-check TESTED (evidence/T05/agent-run.md), UAT kit in uat/; T05 waiting for Tao's UAT; TASKS.md/PROGRESS.md write right returned to lead | 2026-12-09T09:51:17Z
 Claim: M4-C | holder: Sol 6.2 (codex, dispatch ctx_b4240a10b76a) | child worktree m4-core | base f7759f1 | target m4-api-workspace | src/workspace, src/shared (additive), src/capture, src/normalize, src/report (shared masker only), src/store, src/background (workspace routes), manifest.json (optional_host_permissions), fixtures, tests (new), evidence/M4/core | 2026-12-09
 Claim: M4-U + M4-T | holder: Sonnet 5.5 (claude, dispatch ctx_c53fecaa3cc1) | m4-api-workspace / D:\Project\qa-workbench | base f7759f1 | target main (only with Tao's authorization) | src/sidepanel, tests (UI/native), evidence/M4/ui, uat/, Design.md (as built) | 2026-12-09
+Release: M4-C (Sol, f6e709a, merged 9f93518) và M4-U + M4-T (Sonnet, e68f000) | quyền ghi TASKS.md/PROGRESS.md ở lead | 2026-12-09
