@@ -1,0 +1,7 @@
+{
+  "samples": 68,
+  "errors": 17,
+  "errorRatePct": 25,
+  "p95Ms": 1.348585,
+  "throughputPerSec": 6.798910746509302
+}

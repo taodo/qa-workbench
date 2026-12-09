@@ -1,0 +1,220 @@
+{
+  "jmeter": {
+    "version": "5.6.3",
+    "command": "D:\\DevTools\\perf\\apache-jmeter-5.6.3\\bin\\jmeter.bat -n -t flow-d-and-e-smoke.jmx -l result.jtl -e -o dashboard -Jx-api-key=fixture-runtime -Japitoken=fixture-runtime",
+    "columns": "timeStamp,elapsed,label,responseCode,responseMessage,threadName,dataType,success,failureMessage,bytes,sentBytes,grpThreads,allThreads,URL,Latency,IdleTime,Connect",
+    "overall": {
+      "samples": 70,
+      "errors": 17,
+      "errorRatePct": 24.285714285714285,
+      "p95Ms": 3,
+      "throughputPerSec": 7.118885385945286
+    },
+    "independent": {
+      "samples": 70,
+      "errors": 17,
+      "errorRatePct": 24.285714285714285,
+      "p95Ms": 3,
+      "throughputPerSec": 7.118885385945286
+    },
+    "native": {
+      "samples": 70,
+      "errors": 17,
+      "errorRatePct": 24.285715,
+      "p95Ms": 3,
+      "throughputPerSec": 7.118885385945286
+    },
+    "independentlyInterpolatedP95Ms": 3,
+    "wide": [
+      {
+        "metric": "p95Ms",
+        "status": "PASS",
+        "expected": "≤ 1000 ms",
+        "actual": "3 ms",
+        "samples": 70
+      },
+      {
+        "metric": "errorRatePct",
+        "status": "PASS",
+        "expected": "≤ 50 %",
+        "actual": "24.285714 %",
+        "samples": 70
+      }
+    ],
+    "strict": [
+      {
+        "metric": "p95Ms",
+        "status": "FAIL",
+        "expected": "≤ 0 ms",
+        "actual": "3 ms",
+        "samples": 70
+      },
+      {
+        "metric": "errorRatePct",
+        "status": "FAIL",
+        "expected": "≤ 0 %",
+        "actual": "24.285714 %",
+        "samples": 70
+      }
+    ],
+    "perStep": [
+      {
+        "label": "Flow D list",
+        "metrics": {
+          "samples": 18,
+          "errors": 0,
+          "errorRatePct": 0,
+          "p95Ms": 28,
+          "throughputPerSec": 1.9128586609989373
+        }
+      },
+      {
+        "label": "POST /inventory",
+        "metrics": {
+          "samples": 18,
+          "errors": 0,
+          "errorRatePct": 0,
+          "p95Ms": 3,
+          "throughputPerSec": 2.03527815468114
+        }
+      },
+      {
+        "label": "Flow E list",
+        "metrics": {
+          "samples": 17,
+          "errors": 0,
+          "errorRatePct": 0,
+          "p95Ms": 3,
+          "throughputPerSec": 2.0049534143177263
+        }
+      },
+      {
+        "label": "GET /work-items/error",
+        "metrics": {
+          "samples": 17,
+          "errors": 17,
+          "errorRatePct": 100,
+          "p95Ms": 3,
+          "throughputPerSec": 2.0035356511490865
+        }
+      }
+    ],
+    "runtimeSecretResolved": true,
+    "extractionResolved": true,
+    "persisted": true,
+    "rawFixtureTokenHits": 0,
+    "summaryExcerpt": [
+      "summary =     70 in 00:00:10 =    7.0/s Avg:     2 Min:     1 Max:    28 Err:    17 (24.29%)"
+    ]
+  },
+  "k6": {
+    "version": "k6.exe v2.4.0 (commit/dd9395906d, go1.26.11, windows/amd64)",
+    "command": "D:\\DevTools\\perf\\k6-v2.4.0-windows-amd64\\k6.exe run --out csv=result.csv --summary-export k6-summary.json -e QAW_x_api_key=fixture-runtime -e apitoken=fixture-runtime flow-d-and-e-smoke.k6.js",
+    "columns": "metric_name,timestamp,metric_value,check,error,error_code,expected_response,group,method,name,proto,scenario,service,status,subproto,tls_version,url,extra_tags,metadata",
+    "overall": {
+      "samples": 68,
+      "errors": 17,
+      "errorRatePct": 25,
+      "p95Ms": 1.351,
+      "throughputPerSec": 7.554449561515747
+    },
+    "independent": {
+      "samples": 68,
+      "errors": 17,
+      "errorRatePct": 25,
+      "p95Ms": 1.351,
+      "throughputPerSec": 7.554449561515748
+    },
+    "native": {
+      "samples": 68,
+      "errors": 17,
+      "errorRatePct": 25,
+      "p95Ms": 1.348585,
+      "throughputPerSec": 6.798910746509302
+    },
+    "independentlyInterpolatedP95Ms": 1.348585,
+    "wide": [
+      {
+        "metric": "p95Ms",
+        "status": "PASS",
+        "expected": "≤ 1000 ms",
+        "actual": "1.351 ms",
+        "samples": 68
+      },
+      {
+        "metric": "errorRatePct",
+        "status": "PASS",
+        "expected": "≤ 50 %",
+        "actual": "25 %",
+        "samples": 68
+      }
+    ],
+    "strict": [
+      {
+        "metric": "p95Ms",
+        "status": "FAIL",
+        "expected": "≤ 0 ms",
+        "actual": "1.351 ms",
+        "samples": 68
+      },
+      {
+        "metric": "errorRatePct",
+        "status": "FAIL",
+        "expected": "≤ 0 %",
+        "actual": "25 %",
+        "samples": 68
+      }
+    ],
+    "perStep": [
+      {
+        "label": "Flow D list",
+        "metrics": {
+          "samples": 17,
+          "errors": 0,
+          "errorRatePct": 0,
+          "p95Ms": 1.3641,
+          "throughputPerSec": 2.1248603225972023
+        }
+      },
+      {
+        "label": "POST /inventory",
+        "metrics": {
+          "samples": 17,
+          "errors": 0,
+          "errorRatePct": 0,
+          "p95Ms": 1.3548,
+          "throughputPerSec": 2.124812211420768
+        }
+      },
+      {
+        "label": "Flow E list",
+        "metrics": {
+          "samples": 17,
+          "errors": 0,
+          "errorRatePct": 0,
+          "p95Ms": 1.3177,
+          "throughputPerSec": 1.8886123903789367
+        }
+      },
+      {
+        "label": "GET /work-items/error",
+        "metrics": {
+          "samples": 17,
+          "errors": 17,
+          "errorRatePct": 100,
+          "p95Ms": 1.2084,
+          "throughputPerSec": 2.1248497535132174
+        }
+      }
+    ],
+    "runtimeSecretResolved": true,
+    "extractionResolved": true,
+    "persisted": true,
+    "rawFixtureTokenHits": 0,
+    "summaryExcerpt": [
+      "    http_req_duration..............: avg=784.75µs min=0s med=697.34µs max=1.36ms p(90)=1.29ms p(95)=1.34ms",
+      "    http_req_failed................: 25.00% 17 out of 68",
+      "    http_reqs......................: 68     6.798911/s"
+    ]
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "chrome": "Chrome/159.0.8154.6",
+  "verification": [
+    {
+      "flow": "D",
+      "capturedFetches": 3,
+      "excludedTabRequestReachedServer": true,
+      "excludedTabCaptured": false,
+      "sourcesByteIdentical": true,
+      "scenarioSavedAndReloaded": true,
+      "summaryExportMatched": true
+    },
+    {
+      "flow": "E",
+      "capturedFetches": 3,
+      "excludedTabRequestReachedServer": true,
+      "excludedTabCaptured": false,
+      "sourcesByteIdentical": true,
+      "scenarioSavedAndReloaded": true,
+      "summaryExportMatched": true
+    }
+  ],
+  "jmxParsedByBrowser": true,
+  "rawFixtureTokenHits": 0
+}

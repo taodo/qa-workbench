@@ -109,6 +109,8 @@ export interface PerfRun {
   /** Failed samples kept for evidence, capped; `errorSamplesTotal` is the true count. */
   errorSamples: SampleRef[];
   errorSamplesTotal: number;
+  /** Complete counts by sampler and response code, independent of the evidence cap. */
+  errorGroups?: { label: string; responseCode: string; count: number }[];
 }
 
 export type ImportResult = { ok: true; run: PerfRun } | { ok: false; error: string; line?: number };

@@ -14,7 +14,9 @@
     "test:smoke:native": "npm run build && node tests/native-smoke.mjs",
     "test:d1": "npm run build && node tests/d1-onboarding.mjs",
     "test:agent-uat": "npm run build && node tests/agent-uat.mjs",
-    "uat:fixtures": "npm run build && node fixtures/uat-launch.mjs"
+    "uat:fixtures": "npm run build && node fixtures/uat-launch.mjs",
+    "test:e2e:perf": "npm run build && node tests/perf-live.mjs",
+    "test:perf:engines": "npm run build && node tests/perf-live.mjs --engines"
   },
   "devDependencies": {
     "@types/chrome": "0.1.31",

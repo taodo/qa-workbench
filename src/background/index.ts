@@ -1,3 +1,9 @@
+import { exportPerfRun, exportWebSession, toMarkdown } from '../export/index.js';
+import { importJmeterCsv, importK6Csv, scenarioFromRequests, toJmx, toK6 } from '../perf/index.js';
+import type { Scenario } from '../perf/types.js';
+import { summarizePerfRun, summarizeWebSession } from '../summary/index.js';
+import type { ExportScope } from '../summary/types.js';
+import { getPerfRun, getScenario, getSessionProfile, listPerfRuns, savePerfRun, saveScenario } from '../store/index.js';
 import { Recorder } from '../capture/recorder.js';
 import type { CaptureCommand, CaptureNotification, CaptureReply } from '../shared/events.js';
 import { clearSession, closeOrphanedSession, listEvents, getCurrentSession, recordEvent,
@@ -147,7 +153,93 @@ async function workspace(message: WorkspaceCommand): Promise<WorkspaceReply> {
   }
 }
 
+type PerfCommand =
+  | { type: 'perf.getScenario'; id?: string }
+  | { type: 'perf.buildScenario'; requests: ({ kind: 'saved'; id: string } | { kind: 'captured'; id: string })[]; name?: string }
+  | { type: 'perf.saveScenario'; scenario: Scenario }
+  | { type: 'perf.exportPlan'; scenario: Scenario; engine: 'jmeter' | 'k6' }
+  | { type: 'perf.importResult'; engine: 'jmeter' | 'k6'; fileName: string; text: string; scenarioId?: string }
+  | { type: 'perf.latestRun' }
+  | { type: 'summary.web'; sessionId: string }
+  | { type: 'summary.run'; runId: string }
+  | { type: 'export.document'; kind: 'web-session' | 'performance-run'; id: string;
+      format: 'json' | 'markdown'; scope?: ExportScope; visibleEventIds?: string[] };
+
+const perfCommands = new Set<PerfCommand['type']>([
+  'perf.getScenario', 'perf.buildScenario', 'perf.saveScenario', 'perf.exportPlan', 'perf.importResult',
+  'perf.latestRun', 'summary.web', 'summary.run', 'export.document',
+]);
+
+async function webSession(id: string) {
+  await flush();
+  const session = await getCurrentSession();
+  if (!session || session.sessionId !== id || session.state === 'recording') throw new Error('Select a completed web session.');
+  const [rows, profile] = await Promise.all([listEvents(id), getSessionProfile(id)]);
+  if (!rows.length) throw new Error('The web session is no longer available.');
+  return { events: rows.map(row => row.event), profile };
+}
+
+async function importedRun(id: string) {
+  const run = await getPerfRun(id);
+  if (!run) throw new Error('The performance run is no longer available.');
+  return run;
+}
+
+async function perf(message: PerfCommand) {
+  try {
+    await ready;
+    switch (message.type) {
+      case 'perf.getScenario': return { ok: true, scenario: await getScenario(message.id ?? 'default') };
+      case 'perf.buildScenario': {
+        await flush();
+        const requests = await Promise.all(message.requests.map(request =>
+          request.kind === 'saved' ? getSavedRequest(request.id) : getRequestDetail(request.id)));
+        if (requests.some(request => request === null)) throw new Error('A selected request is no longer available.');
+        return { ok: true, scenario: scenarioFromRequests(requests.filter(request => request !== null), message.name) };
+      }
+      case 'perf.saveScenario': return { ok: true, scenario: await saveScenario(message.scenario) };
+      case 'perf.exportPlan': return { ok: true, plan: (message.engine === 'jmeter' ? toJmx : toK6)(message.scenario) };
+      case 'perf.importResult': {
+        const scenario = message.scenarioId ? await getScenario(message.scenarioId) : null;
+        const result = (message.engine === 'jmeter' ? importJmeterCsv : importK6Csv)(message.text, {
+          fileName: message.fileName, scenario: scenario ?? undefined,
+        });
+        if (result.ok) await savePerfRun(result.run);
+        return { ok: true, result };
+      }
+      case 'perf.latestRun': {
+        const runs = await listPerfRuns();
+        let latest = null;
+        for (const run of runs) if (!latest || latest.importedAt <= run.importedAt) latest = run;
+        return { ok: true, run: latest };
+      }
+      case 'summary.web': {
+        const { events, profile } = await webSession(message.sessionId);
+        return { ok: true, summary: summarizeWebSession(events, profile, message.sessionId) };
+      }
+      case 'summary.run': return { ok: true, summary: summarizePerfRun(await importedRun(message.runId)) };
+      case 'export.document': {
+        const options = { scope: message.scope, sessionId: message.id };
+        const doc = message.kind === 'web-session'
+          ? await webSession(message.id).then(({ events, profile }) => exportWebSession(events, profile, options))
+          : exportPerfRun(await importedRun(message.id), options);
+        const markdown = message.format === 'markdown';
+        const safeId = doc.id.replace(/[^a-zA-Z0-9-]/g, '').slice(0, 12);
+        return { ok: true, file: { text: markdown ? toMarkdown(doc) : JSON.stringify(doc, null, 2) + '\n',
+          fileName: doc.kind + '-' + safeId + (markdown ? '.md' : '.json'),
+          mime: markdown ? 'text/markdown' : 'application/json' } };
+      }
+    }
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : 'The Performance Lab command could not be completed.' };
+  }
+}
+
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
+  if (sender.id === chrome.runtime.id && perfCommands.has(message?.type)) {
+    void perf(message).then(respond);
+    return true;
+  }
   if (sender.id === chrome.runtime.id && workspaceCommands.has(message?.type)) {
     void workspace(message).then(respond);
     return true;
