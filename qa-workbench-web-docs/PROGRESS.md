@@ -198,3 +198,15 @@ Giữ lịch sử theo thứ tự thời gian. Khi sửa kết luận cũ, thêm
 **Bằng chứng web app thật (Tao chạy, bằng chứng một phần):**
 - Trên một web app thật do Tao chọn (gambl.com), extension thu traffic qua nhiều host và iframe: 239 request mạng đều 2xx, 171 body không đọc được, 13 console event, 0 console error. Timeline nổi bật POST /collect của www.google-analytics.com (iframe depth 1, image/gif). Profile: Sample capture.
 - Kết luận giới hạn: chứng minh capture hoạt động trên trang thật nhiều host/iframe. **Không** chứng minh đã thu được API thao tác nghiệp vụ của web app: chỉ thấy request analytics, chưa xác định request nghiệp vụ nào, chưa có profile và chưa có assertion nào chạy. 171 body không đọc được chưa được phân loại theo lý do (xem E3). Không suy diễn thêm.
+
+## 2026-12-09 | T05 D1 đã sửa, kit UAT vòng 2 sẵn sàng
+
+- D1 (defect acceptance, onboarding profile và phân biệt chế độ): Sonnet 5.5 sửa ở 57f2083, chỉ trong src/sidepanel; evidence ở b9fde45.
+  - Dòng chế độ luôn hiển thị: "Monitoring only: no assertions run" hoặc "Validating: profile · số assertion · matcher".
+  - Bộ chọn profile ("No profile (monitoring only)") và nút Create profile nằm cạnh Start. Create profile liệt kê request JSON có thể map; dòng timeline có nút Map hiển thị sẵn.
+  - Thẻ "No match yet: no assertions ran" nêu lý do. Findings và tóm tắt ghi "not a pass" khi chưa có kiểm tra nào.
+- Test (Chrome for Testing 159.0.8154.6) đều PASS: tests/d1-onboarding.mjs (luồng người dùng lần đầu; FAIL #2 xuất hiện; sửa profile, reload vẫn còn; no-match khi dùng profile A trên flow B), native panel cho hai flow (test:agent-uat), npm test 23/23, test:e2e, test:e2e:panel, test:e2e:evidence, test:smoke:native, assertions-live.
+  - Lead đã xem ảnh 360 px: monitoring-only, no-match, create-profile list.
+  - dist sha256 1e62f502…4ce5. Evidence: evidence/T05/d1-onboarding.md.
+- Sửa kit UAT ở cda52b2: `npm run uat:fixtures` dùng cổng cố định 4710/4711 (đổi được bằng QAW_FIXTURE_PORT_A/B; báo lỗi rõ khi cổng bận). Profile lưu cho localhost:4710 vẫn khớp sau khi restart fixture (evidence/T05/uat-ports.md). Test tự động vẫn dùng cổng ngẫu nhiên.
+- Trạng thái: D1 IMPLEMENTED / TESTED / REVIEWED (lead). T05 UAT PENDING (Tao, vòng 2). E1–E5 và câu hỏi WebSocket chờ Tao quyết định, chưa triển khai. M3 chưa merge.
