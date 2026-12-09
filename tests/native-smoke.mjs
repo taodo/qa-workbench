@@ -9,7 +9,7 @@ import { frameNames, markers, startFixture } from '../fixtures/site.mjs';
 // Native side panel smoke: the toolbar action is clicked with real Windows UI input (UI Automation
 // locates the control, mouse_event clicks it). Panel buttons are clicked with real input events
 // dispatched through CDP on the side panel target.
-const evidence = 'evidence/T02';
+const evidence = 'evidence/M4/ui';
 mkdirSync(evidence, { recursive: true });
 const PORT = 9333;
 const fixture = await startFixture(path.join(evidence, 'native-fixture-log.json'));
@@ -116,16 +116,20 @@ try {
     await until('tab A events', async () => samples((await state()).events).length >= 12);
     const { session } = await state();
     assert.equal(session.tabId, tabIds.a);
-    return `Recording; session ${session.sessionId.slice(0, 8)} bound to tab ${session.tabId}; 12 requests on tab A captured`;
+    await until('context line on tab A', async () => /You are viewing the recorded tab\./.test(await text('[data-testid=tab-context-note]')));
+    const line = await text('[data-testid=tab-recording]');
+    assert.match(line, /^Recording: .+ · Host: localhost/);
+    ui('shot', path.resolve(evidence, 'native-2-context-tab-a.png'));
+    return `Recording; session ${session.sessionId.slice(0, 8)} bound to tab ${session.tabId}; 12 requests on tab A captured; context line "${line}" + "You are viewing the recorded tab."; screenshot native-2-context-tab-a.png`;
   });
 
   await step('3 switch to tab B and make a distinguishable request', async () => {
     await tabB.bringToFront();
     await sleep(500);
     await exercise(tabB, 'smoke-b');
-    await until('panel notices tab B', async () => /not recorded/.test(await text('[data-testid=other-tab-note]')));
-    ui('shot', path.resolve(evidence, 'native-3-recording-tab-b-active.png'));
-    return `tab B active; fixture server saw ${rowsFor('smoke-b').length} smoke-b requests; screenshot native-3-recording-tab-b-active.png`;
+    await until('panel notices tab B', async () => /Recording remains attached to the original tab/.test(await text('[data-testid=tab-context-note]')));
+    ui('shot', path.resolve(evidence, 'native-3-context-tab-b.png'));
+    return `tab B active; fixture server saw ${rowsFor('smoke-b').length} smoke-b requests; screenshot native-3-context-tab-b.png`;
   });
 
   await step('4 session stays on tab A, panel says so, tab B absent from capture and IndexedDB', async () => {
@@ -134,9 +138,10 @@ try {
     assert.equal(now.session.tabId, tabIds.a);
     assert.equal(now.session.state, 'recording');
     const sessionTab = await text('[data-testid=session-tab]');
-    const note = await text('[data-testid=other-tab-note]');
+    const note = (await text('[data-testid=tab-context-note]')).replace(/\s+/g, ' ');
     assert.ok(sessionTab.includes(`#${tabIds.a}`), `panel shows ${sessionTab}`);
-    assert.ok(note.includes(`tab #${tabIds.a}`) && note.includes(`#${tabIds.b}`), note);
+    assert.match(note, /^Currently viewing: .+\. Recording remains attached to the original tab\.$/);
+    assert.equal(await panel.eval(`!![...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Return to recorded tab')`), true);
     assert.match(await text('.facts'), /Recording tab/);
     assert.equal(rowsFor('smoke-b').length, 12, 'fixture log tab B rows');
     const captured = samples(now.events);
@@ -175,6 +180,6 @@ try {
   try { rmSync(profile, { recursive: true, force: true }); } catch {}
 }
 const report = lines.join('\n') + '\n';
-writeFileSync(path.join(evidence, 'smoke-native-run.md'), report);
+writeFileSync(path.join(evidence, 'native-smoke-m4t.md'), report);
 console.log(report);
 if (failures.length) { console.error('Native smoke failed'); process.exit(1); }

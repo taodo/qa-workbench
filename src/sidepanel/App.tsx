@@ -17,6 +17,7 @@ import type { BodyCategory } from '../technical/index.js';
 import { bodyAvailability } from '../technical/index.js';
 import { TechnicalFindings, technicalKey } from './Findings.js';
 import { RequestId } from './RequestId.js';
+import { TabContext } from './TabContext.js';
 
 const RENDER_LIMIT = 1000;
 
@@ -215,11 +216,9 @@ export function App() {
       <header className="head">
         <h1>QA Workbench</h1>
         {loaded && <Detail session={session} target={target} elapsed={elapsed} events={events} />}
-        {session && target && target.tabId !== session.tabId && (
+        {session && state !== 'recording' && target && target.tabId !== session.tabId && (
           <p className="hint" data-testid="other-tab-note">
-            {state === 'recording'
-              ? `Recording stays on tab #${session.tabId}. Selected tab #${target.tabId}${target.host ? ` (${target.host})` : ''} is not recorded.`
-              : `A new Start would record the selected tab #${target.tabId}${target.host ? ` (${target.host})` : ''}.`}
+            {`A new Start would record the selected tab #${target.tabId}${target.host ? ` (${target.host})` : ''}.`}
           </p>
         )}
         <section className="profile-toolbar" aria-label="Profiles">
@@ -276,6 +275,7 @@ export function App() {
             </p>
           )}
         </div>
+        {session && <TabContext session={session} />}
       </div>
       <div className="strip-notes">
         {state !== 'recording' && session && <p className="hint small">Starting a new session replaces the stored one.</p>}
