@@ -1,11 +1,11 @@
 # Task board và gates
 
-**Hiện tại:** T01 IMPLEMENTED / TESTED on m1-capture. T02 READY. Board and progress write rights returned to the lead.
+**Hiện tại:** T01 IMPLEMENTED / TESTED on m1-capture. T02 IMPLEMENTED / TESTED on m1-capture (code 6ac45cc). T03 WAIT M1 gate. TASKS.md and PROGRESS.md write rights returned to the lead.
 
 | ID | Milestone / owner đề xuất | Phạm vi được sửa khi claim | Điều kiện để đóng |
 |---|---|---|---|
 | T01 DONE | M1 / Codex | manifest, capture, fixture, contract event | Browser thật bắt đúng số request và body trên trang chính và iframe khác site theo log fixture, Stop ngừng thu, detach hiện rõ, evidence đã lọc. Ghi branch/SHA. |
-| T02 READY | M1 / Claude | side panel, session store và wiring theo contract T01 | Start/Stop từ panel, timeline network/console, mở lại panel giữ đúng session, xóa được dữ liệu. |
+| T02 DONE | M1 / Claude | side panel, session store và wiring theo contract T01 | Start/Stop từ panel, timeline network/console, mở lại panel giữ đúng session, xóa được dữ liệu. |
 | T03 WAIT M1 | M2 / Codex | profiles, rules, UI mapping cần thiết | QA lưu mapping từ panel, dùng lại sau reload. Các ca PASS/FAIL/INCONCLUSIVE/skip trong PRD đúng, cả khi thiếu hoặc trùng event. |
 | T04 WAIT M2 | M3 / Claude | findings UI, mark bug, screenshot preview, report | Copy đúng lượt FAIL, đúng phép tính. QA xem trước ảnh. Report và storage qua kiểm tra bằng token giả. |
 | T05 WAIT T04 | M3 / Tao UAT, agent đang giữ task hỗ trợ | Evidence và fix thuộc luồng MVP | Chạy trọn flow PRD trên hai luồng web khác route/schema với cùng extension build; lưu hai profile và report lỗi đúng request. |
@@ -17,3 +17,4 @@ Sau mỗi task, ghi kết quả thực tế vào PROGRESS.md và bàn giao trư�
 **Mẫu claim:** task | người giữ | branch/worktree | base SHA | target | file được ghi | thời điểm. Nếu hai phiên đang chạy, điều phối viên giao quyền ghi board cho một phiên trước khi bắt đầu.
 
 Claim: T01 | holder: Sol 6.2 (codex) | branch m1-capture / worktree D:\Project\qa-workbench | base fb5714f | target main | root scaffold, src/background, src/capture, src/normalize, src/shared, fixtures, tests, evidence/T01, TASKS.md, PROGRESS.md, Architecture.md | 2026-12-09T15:21:45.3669425+07:00
+Claim: T02 | holder: Sonnet 5.5 (claude) | branch m1-capture / worktree D:Projectqa-workbench | base 5bfa9e3 | target main | src/sidepanel, src/store, manifest.json, build config and package.json, src/background/index.ts (routing and persistence wiring only), tests, evidence/T02, TASKS.md, PROGRESS.md, Design.md/Architecture.md (documenting what is built) | 2026-12-09T08:30:06.508Z
