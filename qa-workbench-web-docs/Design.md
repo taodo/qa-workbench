@@ -18,3 +18,9 @@ Side panel là màn hình chính. QA phải vừa nhìn thấy web app vừa đ�
 - Mỗi verdict có chữ và biểu tượng, màu chỉ bổ trợ. Tab/Enter dùng được cho Start, chọn finding và Copy. Focus rõ và giữ nguyên khi event mới đến.
 - Một click Copy từ finding tạo report có expected/actual và nguồn evidence. Báo thành công hoặc lỗi clipboard rõ ràng. QA xem trước screenshot trước khi đính kèm.
 - Timeline giữ vị trí đọc khi QA đang xem lỗi cũ. Cho phép quay về event mới nhất. Mọi dữ liệu demo gắn nhãn fixture. Không đưa metrics giả vào panel thật.
+
+## M3 as built (T04)
+
+- Timeline and Findings are two views of the same session. Findings shows PASS, FAIL, INCONCLUSIVE and skipped counts, filters, and cards with expected and actual at the top. Copy report sits on the card outside the details, so it is one Tab stop and one Enter away.
+- Mark Bug note, screenshot preview and Attach or Discard live inside the opened card or timeline row. New events do not move focus or close an open card.
+- The panel was checked at 360 px: card expected, actual, route and Copy fit without horizontal scrolling.
