@@ -210,3 +210,22 @@ Giữ lịch sử theo thứ tự thời gian. Khi sửa kết luận cũ, thêm
   - dist sha256 1e62f502…4ce5. Evidence: evidence/T05/d1-onboarding.md.
 - Sửa kit UAT ở cda52b2: `npm run uat:fixtures` dùng cổng cố định 4710/4711 (đổi được bằng QAW_FIXTURE_PORT_A/B; báo lỗi rõ khi cổng bận). Profile lưu cho localhost:4710 vẫn khớp sau khi restart fixture (evidence/T05/uat-ports.md). Test tự động vẫn dùng cổng ngẫu nhiên.
 - Trạng thái: D1 IMPLEMENTED / TESTED / REVIEWED (lead). T05 UAT PENDING (Tao, vòng 2). E1–E5 và câu hỏi WebSocket chờ Tao quyết định, chưa triển khai. M3 chưa merge.
+
+## 2026-12-09 | Tao duyệt T05-E (E1–E5), WebSocket DEFERRED
+
+- Tao duyệt E1–E5 là cải tiến khả dụng và chất lượng có giới hạn trong M1–M3. WebSocket DEFERRED vào backlog, không điều tra.
+- Acceptance:
+  1. Người dùng mới có finding kỹ thuật có ý nghĩa mà không cần tạo profile.
+  2. Tách được traffic API khỏi analytics và static.
+  3. Phân biệt rõ HTTP thành công, lỗi ứng dụng và kết quả assertion.
+  4. Lọc không ảnh hưởng evidence đã lưu hay assertion.
+  5. T01–T04 vẫn PASS.
+  6. Hai profile fixture PASS qua native side panel.
+  7. Redaction và tách tab giữ nguyên.
+  8. Không có logic riêng của ứng dụng trong core.
+- Kiểm tra lúc bắt đầu: m3-evidence @ 147333a, working tree sạch, một worktree, main = e18cbb7.
+- Phân công:
+  - Sol 6.2: E1/E3 data, metadata E2 trên nhánh m3-e-data (worktree con, base là commit ghi phạm vi này). Chỉ test Playwright/headless; không chạy test native dùng chuột hệ điều hành.
+  - Sonnet 5.5 giai đoạn 1: E2 (phần không cần metadata mới), E4, E5 trên m3-evidence.
+  - Giai đoạn 2, sau khi lead hợp nhất phần của Sol: Sonnet làm lọc theo resource type/JSON/tracking, trình bày E1, cập nhật UAT guide và chạy hợp nhất toàn bộ test, gồm native.
+- Contract chung: xem Architecture.md, mục T05-E.

@@ -70,3 +70,24 @@ Run `npm run build` followed by `node tests/assertions-live.mjs` to reproduce th
 - **How the screenshot travels.** The report names the file (`qa-bug-<session>-<route>-<time>.png`). The card offers Save file (a download of the stored PNG) and Copy image (`image/png` on the clipboard). Copy report copies Markdown text only, because one paste cannot carry both reliably.
 - **Copy.** `navigator.clipboard.writeText` from a click or Enter. Success shows "Report copied to the clipboard". A rejection shows the reason and a read-only text box with the report for manual copy.
 - **Tests.** `npm test` adds `tests/report.test.mjs` and store tests. `npm run test:e2e:evidence` runs `tests/evidence.mjs` (writes `evidence/T04/`). `npm run test:smoke:native-copy` drives the native panel.
+
+## T05-E: phạm vi đã duyệt và contract chung (Tao duyệt 2026-12-09)
+
+Mục tiêu: QA kiểm thử bất kỳ web app nào cũng có kết quả hữu ích ngay, kể cả khi chưa có profile. Không thêm logic riêng của một ứng dụng vào core. WebSocket: DEFERRED (backlog).
+
+**Dữ liệu (Sol 6.2; module thuần, không UI):**
+- `src/shared/events.ts` v3, chỉ thêm field tùy chọn:
+  - `NetworkEvent.resourceType` (CDP Network.ResourceType nguyên văn, ví dụ Fetch, XHR, Document, Script, Stylesheet, Image, Font, Media, Ping, Other);
+  - `NetworkEvent.failure` = `{ errorText, canceled, blockedReason }` khi `loadingFailed`.
+  
+  Event v1/v2 vẫn đọc được.
+- `src/technical/index.ts`:
+  - `bodyAvailability(event)` → `{ category: 'json' | 'text' | 'unsupported-type' | 'empty' | 'capture-limit' | 'retrieval-failed', reason }`. Body không phải JSON không phải lỗi ứng dụng.
+  - `classifyRequest(event, { tabHost })` → `{ resourceType, isFetchXhr, isJson, isStatic, isLikelyTracking, trackingReason, isThirdParty }`. Heuristic generic: loại tài nguyên, MIME, beacon/ping, từ khóa path và host bên thứ ba. Danh sách host bỏ qua do QA cấu hình. Không có danh sách domain cố định.
+  - `technicalFindings(events)` → `TechnicalFinding[]` = `{ id, source: 'technical', kind: 'http-4xx' | 'http-5xx' | 'network-failure' | 'console-error' | 'uncaught-exception', eventId, timestamp, title, detail, evidenceRefs: [eventId] }`. Dedupe theo event id. Dữ liệu nhạy cảm đã được che như mọi evidence khác.
+
+**Giao diện (Sonnet 5.5; chỉ đọc contract trên):**
+- E2: tìm kiếm, lọc theo host, method, status, loại tài nguyên, JSON; ẩn tracking/static (tùy chọn); hiển thị bộ lọc đang bật và số hiển thị/tổng. Lọc chỉ là view: không xóa evidence, không đổi kết quả rule.
+- E4: HTTP status và verdict assertion tách bạch về hình thức. HTTP 200 không bao giờ hiển thị như PASS. Đếm checked, PASS, FAIL, INCONCLUSIVE, skipped.
+- E5: thu gọn danh sách host; rút gọn request id nhưng vẫn giữ giá trị đầy đủ để xem, copy và đưa vào report; giữ Start/Stop, profile đang dùng và finding chính luôn thấy ở 360 px.
+- Trình bày E1: finding kỹ thuật tách khỏi finding assertion; dùng được với Mark Bug và Copy report.
