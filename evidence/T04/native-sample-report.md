@@ -1,15 +1,15 @@
 # QA bug report
 
 - **Verdict:** FAIL
-- **Time:** 2026-12-09T09:39:16.563Z
-- **Request:** `GET localhost:52645/catalog/:redacted/list`
-- **Request id:** `["cd92fa4e-18b6-425e-ae02-69d1a0fe6b45","E8509E19F8896FB2DF30D37C6A099858","21208.5"]`
+- **Time:** 2026-12-09T11:50:56.003Z
+- **Request:** `GET localhost:59594/catalog/:redacted/list`
+- **Request id:** `["3cba188b-78b8-4bf2-a1d9-f364a6dfecf5","9CB30CF4EA50B2914E3A5FE81F69AF5F","6316.5"]`
 - **Status:** 200 · **Duration:** 1 ms
 - **Rule:** products is array (`type`)
 - **Expected:** `"array"`
 - **Actual:** `"string"`
 - **Reason:** Unexpected field type
-- **Session:** `cd92fa4e-18b6-425e-ae02-69d1a0fe6b45`
+- **Session:** `3cba188b-78b8-4bf2-a1d9-f364a6dfecf5`
 
 ## QA note
 

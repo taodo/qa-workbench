@@ -1,6 +1,6 @@
 # UAT launcher: fixed ports and profile survives a fixture restart
 
-- PASS launcher prints fixed URLs http://localhost:4710/ , http://127.0.0.1:4711/
+- PASS launcher prints fixed URLs http://localhost:4710/ , http://127.0.0.1:4711/ , http://localhost:4712/
 - PASS busy port: second launcher exits 1 with "Cannot start the UAT fixtures: Port 4710 for Fixture inventory is already in use. Stop the other process or set QAW_FIXTURE_PORT_A to a free port."
 - PASS profile saved with matcher host localhost:4710
 - PASS before restart, run 1: 7 checked

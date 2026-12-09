@@ -2,7 +2,7 @@
   "requests": [
     {
       "method": "GET",
-      "host": "localhost:50221",
+      "host": "localhost:61882",
       "route": "/cases/excluded",
       "status": 200,
       "category": "json",
@@ -10,7 +10,7 @@
     },
     {
       "method": "GET",
-      "host": "localhost:50221",
+      "host": "localhost:61882",
       "route": "/cases/ok",
       "status": 200,
       "category": "json",
@@ -18,7 +18,7 @@
     },
     {
       "method": "GET",
-      "host": "localhost:50221",
+      "host": "localhost:61882",
       "route": "/cases/not-found",
       "status": 404,
       "category": "json",
@@ -27,7 +27,7 @@
     },
     {
       "method": "POST",
-      "host": "localhost:50221",
+      "host": "localhost:61882",
       "route": "/cases/disconnect",
       "status": null,
       "category": "retrieval-failed",
@@ -36,7 +36,7 @@
     },
     {
       "method": "GET",
-      "host": "localhost:50221",
+      "host": "localhost:61882",
       "route": "/cases/server-error",
       "status": 500,
       "category": "json",
@@ -45,15 +45,7 @@
     },
     {
       "method": "GET",
-      "host": "localhost:50221",
-      "route": "/cases/zero-length",
-      "status": 200,
-      "category": "empty",
-      "resourceType": "Fetch"
-    },
-    {
-      "method": "GET",
-      "host": "localhost:50221",
+      "host": "localhost:61882",
       "route": "/cases/cancel",
       "status": 200,
       "category": "retrieval-failed",
@@ -62,7 +54,7 @@
     },
     {
       "method": "GET",
-      "host": "localhost:50221",
+      "host": "localhost:61882",
       "route": "/cases/no-content",
       "status": 204,
       "category": "empty",
@@ -70,24 +62,15 @@
     },
     {
       "method": "GET",
-      "host": "localhost:50221",
-      "route": "/cases/html",
+      "host": "localhost:61882",
+      "route": "/cases/zero-length",
       "status": 200,
-      "category": "text",
+      "category": "empty",
       "resourceType": "Fetch"
     },
     {
       "method": "GET",
-      "host": "localhost:50221",
-      "route": "/cases/style.css",
-      "status": 200,
-      "category": "unsupported-type",
-      "resourceType": "Stylesheet",
-      "static": true
-    },
-    {
-      "method": "GET",
-      "host": "localhost:50221",
+      "host": "localhost:61882",
       "route": "/cases/script.js",
       "status": 200,
       "category": "unsupported-type",
@@ -96,7 +79,24 @@
     },
     {
       "method": "GET",
-      "host": "localhost:50221",
+      "host": "localhost:61882",
+      "route": "/cases/style.css",
+      "status": 200,
+      "category": "unsupported-type",
+      "resourceType": "Stylesheet",
+      "static": true
+    },
+    {
+      "method": "GET",
+      "host": "localhost:61882",
+      "route": "/cases/html",
+      "status": 200,
+      "category": "text",
+      "resourceType": "Fetch"
+    },
+    {
+      "method": "GET",
+      "host": "localhost:61882",
       "route": "/cases/redirect",
       "status": 302,
       "category": "capture-limit",
@@ -104,7 +104,7 @@
     },
     {
       "method": "GET",
-      "host": "localhost:50221",
+      "host": "localhost:61882",
       "route": "/cases/image.svg",
       "status": 200,
       "category": "unsupported-type",
@@ -113,7 +113,7 @@
     },
     {
       "method": "GET",
-      "host": "127.0.0.1:50221",
+      "host": "127.0.0.1:61882",
       "route": "/collect/pixel.gif",
       "status": 200,
       "category": "unsupported-type",
@@ -124,7 +124,7 @@
     },
     {
       "method": "GET",
-      "host": "localhost:50221",
+      "host": "localhost:61882",
       "route": "/cases/font.woff2",
       "status": 200,
       "category": "unsupported-type",
@@ -133,7 +133,7 @@
     },
     {
       "method": "GET",
-      "host": "localhost:50221",
+      "host": "localhost:61882",
       "route": "/cases/redirected",
       "status": 200,
       "category": "json",
@@ -141,7 +141,7 @@
     },
     {
       "method": "POST",
-      "host": "127.0.0.1:50221",
+      "host": "127.0.0.1:61882",
       "route": "/collect/beacon",
       "status": 204,
       "category": "empty",
@@ -151,7 +151,7 @@
     },
     {
       "method": "GET",
-      "host": "localhost:50221",
+      "host": "localhost:61882",
       "route": "/cases/hold",
       "status": null,
       "category": "capture-limit",

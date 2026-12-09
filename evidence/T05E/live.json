@@ -1,10 +1,27 @@
 {
   "browser": "Chrome/159.0.8154.6",
-  "tabHost": "localhost:50221",
+  "tabHost": "localhost:61882",
   "requests": [
     {
+      "route": "/cases/disconnect",
+      "id": "[\"e7ac32a2-22e3-4178-b250-25ed592327e2\",\"203D102238564D5285B36BF4A61A5786\",\"16444.6\"]",
+      "availability": {
+        "category": "retrieval-failed",
+        "reason": "net::ERR_EMPTY_RESPONSE"
+      },
+      "flags": {
+        "resourceType": "Fetch",
+        "isFetchXhr": true,
+        "isJson": false,
+        "isStatic": false,
+        "isLikelyTracking": false,
+        "trackingReason": null,
+        "isThirdParty": false
+      }
+    },
+    {
       "route": "/cases/style.css",
-      "id": "[\"967b6f71-1f98-444c-8be3-6a65befc3ef6\",\"826876126CC53B81F16C3782F94F92E2\",\"4292.12\"]",
+      "id": "[\"e7ac32a2-22e3-4178-b250-25ed592327e2\",\"203D102238564D5285B36BF4A61A5786\",\"16444.12\"]",
       "availability": {
         "category": "unsupported-type",
         "reason": "Response type is not captured."
@@ -20,8 +37,25 @@
       }
     },
     {
+      "route": "/cases/script.js",
+      "id": "[\"e7ac32a2-22e3-4178-b250-25ed592327e2\",\"203D102238564D5285B36BF4A61A5786\",\"16444.11\"]",
+      "availability": {
+        "category": "unsupported-type",
+        "reason": "Response type is not captured."
+      },
+      "flags": {
+        "resourceType": "Script",
+        "isFetchXhr": false,
+        "isJson": false,
+        "isStatic": true,
+        "isLikelyTracking": false,
+        "trackingReason": null,
+        "isThirdParty": false
+      }
+    },
+    {
       "route": "/cases/image.svg",
-      "id": "[\"967b6f71-1f98-444c-8be3-6a65befc3ef6\",\"826876126CC53B81F16C3782F94F92E2\",\"4292.15\"]",
+      "id": "[\"e7ac32a2-22e3-4178-b250-25ed592327e2\",\"203D102238564D5285B36BF4A61A5786\",\"16444.15\"]",
       "availability": {
         "category": "unsupported-type",
         "reason": "Response type is not captured."
@@ -38,7 +72,7 @@
     },
     {
       "route": "/cases/font.woff2",
-      "id": "[\"967b6f71-1f98-444c-8be3-6a65befc3ef6\",\"826876126CC53B81F16C3782F94F92E2\",\"4292.13\"]",
+      "id": "[\"e7ac32a2-22e3-4178-b250-25ed592327e2\",\"203D102238564D5285B36BF4A61A5786\",\"16444.13\"]",
       "availability": {
         "category": "unsupported-type",
         "reason": "Response type is not captured."
@@ -54,25 +88,8 @@
       }
     },
     {
-      "route": "/cases/disconnect",
-      "id": "[\"967b6f71-1f98-444c-8be3-6a65befc3ef6\",\"826876126CC53B81F16C3782F94F92E2\",\"4292.6\"]",
-      "availability": {
-        "category": "retrieval-failed",
-        "reason": "net::ERR_EMPTY_RESPONSE"
-      },
-      "flags": {
-        "resourceType": "Fetch",
-        "isFetchXhr": true,
-        "isJson": false,
-        "isStatic": false,
-        "isLikelyTracking": false,
-        "trackingReason": null,
-        "isThirdParty": false
-      }
-    },
-    {
       "route": "/cases/redirect",
-      "id": "[\"967b6f71-1f98-444c-8be3-6a65befc3ef6\",\"826876126CC53B81F16C3782F94F92E2\",\"4292.14\"]:redirect:0",
+      "id": "[\"e7ac32a2-22e3-4178-b250-25ed592327e2\",\"203D102238564D5285B36BF4A61A5786\",\"16444.14\"]:redirect:0",
       "availability": {
         "category": "capture-limit",
         "reason": "Redirect hop body is not available."
@@ -88,59 +105,8 @@
       }
     },
     {
-      "route": "/cases/script.js",
-      "id": "[\"967b6f71-1f98-444c-8be3-6a65befc3ef6\",\"826876126CC53B81F16C3782F94F92E2\",\"4292.11\"]",
-      "availability": {
-        "category": "unsupported-type",
-        "reason": "Response type is not captured."
-      },
-      "flags": {
-        "resourceType": "Script",
-        "isFetchXhr": false,
-        "isJson": false,
-        "isStatic": true,
-        "isLikelyTracking": false,
-        "trackingReason": null,
-        "isThirdParty": false
-      }
-    },
-    {
-      "route": "/collect/pixel.gif",
-      "id": "[\"967b6f71-1f98-444c-8be3-6a65befc3ef6\",\"826876126CC53B81F16C3782F94F92E2\",\"4292.16\"]",
-      "availability": {
-        "category": "unsupported-type",
-        "reason": "Response type is not captured."
-      },
-      "flags": {
-        "resourceType": "Image",
-        "isFetchXhr": false,
-        "isJson": false,
-        "isStatic": true,
-        "isLikelyTracking": true,
-        "trackingReason": "Response is a 1×1 GIF.",
-        "isThirdParty": true
-      }
-    },
-    {
-      "route": "/cases/zero-length",
-      "id": "[\"967b6f71-1f98-444c-8be3-6a65befc3ef6\",\"826876126CC53B81F16C3782F94F92E2\",\"4292.9\"]",
-      "availability": {
-        "category": "empty",
-        "reason": "Response has no body."
-      },
-      "flags": {
-        "resourceType": "Fetch",
-        "isFetchXhr": true,
-        "isJson": true,
-        "isStatic": false,
-        "isLikelyTracking": false,
-        "trackingReason": null,
-        "isThirdParty": false
-      }
-    },
-    {
       "route": "/cases/cancel",
-      "id": "[\"967b6f71-1f98-444c-8be3-6a65befc3ef6\",\"826876126CC53B81F16C3782F94F92E2\",\"4292.7\"]",
+      "id": "[\"e7ac32a2-22e3-4178-b250-25ed592327e2\",\"203D102238564D5285B36BF4A61A5786\",\"16444.7\"]",
       "availability": {
         "category": "retrieval-failed",
         "reason": "net::ERR_ABORTED"
@@ -157,7 +123,7 @@
     },
     {
       "route": "/cases/no-content",
-      "id": "[\"967b6f71-1f98-444c-8be3-6a65befc3ef6\",\"826876126CC53B81F16C3782F94F92E2\",\"4292.8\"]",
+      "id": "[\"e7ac32a2-22e3-4178-b250-25ed592327e2\",\"203D102238564D5285B36BF4A61A5786\",\"16444.8\"]",
       "availability": {
         "category": "empty",
         "reason": "Response has no body."
@@ -173,8 +139,25 @@
       }
     },
     {
+      "route": "/cases/zero-length",
+      "id": "[\"e7ac32a2-22e3-4178-b250-25ed592327e2\",\"203D102238564D5285B36BF4A61A5786\",\"16444.9\"]",
+      "availability": {
+        "category": "empty",
+        "reason": "Response has no body."
+      },
+      "flags": {
+        "resourceType": "Fetch",
+        "isFetchXhr": true,
+        "isJson": true,
+        "isStatic": false,
+        "isLikelyTracking": false,
+        "trackingReason": null,
+        "isThirdParty": false
+      }
+    },
+    {
       "route": "/cases/not-found",
-      "id": "[\"967b6f71-1f98-444c-8be3-6a65befc3ef6\",\"826876126CC53B81F16C3782F94F92E2\",\"4292.4\"]",
+      "id": "[\"e7ac32a2-22e3-4178-b250-25ed592327e2\",\"203D102238564D5285B36BF4A61A5786\",\"16444.4\"]",
       "availability": {
         "category": "json",
         "reason": "JSON response was read."
@@ -190,8 +173,25 @@
       }
     },
     {
+      "route": "/collect/pixel.gif",
+      "id": "[\"e7ac32a2-22e3-4178-b250-25ed592327e2\",\"203D102238564D5285B36BF4A61A5786\",\"16444.16\"]",
+      "availability": {
+        "category": "unsupported-type",
+        "reason": "Response type is not captured."
+      },
+      "flags": {
+        "resourceType": "Image",
+        "isFetchXhr": false,
+        "isJson": false,
+        "isStatic": true,
+        "isLikelyTracking": true,
+        "trackingReason": "Response is a 1×1 GIF.",
+        "isThirdParty": true
+      }
+    },
+    {
       "route": "/cases/ok",
-      "id": "[\"967b6f71-1f98-444c-8be3-6a65befc3ef6\",\"826876126CC53B81F16C3782F94F92E2\",\"4292.3\"]",
+      "id": "[\"e7ac32a2-22e3-4178-b250-25ed592327e2\",\"203D102238564D5285B36BF4A61A5786\",\"16444.3\"]",
       "availability": {
         "category": "json",
         "reason": "JSON response was read."
@@ -208,7 +208,7 @@
     },
     {
       "route": "/cases/server-error",
-      "id": "[\"967b6f71-1f98-444c-8be3-6a65befc3ef6\",\"826876126CC53B81F16C3782F94F92E2\",\"4292.5\"]",
+      "id": "[\"e7ac32a2-22e3-4178-b250-25ed592327e2\",\"203D102238564D5285B36BF4A61A5786\",\"16444.5\"]",
       "availability": {
         "category": "json",
         "reason": "JSON response was read."
@@ -225,7 +225,7 @@
     },
     {
       "route": "/cases/html",
-      "id": "[\"967b6f71-1f98-444c-8be3-6a65befc3ef6\",\"826876126CC53B81F16C3782F94F92E2\",\"4292.10\"]",
+      "id": "[\"e7ac32a2-22e3-4178-b250-25ed592327e2\",\"203D102238564D5285B36BF4A61A5786\",\"16444.10\"]",
       "availability": {
         "category": "text",
         "reason": "Text response was read without retaining the text."
@@ -242,7 +242,7 @@
     },
     {
       "route": "/cases/redirected",
-      "id": "[\"967b6f71-1f98-444c-8be3-6a65befc3ef6\",\"826876126CC53B81F16C3782F94F92E2\",\"4292.14\"]",
+      "id": "[\"e7ac32a2-22e3-4178-b250-25ed592327e2\",\"203D102238564D5285B36BF4A61A5786\",\"16444.14\"]",
       "availability": {
         "category": "json",
         "reason": "JSON response was read."
@@ -259,7 +259,7 @@
     },
     {
       "route": "/collect/beacon",
-      "id": "[\"967b6f71-1f98-444c-8be3-6a65befc3ef6\",\"826876126CC53B81F16C3782F94F92E2\",\"4292.17\"]",
+      "id": "[\"e7ac32a2-22e3-4178-b250-25ed592327e2\",\"203D102238564D5285B36BF4A61A5786\",\"16444.17\"]",
       "availability": {
         "category": "empty",
         "reason": "Response has no body."
@@ -278,185 +278,113 @@
   "expectedFindings": [
     [
       "console-error",
-      "8f52df82-b4bf-49ab-a79c-1aba324e94db"
+      "02ebf5f2-f074-455a-97cd-6877dced832f"
     ],
     [
       "http-4xx",
-      "[\"967b6f71-1f98-444c-8be3-6a65befc3ef6\",\"826876126CC53B81F16C3782F94F92E2\",\"4292.4\"]"
+      "[\"e7ac32a2-22e3-4178-b250-25ed592327e2\",\"203D102238564D5285B36BF4A61A5786\",\"16444.4\"]"
     ],
     [
       "http-5xx",
-      "[\"967b6f71-1f98-444c-8be3-6a65befc3ef6\",\"826876126CC53B81F16C3782F94F92E2\",\"4292.5\"]"
+      "[\"e7ac32a2-22e3-4178-b250-25ed592327e2\",\"203D102238564D5285B36BF4A61A5786\",\"16444.5\"]"
     ],
     [
       "network-failure",
-      "[\"967b6f71-1f98-444c-8be3-6a65befc3ef6\",\"826876126CC53B81F16C3782F94F92E2\",\"4292.6\"]"
+      "[\"e7ac32a2-22e3-4178-b250-25ed592327e2\",\"203D102238564D5285B36BF4A61A5786\",\"16444.6\"]"
     ],
     [
       "uncaught-exception",
-      "930c9012-2611-4faa-ada1-673710d3af68"
+      "16cc44a4-56c0-491d-ade8-c5306e892ea3"
     ]
   ],
   "findings": [
     {
       "kind": "network-failure",
       "title": "Network failure",
-      "detail": "POST localhost:50221/cases/disconnect · net::ERR_EMPTY_RESPONSE",
-      "id": "network-failure:[\"967b6f71-1f98-444c-8be3-6a65befc3ef6\",\"826876126CC53B81F16C3782F94F92E2\",\"4292.6\"]",
+      "detail": "POST localhost:61882/cases/disconnect · net::ERR_EMPTY_RESPONSE",
+      "id": "network-failure:[\"e7ac32a2-22e3-4178-b250-25ed592327e2\",\"203D102238564D5285B36BF4A61A5786\",\"16444.6\"]",
       "source": "technical",
-      "eventId": "[\"967b6f71-1f98-444c-8be3-6a65befc3ef6\",\"826876126CC53B81F16C3782F94F92E2\",\"4292.6\"]",
-      "timestamp": 1796815843402.2,
+      "eventId": "[\"e7ac32a2-22e3-4178-b250-25ed592327e2\",\"203D102238564D5285B36BF4A61A5786\",\"16444.6\"]",
+      "timestamp": 1796817121465.727,
       "evidenceRefs": [
-        "[\"967b6f71-1f98-444c-8be3-6a65befc3ef6\",\"826876126CC53B81F16C3782F94F92E2\",\"4292.6\"]"
+        "[\"e7ac32a2-22e3-4178-b250-25ed592327e2\",\"203D102238564D5285B36BF4A61A5786\",\"16444.6\"]"
       ]
     },
     {
       "kind": "http-4xx",
       "title": "HTTP 404",
-      "detail": "GET localhost:50221/cases/not-found",
-      "id": "http-4xx:[\"967b6f71-1f98-444c-8be3-6a65befc3ef6\",\"826876126CC53B81F16C3782F94F92E2\",\"4292.4\"]",
+      "detail": "GET localhost:61882/cases/not-found",
+      "id": "http-4xx:[\"e7ac32a2-22e3-4178-b250-25ed592327e2\",\"203D102238564D5285B36BF4A61A5786\",\"16444.4\"]",
       "source": "technical",
-      "eventId": "[\"967b6f71-1f98-444c-8be3-6a65befc3ef6\",\"826876126CC53B81F16C3782F94F92E2\",\"4292.4\"]",
-      "timestamp": 1796815843401.787,
+      "eventId": "[\"e7ac32a2-22e3-4178-b250-25ed592327e2\",\"203D102238564D5285B36BF4A61A5786\",\"16444.4\"]",
+      "timestamp": 1796817121465.407,
       "evidenceRefs": [
-        "[\"967b6f71-1f98-444c-8be3-6a65befc3ef6\",\"826876126CC53B81F16C3782F94F92E2\",\"4292.4\"]"
+        "[\"e7ac32a2-22e3-4178-b250-25ed592327e2\",\"203D102238564D5285B36BF4A61A5786\",\"16444.4\"]"
+      ]
+    },
+    {
+      "kind": "http-5xx",
+      "title": "HTTP 500",
+      "detail": "GET localhost:61882/cases/server-error",
+      "id": "http-5xx:[\"e7ac32a2-22e3-4178-b250-25ed592327e2\",\"203D102238564D5285B36BF4A61A5786\",\"16444.5\"]",
+      "source": "technical",
+      "eventId": "[\"e7ac32a2-22e3-4178-b250-25ed592327e2\",\"203D102238564D5285B36BF4A61A5786\",\"16444.5\"]",
+      "timestamp": 1796817121465.503,
+      "evidenceRefs": [
+        "[\"e7ac32a2-22e3-4178-b250-25ed592327e2\",\"203D102238564D5285B36BF4A61A5786\",\"16444.5\"]"
       ]
     },
     {
       "kind": "console-error",
       "title": "Console error",
       "detail": "Fixture console error token=[REDACTED]",
-      "id": "console-error:8f52df82-b4bf-49ab-a79c-1aba324e94db",
+      "id": "console-error:02ebf5f2-f074-455a-97cd-6877dced832f",
       "source": "technical",
-      "eventId": "8f52df82-b4bf-49ab-a79c-1aba324e94db",
-      "timestamp": 1796815843472.304,
+      "eventId": "02ebf5f2-f074-455a-97cd-6877dced832f",
+      "timestamp": 1796817121497.584,
       "evidenceRefs": [
-        "8f52df82-b4bf-49ab-a79c-1aba324e94db"
+        "02ebf5f2-f074-455a-97cd-6877dced832f"
       ]
     },
     {
       "kind": "uncaught-exception",
       "title": "Uncaught exception",
       "detail": "Uncaught",
-      "id": "uncaught-exception:930c9012-2611-4faa-ada1-673710d3af68",
+      "id": "uncaught-exception:16cc44a4-56c0-491d-ade8-c5306e892ea3",
       "source": "technical",
-      "eventId": "930c9012-2611-4faa-ada1-673710d3af68",
-      "timestamp": 1796815843472.812,
+      "eventId": "16cc44a4-56c0-491d-ade8-c5306e892ea3",
+      "timestamp": 1796817121498.163,
       "evidenceRefs": [
-        "930c9012-2611-4faa-ada1-673710d3af68"
-      ]
-    },
-    {
-      "kind": "http-5xx",
-      "title": "HTTP 500",
-      "detail": "GET localhost:50221/cases/server-error",
-      "id": "http-5xx:[\"967b6f71-1f98-444c-8be3-6a65befc3ef6\",\"826876126CC53B81F16C3782F94F92E2\",\"4292.5\"]",
-      "source": "technical",
-      "eventId": "[\"967b6f71-1f98-444c-8be3-6a65befc3ef6\",\"826876126CC53B81F16C3782F94F92E2\",\"4292.5\"]",
-      "timestamp": 1796815843401.9338,
-      "evidenceRefs": [
-        "[\"967b6f71-1f98-444c-8be3-6a65befc3ef6\",\"826876126CC53B81F16C3782F94F92E2\",\"4292.5\"]"
+        "16cc44a4-56c0-491d-ade8-c5306e892ea3"
       ]
     }
   ],
   "stored": [
     {
       "version": 3,
-      "sessionId": "967b6f71-1f98-444c-8be3-6a65befc3ef6",
-      "timestamp": 1796815843271,
+      "sessionId": "e7ac32a2-22e3-4178-b250-25ed592327e2",
+      "timestamp": 1796817121307,
       "kind": "capture-status",
-      "tabId": 1632802608,
+      "tabId": 1370589825,
       "status": "started"
     },
     {
       "version": 3,
-      "sessionId": "967b6f71-1f98-444c-8be3-6a65befc3ef6",
-      "timestamp": 1796815843404.196,
-      "targetId": "826876126CC53B81F16C3782F94F92E2",
+      "sessionId": "e7ac32a2-22e3-4178-b250-25ed592327e2",
+      "timestamp": 1796817121465.727,
+      "targetId": "203D102238564D5285B36BF4A61A5786",
       "targetType": "page",
       "targetDepth": 0,
-      "frameId": "826876126CC53B81F16C3782F94F92E2",
+      "frameId": "203D102238564D5285B36BF4A61A5786",
       "frameType": "main",
       "kind": "network",
-      "id": "[\"967b6f71-1f98-444c-8be3-6a65befc3ef6\",\"826876126CC53B81F16C3782F94F92E2\",\"4292.12\"]",
-      "requestId": "4292.12",
-      "method": "GET",
-      "host": "localhost:50221",
-      "route": "/cases/style.css",
-      "status": 200,
-      "durationMs": 13.16700002644211,
-      "mimeType": "text/css",
-      "body": {
-        "status": "unreadable",
-        "reason": "unsupported-mime"
-      },
-      "resourceType": "Stylesheet"
-    },
-    {
-      "version": 3,
-      "sessionId": "967b6f71-1f98-444c-8be3-6a65befc3ef6",
-      "timestamp": 1796815843404.9539,
-      "targetId": "826876126CC53B81F16C3782F94F92E2",
-      "targetType": "page",
-      "targetDepth": 0,
-      "frameId": "826876126CC53B81F16C3782F94F92E2",
-      "frameType": "main",
-      "kind": "network",
-      "id": "[\"967b6f71-1f98-444c-8be3-6a65befc3ef6\",\"826876126CC53B81F16C3782F94F92E2\",\"4292.15\"]",
-      "requestId": "4292.15",
-      "method": "GET",
-      "host": "localhost:50221",
-      "route": "/cases/image.svg",
-      "status": 200,
-      "durationMs": 14.486000000033528,
-      "mimeType": "image/svg+xml",
-      "body": {
-        "status": "unreadable",
-        "reason": "unsupported-mime"
-      },
-      "resourceType": "Image"
-    },
-    {
-      "version": 3,
-      "sessionId": "967b6f71-1f98-444c-8be3-6a65befc3ef6",
-      "timestamp": 1796815843404.5789,
-      "targetId": "826876126CC53B81F16C3782F94F92E2",
-      "targetType": "page",
-      "targetDepth": 0,
-      "frameId": "826876126CC53B81F16C3782F94F92E2",
-      "frameType": "main",
-      "kind": "network",
-      "id": "[\"967b6f71-1f98-444c-8be3-6a65befc3ef6\",\"826876126CC53B81F16C3782F94F92E2\",\"4292.13\"]",
-      "requestId": "4292.13",
-      "method": "GET",
-      "host": "localhost:50221",
-      "route": "/cases/font.woff2",
-      "status": 200,
-      "durationMs": 58.07099997764453,
-      "mimeType": "font/woff2",
-      "body": {
-        "status": "unreadable",
-        "reason": "unsupported-mime"
-      },
-      "resourceType": "Font"
-    },
-    {
-      "version": 3,
-      "sessionId": "967b6f71-1f98-444c-8be3-6a65befc3ef6",
-      "timestamp": 1796815843402.2,
-      "targetId": "826876126CC53B81F16C3782F94F92E2",
-      "targetType": "page",
-      "targetDepth": 0,
-      "frameId": "826876126CC53B81F16C3782F94F92E2",
-      "frameType": "main",
-      "kind": "network",
-      "id": "[\"967b6f71-1f98-444c-8be3-6a65befc3ef6\",\"826876126CC53B81F16C3782F94F92E2\",\"4292.6\"]",
-      "requestId": "4292.6",
+      "id": "[\"e7ac32a2-22e3-4178-b250-25ed592327e2\",\"203D102238564D5285B36BF4A61A5786\",\"16444.6\"]",
+      "requestId": "16444.6",
       "method": "POST",
-      "host": "localhost:50221",
+      "host": "localhost:61882",
       "route": "/cases/disconnect",
       "status": null,
-      "durationMs": 63.6969999759458,
+      "durationMs": 13.495000021066517,
       "mimeType": null,
       "body": {
         "status": "unreadable",
@@ -470,45 +398,45 @@
     },
     {
       "version": 3,
-      "sessionId": "967b6f71-1f98-444c-8be3-6a65befc3ef6",
-      "timestamp": 1796815843404.781,
-      "targetId": "826876126CC53B81F16C3782F94F92E2",
+      "sessionId": "e7ac32a2-22e3-4178-b250-25ed592327e2",
+      "timestamp": 1796817121466.957,
+      "targetId": "203D102238564D5285B36BF4A61A5786",
       "targetType": "page",
       "targetDepth": 0,
-      "frameId": "826876126CC53B81F16C3782F94F92E2",
+      "frameId": "203D102238564D5285B36BF4A61A5786",
       "frameType": "main",
       "kind": "network",
-      "id": "[\"967b6f71-1f98-444c-8be3-6a65befc3ef6\",\"826876126CC53B81F16C3782F94F92E2\",\"4292.14\"]:redirect:0",
-      "requestId": "4292.14",
+      "id": "[\"e7ac32a2-22e3-4178-b250-25ed592327e2\",\"203D102238564D5285B36BF4A61A5786\",\"16444.12\"]",
+      "requestId": "16444.12",
       "method": "GET",
-      "host": "localhost:50221",
-      "route": "/cases/redirect",
-      "status": 302,
-      "durationMs": 63.27300000702962,
-      "mimeType": null,
+      "host": "localhost:61882",
+      "route": "/cases/style.css",
+      "status": 200,
+      "durationMs": 12.071000004652888,
+      "mimeType": "text/css",
       "body": {
         "status": "unreadable",
-        "reason": "redirect"
+        "reason": "unsupported-mime"
       },
-      "resourceType": "Fetch"
+      "resourceType": "Stylesheet"
     },
     {
       "version": 3,
-      "sessionId": "967b6f71-1f98-444c-8be3-6a65befc3ef6",
-      "timestamp": 1796815843403.881,
-      "targetId": "826876126CC53B81F16C3782F94F92E2",
+      "sessionId": "e7ac32a2-22e3-4178-b250-25ed592327e2",
+      "timestamp": 1796817121466.753,
+      "targetId": "203D102238564D5285B36BF4A61A5786",
       "targetType": "page",
       "targetDepth": 0,
-      "frameId": "826876126CC53B81F16C3782F94F92E2",
+      "frameId": "203D102238564D5285B36BF4A61A5786",
       "frameType": "main",
       "kind": "network",
-      "id": "[\"967b6f71-1f98-444c-8be3-6a65befc3ef6\",\"826876126CC53B81F16C3782F94F92E2\",\"4292.11\"]",
-      "requestId": "4292.11",
+      "id": "[\"e7ac32a2-22e3-4178-b250-25ed592327e2\",\"203D102238564D5285B36BF4A61A5786\",\"16444.11\"]",
+      "requestId": "16444.11",
       "method": "GET",
-      "host": "localhost:50221",
+      "host": "localhost:61882",
       "route": "/cases/script.js",
       "status": 200,
-      "durationMs": 13.988999999128282,
+      "durationMs": 11.450999998487532,
       "mimeType": "application/javascript",
       "body": {
         "status": "unreadable",
@@ -518,70 +446,93 @@
     },
     {
       "version": 3,
-      "sessionId": "967b6f71-1f98-444c-8be3-6a65befc3ef6",
-      "timestamp": 1796815843405.0789,
-      "targetId": "826876126CC53B81F16C3782F94F92E2",
+      "sessionId": "e7ac32a2-22e3-4178-b250-25ed592327e2",
+      "timestamp": 1796817121467.4438,
+      "targetId": "203D102238564D5285B36BF4A61A5786",
       "targetType": "page",
       "targetDepth": 0,
-      "frameId": "826876126CC53B81F16C3782F94F92E2",
+      "frameId": "203D102238564D5285B36BF4A61A5786",
       "frameType": "main",
       "kind": "network",
-      "id": "[\"967b6f71-1f98-444c-8be3-6a65befc3ef6\",\"826876126CC53B81F16C3782F94F92E2\",\"4292.16\"]",
-      "requestId": "4292.16",
+      "id": "[\"e7ac32a2-22e3-4178-b250-25ed592327e2\",\"203D102238564D5285B36BF4A61A5786\",\"16444.15\"]",
+      "requestId": "16444.15",
       "method": "GET",
-      "host": "127.0.0.1:50221",
-      "route": "/collect/pixel.gif",
+      "host": "localhost:61882",
+      "route": "/cases/image.svg",
       "status": 200,
-      "durationMs": 14.792000001762062,
-      "mimeType": "image/gif",
+      "durationMs": 14.164000051096082,
+      "mimeType": "image/svg+xml",
       "body": {
         "status": "unreadable",
         "reason": "unsupported-mime"
       },
-      "resourceType": "Image",
-      "isOnePixelGif": true
+      "resourceType": "Image"
     },
     {
       "version": 3,
-      "sessionId": "967b6f71-1f98-444c-8be3-6a65befc3ef6",
-      "timestamp": 1796815843403.031,
-      "targetId": "826876126CC53B81F16C3782F94F92E2",
+      "sessionId": "e7ac32a2-22e3-4178-b250-25ed592327e2",
+      "timestamp": 1796817121467.2239,
+      "targetId": "203D102238564D5285B36BF4A61A5786",
       "targetType": "page",
       "targetDepth": 0,
-      "frameId": "826876126CC53B81F16C3782F94F92E2",
+      "frameId": "203D102238564D5285B36BF4A61A5786",
       "frameType": "main",
       "kind": "network",
-      "id": "[\"967b6f71-1f98-444c-8be3-6a65befc3ef6\",\"826876126CC53B81F16C3782F94F92E2\",\"4292.9\"]",
-      "requestId": "4292.9",
+      "id": "[\"e7ac32a2-22e3-4178-b250-25ed592327e2\",\"203D102238564D5285B36BF4A61A5786\",\"16444.13\"]",
+      "requestId": "16444.13",
       "method": "GET",
-      "host": "localhost:50221",
-      "route": "/cases/zero-length",
+      "host": "localhost:61882",
+      "route": "/cases/font.woff2",
       "status": 200,
-      "durationMs": 5.666000011842698,
-      "mimeType": "application/json",
+      "durationMs": 15.04999998724088,
+      "mimeType": "font/woff2",
       "body": {
         "status": "unreadable",
-        "reason": "empty"
+        "reason": "unsupported-mime"
+      },
+      "resourceType": "Font"
+    },
+    {
+      "version": 3,
+      "sessionId": "e7ac32a2-22e3-4178-b250-25ed592327e2",
+      "timestamp": 1796817121467.353,
+      "targetId": "203D102238564D5285B36BF4A61A5786",
+      "targetType": "page",
+      "targetDepth": 0,
+      "frameId": "203D102238564D5285B36BF4A61A5786",
+      "frameType": "main",
+      "kind": "network",
+      "id": "[\"e7ac32a2-22e3-4178-b250-25ed592327e2\",\"203D102238564D5285B36BF4A61A5786\",\"16444.14\"]:redirect:0",
+      "requestId": "16444.14",
+      "method": "GET",
+      "host": "localhost:61882",
+      "route": "/cases/redirect",
+      "status": 302,
+      "durationMs": 17.40900002187118,
+      "mimeType": null,
+      "body": {
+        "status": "unreadable",
+        "reason": "redirect"
       },
       "resourceType": "Fetch"
     },
     {
       "version": 3,
-      "sessionId": "967b6f71-1f98-444c-8be3-6a65befc3ef6",
-      "timestamp": 1796815843402.694,
-      "targetId": "826876126CC53B81F16C3782F94F92E2",
+      "sessionId": "e7ac32a2-22e3-4178-b250-25ed592327e2",
+      "timestamp": 1796817121466.0251,
+      "targetId": "203D102238564D5285B36BF4A61A5786",
       "targetType": "page",
       "targetDepth": 0,
-      "frameId": "826876126CC53B81F16C3782F94F92E2",
+      "frameId": "203D102238564D5285B36BF4A61A5786",
       "frameType": "main",
       "kind": "network",
-      "id": "[\"967b6f71-1f98-444c-8be3-6a65befc3ef6\",\"826876126CC53B81F16C3782F94F92E2\",\"4292.7\"]",
-      "requestId": "4292.7",
+      "id": "[\"e7ac32a2-22e3-4178-b250-25ed592327e2\",\"203D102238564D5285B36BF4A61A5786\",\"16444.7\"]",
+      "requestId": "16444.7",
       "method": "GET",
-      "host": "localhost:50221",
+      "host": "localhost:61882",
       "route": "/cases/cancel",
       "status": 200,
-      "durationMs": 67.22500000614673,
+      "durationMs": 19.007999973837286,
       "mimeType": "application/json",
       "body": {
         "status": "unreadable",
@@ -595,21 +546,21 @@
     },
     {
       "version": 3,
-      "sessionId": "967b6f71-1f98-444c-8be3-6a65befc3ef6",
-      "timestamp": 1796815843402.8472,
-      "targetId": "826876126CC53B81F16C3782F94F92E2",
+      "sessionId": "e7ac32a2-22e3-4178-b250-25ed592327e2",
+      "timestamp": 1796817121466.158,
+      "targetId": "203D102238564D5285B36BF4A61A5786",
       "targetType": "page",
       "targetDepth": 0,
-      "frameId": "826876126CC53B81F16C3782F94F92E2",
+      "frameId": "203D102238564D5285B36BF4A61A5786",
       "frameType": "main",
       "kind": "network",
-      "id": "[\"967b6f71-1f98-444c-8be3-6a65befc3ef6\",\"826876126CC53B81F16C3782F94F92E2\",\"4292.8\"]",
-      "requestId": "4292.8",
+      "id": "[\"e7ac32a2-22e3-4178-b250-25ed592327e2\",\"203D102238564D5285B36BF4A61A5786\",\"16444.8\"]",
+      "requestId": "16444.8",
       "method": "GET",
-      "host": "localhost:50221",
+      "host": "localhost:61882",
       "route": "/cases/no-content",
       "status": 204,
-      "durationMs": 11.239999963436276,
+      "durationMs": 7.551999995484948,
       "mimeType": null,
       "body": {
         "status": "unreadable",
@@ -619,21 +570,45 @@
     },
     {
       "version": 3,
-      "sessionId": "967b6f71-1f98-444c-8be3-6a65befc3ef6",
-      "timestamp": 1796815843401.787,
-      "targetId": "826876126CC53B81F16C3782F94F92E2",
+      "sessionId": "e7ac32a2-22e3-4178-b250-25ed592327e2",
+      "timestamp": 1796817121466.269,
+      "targetId": "203D102238564D5285B36BF4A61A5786",
       "targetType": "page",
       "targetDepth": 0,
-      "frameId": "826876126CC53B81F16C3782F94F92E2",
+      "frameId": "203D102238564D5285B36BF4A61A5786",
       "frameType": "main",
       "kind": "network",
-      "id": "[\"967b6f71-1f98-444c-8be3-6a65befc3ef6\",\"826876126CC53B81F16C3782F94F92E2\",\"4292.4\"]",
-      "requestId": "4292.4",
+      "id": "[\"e7ac32a2-22e3-4178-b250-25ed592327e2\",\"203D102238564D5285B36BF4A61A5786\",\"16444.9\"]",
+      "requestId": "16444.9",
       "method": "GET",
-      "host": "localhost:50221",
+      "host": "localhost:61882",
+      "route": "/cases/zero-length",
+      "status": 200,
+      "durationMs": 7.8569999895989895,
+      "mimeType": "application/json",
+      "body": {
+        "status": "unreadable",
+        "reason": "empty"
+      },
+      "resourceType": "Fetch"
+    },
+    {
+      "version": 3,
+      "sessionId": "e7ac32a2-22e3-4178-b250-25ed592327e2",
+      "timestamp": 1796817121465.407,
+      "targetId": "203D102238564D5285B36BF4A61A5786",
+      "targetType": "page",
+      "targetDepth": 0,
+      "frameId": "203D102238564D5285B36BF4A61A5786",
+      "frameType": "main",
+      "kind": "network",
+      "id": "[\"e7ac32a2-22e3-4178-b250-25ed592327e2\",\"203D102238564D5285B36BF4A61A5786\",\"16444.4\"]",
+      "requestId": "16444.4",
+      "method": "GET",
+      "host": "localhost:61882",
       "route": "/cases/not-found",
       "status": 404,
-      "durationMs": 3.2389999832957983,
+      "durationMs": 2.0970000186935067,
       "mimeType": "application/json",
       "body": {
         "status": "read",
@@ -658,55 +633,46 @@
     },
     {
       "version": 3,
-      "sessionId": "967b6f71-1f98-444c-8be3-6a65befc3ef6",
-      "timestamp": 1796815843472.304,
-      "targetId": "826876126CC53B81F16C3782F94F92E2",
+      "sessionId": "e7ac32a2-22e3-4178-b250-25ed592327e2",
+      "timestamp": 1796817121467.539,
+      "targetId": "203D102238564D5285B36BF4A61A5786",
       "targetType": "page",
       "targetDepth": 0,
-      "frameId": "826876126CC53B81F16C3782F94F92E2",
-      "frameType": "main",
-      "kind": "console",
-      "id": "8f52df82-b4bf-49ab-a79c-1aba324e94db",
-      "source": "consoleAPICalled",
-      "level": "error",
-      "messages": [
-        "Fixture console error token=[REDACTED]"
-      ]
-    },
-    {
-      "version": 3,
-      "sessionId": "967b6f71-1f98-444c-8be3-6a65befc3ef6",
-      "timestamp": 1796815843472.812,
-      "targetId": "826876126CC53B81F16C3782F94F92E2",
-      "targetType": "page",
-      "targetDepth": 0,
-      "frameId": "826876126CC53B81F16C3782F94F92E2",
-      "frameType": "main",
-      "kind": "console",
-      "id": "930c9012-2611-4faa-ada1-673710d3af68",
-      "source": "exceptionThrown",
-      "level": "error",
-      "messages": [
-        "Uncaught"
-      ]
-    },
-    {
-      "version": 3,
-      "sessionId": "967b6f71-1f98-444c-8be3-6a65befc3ef6",
-      "timestamp": 1796815843401.32,
-      "targetId": "826876126CC53B81F16C3782F94F92E2",
-      "targetType": "page",
-      "targetDepth": 0,
-      "frameId": "826876126CC53B81F16C3782F94F92E2",
+      "frameId": "203D102238564D5285B36BF4A61A5786",
       "frameType": "main",
       "kind": "network",
-      "id": "[\"967b6f71-1f98-444c-8be3-6a65befc3ef6\",\"826876126CC53B81F16C3782F94F92E2\",\"4292.3\"]",
-      "requestId": "4292.3",
+      "id": "[\"e7ac32a2-22e3-4178-b250-25ed592327e2\",\"203D102238564D5285B36BF4A61A5786\",\"16444.16\"]",
+      "requestId": "16444.16",
       "method": "GET",
-      "host": "localhost:50221",
+      "host": "127.0.0.1:61882",
+      "route": "/collect/pixel.gif",
+      "status": 200,
+      "durationMs": 14.176999975461513,
+      "mimeType": "image/gif",
+      "body": {
+        "status": "unreadable",
+        "reason": "unsupported-mime"
+      },
+      "resourceType": "Image",
+      "isOnePixelGif": true
+    },
+    {
+      "version": 3,
+      "sessionId": "e7ac32a2-22e3-4178-b250-25ed592327e2",
+      "timestamp": 1796817121465.168,
+      "targetId": "203D102238564D5285B36BF4A61A5786",
+      "targetType": "page",
+      "targetDepth": 0,
+      "frameId": "203D102238564D5285B36BF4A61A5786",
+      "frameType": "main",
+      "kind": "network",
+      "id": "[\"e7ac32a2-22e3-4178-b250-25ed592327e2\",\"203D102238564D5285B36BF4A61A5786\",\"16444.3\"]",
+      "requestId": "16444.3",
+      "method": "GET",
+      "host": "localhost:61882",
       "route": "/cases/ok",
       "status": 200,
-      "durationMs": 3.512999974191189,
+      "durationMs": 2.244999981485307,
       "mimeType": "application/json",
       "body": {
         "status": "read",
@@ -731,21 +697,21 @@
     },
     {
       "version": 3,
-      "sessionId": "967b6f71-1f98-444c-8be3-6a65befc3ef6",
-      "timestamp": 1796815843401.9338,
-      "targetId": "826876126CC53B81F16C3782F94F92E2",
+      "sessionId": "e7ac32a2-22e3-4178-b250-25ed592327e2",
+      "timestamp": 1796817121465.503,
+      "targetId": "203D102238564D5285B36BF4A61A5786",
       "targetType": "page",
       "targetDepth": 0,
-      "frameId": "826876126CC53B81F16C3782F94F92E2",
+      "frameId": "203D102238564D5285B36BF4A61A5786",
       "frameType": "main",
       "kind": "network",
-      "id": "[\"967b6f71-1f98-444c-8be3-6a65befc3ef6\",\"826876126CC53B81F16C3782F94F92E2\",\"4292.5\"]",
-      "requestId": "4292.5",
+      "id": "[\"e7ac32a2-22e3-4178-b250-25ed592327e2\",\"203D102238564D5285B36BF4A61A5786\",\"16444.5\"]",
+      "requestId": "16444.5",
       "method": "GET",
-      "host": "localhost:50221",
+      "host": "localhost:61882",
       "route": "/cases/server-error",
       "status": 500,
-      "durationMs": 6.265999982133508,
+      "durationMs": 10.731999995186925,
       "mimeType": "application/json",
       "body": {
         "status": "read",
@@ -770,21 +736,21 @@
     },
     {
       "version": 3,
-      "sessionId": "967b6f71-1f98-444c-8be3-6a65befc3ef6",
-      "timestamp": 1796815843403.1602,
-      "targetId": "826876126CC53B81F16C3782F94F92E2",
+      "sessionId": "e7ac32a2-22e3-4178-b250-25ed592327e2",
+      "timestamp": 1796817121466.376,
+      "targetId": "203D102238564D5285B36BF4A61A5786",
       "targetType": "page",
       "targetDepth": 0,
-      "frameId": "826876126CC53B81F16C3782F94F92E2",
+      "frameId": "203D102238564D5285B36BF4A61A5786",
       "frameType": "main",
       "kind": "network",
-      "id": "[\"967b6f71-1f98-444c-8be3-6a65befc3ef6\",\"826876126CC53B81F16C3782F94F92E2\",\"4292.10\"]",
-      "requestId": "4292.10",
+      "id": "[\"e7ac32a2-22e3-4178-b250-25ed592327e2\",\"203D102238564D5285B36BF4A61A5786\",\"16444.10\"]",
+      "requestId": "16444.10",
       "method": "GET",
-      "host": "localhost:50221",
+      "host": "localhost:61882",
       "route": "/cases/html",
       "status": 200,
-      "durationMs": 11.52100000763312,
+      "durationMs": 13.330999994650483,
       "mimeType": "text/html",
       "body": {
         "status": "read",
@@ -794,21 +760,55 @@
     },
     {
       "version": 3,
-      "sessionId": "967b6f71-1f98-444c-8be3-6a65befc3ef6",
-      "timestamp": 1796815843468.084,
-      "targetId": "826876126CC53B81F16C3782F94F92E2",
+      "sessionId": "e7ac32a2-22e3-4178-b250-25ed592327e2",
+      "timestamp": 1796817121497.584,
+      "targetId": "203D102238564D5285B36BF4A61A5786",
       "targetType": "page",
       "targetDepth": 0,
-      "frameId": "826876126CC53B81F16C3782F94F92E2",
+      "frameId": "203D102238564D5285B36BF4A61A5786",
+      "frameType": "main",
+      "kind": "console",
+      "id": "02ebf5f2-f074-455a-97cd-6877dced832f",
+      "source": "consoleAPICalled",
+      "level": "error",
+      "messages": [
+        "Fixture console error token=[REDACTED]"
+      ]
+    },
+    {
+      "version": 3,
+      "sessionId": "e7ac32a2-22e3-4178-b250-25ed592327e2",
+      "timestamp": 1796817121498.163,
+      "targetId": "203D102238564D5285B36BF4A61A5786",
+      "targetType": "page",
+      "targetDepth": 0,
+      "frameId": "203D102238564D5285B36BF4A61A5786",
+      "frameType": "main",
+      "kind": "console",
+      "id": "16cc44a4-56c0-491d-ade8-c5306e892ea3",
+      "source": "exceptionThrown",
+      "level": "error",
+      "messages": [
+        "Uncaught"
+      ]
+    },
+    {
+      "version": 3,
+      "sessionId": "e7ac32a2-22e3-4178-b250-25ed592327e2",
+      "timestamp": 1796817121484.7751,
+      "targetId": "203D102238564D5285B36BF4A61A5786",
+      "targetType": "page",
+      "targetDepth": 0,
+      "frameId": "203D102238564D5285B36BF4A61A5786",
       "frameType": "main",
       "kind": "network",
-      "id": "[\"967b6f71-1f98-444c-8be3-6a65befc3ef6\",\"826876126CC53B81F16C3782F94F92E2\",\"4292.14\"]",
-      "requestId": "4292.14",
+      "id": "[\"e7ac32a2-22e3-4178-b250-25ed592327e2\",\"203D102238564D5285B36BF4A61A5786\",\"16444.14\"]",
+      "requestId": "16444.14",
       "method": "GET",
-      "host": "localhost:50221",
+      "host": "localhost:61882",
       "route": "/cases/redirected",
       "status": 200,
-      "durationMs": 2.6240000152029097,
+      "durationMs": 3.153999976348132,
       "mimeType": "application/json",
       "body": {
         "status": "read",
@@ -833,21 +833,21 @@
     },
     {
       "version": 3,
-      "sessionId": "967b6f71-1f98-444c-8be3-6a65befc3ef6",
-      "timestamp": 1796815843472.06,
-      "targetId": "826876126CC53B81F16C3782F94F92E2",
+      "sessionId": "e7ac32a2-22e3-4178-b250-25ed592327e2",
+      "timestamp": 1796817121497.288,
+      "targetId": "203D102238564D5285B36BF4A61A5786",
       "targetType": "page",
       "targetDepth": 0,
-      "frameId": "826876126CC53B81F16C3782F94F92E2",
+      "frameId": "203D102238564D5285B36BF4A61A5786",
       "frameType": "main",
       "kind": "network",
-      "id": "[\"967b6f71-1f98-444c-8be3-6a65befc3ef6\",\"826876126CC53B81F16C3782F94F92E2\",\"4292.17\"]",
-      "requestId": "4292.17",
+      "id": "[\"e7ac32a2-22e3-4178-b250-25ed592327e2\",\"203D102238564D5285B36BF4A61A5786\",\"16444.17\"]",
+      "requestId": "16444.17",
       "method": "POST",
-      "host": "127.0.0.1:50221",
+      "host": "127.0.0.1:61882",
       "route": "/collect/beacon",
       "status": 204,
-      "durationMs": 3.5090000019408762,
+      "durationMs": 2.157999959308654,
       "mimeType": "text/plain",
       "body": {
         "status": "unreadable",
@@ -857,39 +857,39 @@
     },
     {
       "version": 3,
-      "sessionId": "967b6f71-1f98-444c-8be3-6a65befc3ef6",
-      "timestamp": 1796815843568,
+      "sessionId": "e7ac32a2-22e3-4178-b250-25ed592327e2",
+      "timestamp": 1796817121522,
       "kind": "capture-status",
-      "tabId": 1632802608,
+      "tabId": 1370589825,
       "status": "stopped"
     }
   ],
   "interrupted": [
     {
       "version": 3,
-      "sessionId": "f5e8fda7-2c05-4465-97b8-d3da185c9b5e",
-      "timestamp": 1796815843612,
+      "sessionId": "e450bd8d-db39-4b58-a13b-4c2da861f6d8",
+      "timestamp": 1796817121548,
       "kind": "capture-status",
-      "tabId": 1632802608,
+      "tabId": 1370589825,
       "status": "started"
     },
     {
       "version": 3,
-      "sessionId": "f5e8fda7-2c05-4465-97b8-d3da185c9b5e",
-      "timestamp": 1796815843621.8008,
-      "targetId": "826876126CC53B81F16C3782F94F92E2",
+      "sessionId": "e450bd8d-db39-4b58-a13b-4c2da861f6d8",
+      "timestamp": 1796817121555.016,
+      "targetId": "203D102238564D5285B36BF4A61A5786",
       "targetType": "page",
       "targetDepth": 0,
-      "frameId": "826876126CC53B81F16C3782F94F92E2",
+      "frameId": "203D102238564D5285B36BF4A61A5786",
       "frameType": "main",
       "kind": "network",
-      "id": "[\"f5e8fda7-2c05-4465-97b8-d3da185c9b5e\",\"826876126CC53B81F16C3782F94F92E2\",\"4292.18\"]",
-      "requestId": "4292.18",
+      "id": "[\"e450bd8d-db39-4b58-a13b-4c2da861f6d8\",\"203D102238564D5285B36BF4A61A5786\",\"16444.18\"]",
+      "requestId": "16444.18",
       "method": "GET",
-      "host": "localhost:50221",
+      "host": "localhost:61882",
       "route": "/cases/hold",
       "status": null,
-      "durationMs": 7.199218729510903,
+      "durationMs": 70.98388671875,
       "mimeType": null,
       "body": {
         "status": "unreadable",
@@ -899,10 +899,10 @@
     },
     {
       "version": 3,
-      "sessionId": "f5e8fda7-2c05-4465-97b8-d3da185c9b5e",
-      "timestamp": 1796815843630,
+      "sessionId": "e450bd8d-db39-4b58-a13b-4c2da861f6d8",
+      "timestamp": 1796817121626,
       "kind": "capture-status",
-      "tabId": 1632802608,
+      "tabId": 1370589825,
       "status": "interrupted",
       "reason": "target_closed"
     }
