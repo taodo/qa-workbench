@@ -91,3 +91,42 @@ Mục tiêu: QA kiểm thử bất kỳ web app nào cũng có kết quả hữu
 - E4: HTTP status và verdict assertion tách bạch về hình thức. HTTP 200 không bao giờ hiển thị như PASS. Đếm checked, PASS, FAIL, INCONCLUSIVE, skipped.
 - E5: thu gọn danh sách host; rút gọn request id nhưng vẫn giữ giá trị đầy đủ để xem, copy và đưa vào report; giữ Start/Stop, profile đang dùng và finding chính luôn thấy ở 360 px.
 - Trình bày E1: finding kỹ thuật tách khỏi finding assertion; dùng được với Mark Bug và Copy report.
+
+## M4 API Workspace: phạm vi đã duyệt và contract (Tao duyệt 2026-12-09)
+
+Mục tiêu: QA chọn một request API đã thu trong lúc test web, xem chi tiết, mở trong API Workspace, sửa, gửi lại có chủ ý, so sánh với response gốc, lưu hoặc export. Không xây bản thay thế Postman. Generic cho mọi web app. M5 và M6 chưa mở; so sánh ở M4 chỉ là request gốc với lần gửi lại của nó.
+
+**Ranh giới dữ liệu (quyết định của lead trong phạm vi F1, không làm yếu masking):**
+- Event v3 không đổi. Chi tiết inspect là một bản ghi riêng `RequestDetail`, keyed theo network event id, chỉ cho request Fetch/XHR của tab đang thu. Bản ghi xóa cùng session (Clear, Start mới).
+- Giữ: method, URL gồm scheme, host và path (path qua `redactPath`), query param (tên + giá trị đã mask), request header và response header (tên + giá trị đã mask), request body JSON/text/form, response body JSON/text. Body có giới hạn kích thước. Vượt giới hạn thì ghi `truncated`, không im lặng.
+- Mask: header nhạy cảm (authorization, cookie, set-cookie, proxy-authorization và mọi tên chứa token, secret, session, auth, key, csrf/xsrf, password, signature) thay bằng placeholder `{{redacted:<tên>}}`. Giá trị và key JSON dùng cùng một bộ mask với normalize/report, gom về một module dùng chung. Cookie từ ExtraInfo không bao giờ được đọc.
+- Mỗi phần có trạng thái: `captured` | `redacted` | `unavailable` (kèm lý do) | `unsupported` (kèm content type).
+
+**Gửi request (F3):**
+- Chỉ gửi khi QA bấm Send: một request mỗi lần bấm, không tự chạy nền, không retry tự động.
+- Chạy từ service worker bằng `fetch` với `credentials: 'omit'` và `redirect: 'follow'`. Không dùng cookie của trang, không chạy trong tab.
+- Header chỉ gồm những gì trong draft. Placeholder `{{redacted:…}}` chưa được QA điền thì Send bị chặn, kèm giải thích. Không bao giờ tự khôi phục giá trị đã mask.
+- Phải ủy quyền origin: QA bấm cho phép origin (manifest `optional_host_permissions` http/https, `chrome.permissions.request` gọi trong cú click). Origin chưa được Chrome cấp thì không gửi.
+- Method khác GET/HEAD/OPTIONS cần xác nhận rõ trước khi gửi.
+- Kết quả: `success` (có HTTP response thật, mọi status) | `timeout` | `network-error` | `blocked` (lý do: thiếu quyền, placeholder chưa điền, header bị trình duyệt cấm, cần xác nhận).
+- Lỗi network giải thích các khả năng (DNS, kết nối, TLS, CORS hoặc preflight, trình duyệt chặn) mà không đoán bừa. 401/403 gợi ý về xác thực và quyền.
+- Response replay được mask như response gốc trước khi hiển thị hoặc lưu.
+
+**So sánh (F4):** status, duration, các path JSON có hoặc vắng, kiểu, giá trị. Giá trị đã mask hoặc không có là "không so sánh được", không coi là thay đổi. Kết quả là quan sát, không phải verdict; assertion profile vẫn là nguồn verdict.
+
+**Lưu và export (F5):**
+- Store `savedRequests` (IndexedDB v4): tên, method, URL, query, header, body, nguồn (event id gốc nếu có), thời điểm tạo và sửa. Không xóa theo session.
+- Header nhạy cảm và giá trị QA tự điền cho placeholder không bao giờ được lưu: lưu lại chính placeholder.
+- Export cURL và Postman Collection v2.1 chỉ dùng dữ liệu đã sanitize. Placeholder trở thành biến (`{{redacted_authorization}}` trong Postman; `$QAW_REDACTED_AUTHORIZATION` hoặc giá trị placeholder trong cURL).
+
+**Tách tab (M4-T, Sonnet):**
+- Panel luôn cho thấy tab đang thu (tiêu đề an toàn, hostname) và tab đang xem, cùng câu "đang xem tab được thu" hoặc "đang xem tab khác; capture vẫn gắn với tab gốc".
+- Nút quay về tab được thu.
+- Tab đóng hoặc detach theo vòng đời capture hiện có.
+- Không tự đổi tab đích, không đổi capture engine.
+
+**Chia việc:**
+- Sol 6.2: `src/workspace/` mới (types, model, validation, send, compare, export); capture chi tiết trong recorder/normalize; store v4; route `workspace.*` trong background; manifest `optional_host_permissions`; fixture API mới; test core và live.
+- Sonnet 5.5: `src/sidepanel/` (Workspace UI, inspector, editor, Send, so sánh, saved requests, M4-T), test UI, UAT guide.
+- Contract cụ thể nằm trong `src/workspace/types.ts`. Sol commit file này trước để Sonnet làm song song.
+

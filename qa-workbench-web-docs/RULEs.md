@@ -9,3 +9,4 @@
 - Core, UI và gates dùng khái niệm web chung. Route, tên field và quy tắc riêng của sản phẩm chỉ thuộc profile hoặc fixture. Kiểm tra thay profile trên cùng bản build khi nghiệm thu.
 - MVP chỉ quan sát tab test do QA chọn. Không tự login, replay, sửa giao dịch hoặc chạy tải. Xử lý local. Chỉ giữ dữ liệu cần cho rule. Loại credential, cookie, token, định danh riêng tư trước khi lưu hoặc copy. Ảnh cần người dùng xem trước.
 - Thiếu bằng chứng ghi INCONCLUSIVE hoặc BLOCKED. Phân biệt test fixture, browser thật và UAT. Chỉ ghi INTEGRATED khi có SHA ở nhánh đích, RELEASED khi có bằng chứng phát hành.
+- Ngoại lệ đã duyệt cho M4 (Tao, 2026-12-09): API Workspace được gửi lại request khi QA bấm Send, mỗi lần một request, chỉ tới origin QA đã ủy quyền, không dùng cookie hay credential đã mask. Ngoài ra vẫn không tự login, không sửa giao dịch tự động và không chạy tải.
