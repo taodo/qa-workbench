@@ -24,3 +24,18 @@ Giữ lịch sử theo thứ tự thời gian. Khi sửa kết luận cũ, thêm
 ## 2026-12-09 | Hiệu chỉnh phạm vi theo owner
 
 Đã sửa sáu tài liệu về phạm vi web generic. UAT kiểm tra đổi profile trên cùng bản build. T01 vẫn READY, chưa claim. Đây là thay đổi tài liệu; chưa chạy extension hoặc UAT.
+
+## 2026-12-09 | T01 live capture
+
+- Sol 6.2 (codex) implemented the MV3 capture service worker, event normalization and redaction, the versioned contract, and the independent fixture and acceptance runner.
+- Branch: m1-capture. Worktree: D:\Project\qa-workbench. Base: fb5714f. Tested implementation: 7ebbdad784876e9e36c876cfaff4f1dccdc6b87b. Integration target: main.
+- Windows, Node 24.20.0, Chrome for Testing 159.0.8154.6 at `D:\DevTools\PlaywrightBrowsers\chromium-1255\chrome-win64\chrome.exe`. Setup: `npm ci` and `npx playwright install chromium --no-shell`. Run: `npm run test:e2e`. The three normalization tests also passed with `npm test`.
+- **a PASS, main / child / nested.** Each frame expected 4 requests and captured 4. Methods, normalized routes, HTTP statuses, and target depths matched.
+- **b PASS, main / child / nested.** Each frame matched all 3 JSON sample values, retained 2 distinct identities for the repeated route, and marked 1 binary response unreadable with `unsupported-mime`.
+- **c PASS, main / child / nested.** Each frame sent 4 server-observed requests after Stop. Capture added 0.
+- **d PASS, main / child / nested.** A second capture observed 4 requests per frame before the selected tab closed. The final event was `interrupted` with reason `target_closed` and a timestamp. Each frame sent 4 requests from a new tab after the detach. Capture added 0.
+- **e PASS, all frames.** The three filtered artifacts contained zero fixture token, cookie, or query markers. The allowlisted sensitive JSON key was masked.
+- **f PASS, main / child / nested.** Each frame captured its log, console error, and uncaught exception. Another tab generated 12 server-observed requests during capture, with 0 captured.
+- Evidence: `evidence/T01/captured-events.json`, `evidence/T01/fixture-log.json`, and `evidence/T01/comparison.md`. The fixture log covers its `/sample/` routes. The T02 handoff is the ten-point Event contract section in Architecture.md and `src/shared/events.ts`.
+- Status: IMPLEMENTED / TESTED. Tab closure is the verified external detach path. Infobar Cancel, DevTools conflicts, worker suspension, and UAT were not exercised. Generic pathname segments are retained, so a credential embedded in a pathname is outside the verified redaction cases. The worker snapshot is in memory.
+- T02 is READY for Sonnet. The lead receives TASKS.md and PROGRESS.md write rights. Tao owns integration.
