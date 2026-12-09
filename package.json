@@ -11,6 +11,7 @@
     "test:e2e:evidence": "npm run build && node tests/evidence.mjs",
     "test:smoke:native-copy": "npm run build && node tests/native-copy.mjs",
     "test:smoke:native": "npm run build && node tests/native-smoke.mjs",
+    "test:d1": "npm run build && node tests/d1-onboarding.mjs",
     "test:agent-uat": "npm run build && node tests/agent-uat.mjs",
     "uat:fixtures": "npm run build && node fixtures/uat-launch.mjs"
   },

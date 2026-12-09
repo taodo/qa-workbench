@@ -1,21 +1,21 @@
 # Hướng dẫn UAT – QA Workbench (khoảng 1 trang)
 
-Dữ liệu trong 2 flow mẫu là **dữ liệu giả (fixture)**, không phải dữ liệu thật.
+Dữ liệu 2 flow mẫu là **dữ liệu giả (fixture)**. Mọi thao tác dùng nút trên trang và trong panel, **không cần DevTools**.
 
 ## 0. Chuẩn bị
-1. Mở terminal ở thư mục dự án, chạy **một lệnh**: `npm run uat:fixtures`
-   (tự build `dist/` và bật 2 flow, in ra 2 URL; để cửa sổ này chạy, Ctrl+C để tắt).
-2. Cài extension: Chrome (hoặc Chrome for Testing) → `chrome://extensions` → bật **Developer mode** → **Load unpacked** → chọn thư mục `dist/`.
-3. Ghim biểu tượng QA Workbench lên thanh công cụ. Bấm biểu tượng để mở side panel.
-4. Điền Chrome version + build SHA vào `uat/UAT-result.md`.
+1. Chạy **một lệnh**: `npm run uat:fixtures` (tự build `dist/`, bật 2 flow, in 2 URL; Ctrl+C để tắt).
+2. Chrome → `chrome://extensions` → bật **Developer mode** → **Load unpacked** → chọn `dist/`. Ghim biểu tượng QA Workbench; bấm biểu tượng để mở side panel.
+3. Điền Chrome version + build SHA vào `uat/UAT-result.md`.
 
-## 1. Flow A – Fixture inventory (URL "Flow A" in ra ở bước 0)
-1. Mở URL Flow A ở tab 1. Mở side panel. Ở ô **Capture profile** chọn *(none / Sample capture)*, bấm **Start recording**.
-2. Trên trang bấm nút **1. Sample (fixture)** (đợi dòng "Done"), rồi bấm **Stop recording** trong panel. Không cần mở DevTools.
-3. Ở Timeline, mở dòng `GET …/catalog/:redacted/list` → **Map this request**. Tên profile "Fixture inventory"; tick `products (array)`, `batch (number)`, `reported (number)`; thêm 3 assertion: *type* (products = array), *required* (products), *compare* (counterpart `GET /ledger/check`, link `batch` ↔ `origin`, value `reported` ↔ `quantity`) → **Save profile**.
-   *Lưu ý: route hiện `/catalog/:redacted/list` dù URL thật là `/catalog/v1.2.3/list` – đúng thiết kế (M1 che đoạn path dạng token/có dấu chấm), không phải lỗi.*
-4. Chọn profile vừa tạo, bấm **Start recording**, trên trang bấm **2. Run fixture**.
-5. Kết quả mong đợi (mỗi request: type, required, compare):
+## 1. Flow A – Fixture inventory
+1. Mở URL Flow A. Mở panel. **Kiểm tra:** dòng chế độ ghi *"Monitoring only: no assertions run"*, ô **Capture profile** = *No profile (monitoring only)*, có nút **Create profile** cạnh nút Start.
+2. Bấm **Create profile** (chưa có request nên panel nhắc *"Record once, then pick a JSON request to map"*) → **Close**.
+3. Bấm **Start recording**. Trên trang bấm **1. Sample (fixture)** (đợi "Done"). Bấm **Stop recording**. Tab **Findings** phải ghi *"No assertions ran … This is not a pass"* (chưa có profile thì không có kiểm tra nào).
+4. Bấm **Create profile** → trong danh sách chọn `GET …/catalog/:redacted/list` → **Map this request**. (Cách khác: nút **Map this request** ngay dưới dòng đó ở Timeline.)
+   *Lưu ý: route hiện `:redacted` dù URL thật là `/catalog/v1.2.3/list` – đúng thiết kế (M1 che đoạn path dạng token/có dấu chấm), không phải lỗi.*
+5. Đặt **Profile name** = `Fixture inventory`; tick `products (array)`, `batch (number)`, `reported (number)`. Thêm 3 assertion bằng **Add assertion**: *Field type* (products, array), *Required field* (products), *Compare requests* (Counterpart sample `GET /ledger/check`; Link `batch` ↔ `origin`; Value `reported` ↔ `quantity`; Relation Equal). Bấm **Save profile**.
+6. **Kiểm tra:** ô Capture profile có `Fixture inventory`, dòng chế độ ghi *"Validating: profile Fixture inventory · 3 assertions · matches GET …"*.
+7. Bấm **Start new session**, trên trang bấm **2. Run fixture**. Kết quả mong đợi (type / required / compare):
 
 | # | Tình huống | type | required | compare |
 |---|---|---|---|---|
@@ -27,24 +27,22 @@ Dữ liệu trong 2 flow mẫu là **dữ liệu giả (fixture)**, không phả
 | 6 | counterpart mơ hồ | PASS | PASS | INCONCLUSIVE |
 | 7 | so sánh lệch | PASS | PASS | FAIL |
 
-   Panel hiện "7 checked · 3 FAIL · 7 skipped".
-6. Tab **Findings** → mở thẻ **#2 (sai kiểu, rule type)** → gõ ghi chú ngắn → **Mark as bug** → **Take screenshot** (xem preview) → **Attach screenshot** → **Copy report**. Dán vào nơi bất kỳ: báo cáo phải nêu đúng request #2 (Verdict FAIL, Expected `"array"`, Actual `"string"`), có ghi chú và tên file ảnh, **không** có token.
-7. Làm tương tự với **#7 (so sánh lệch)**: Expected `{"relation":"eq","value":8}`, Actual `12`, có Counterpart.
-8. Bấm **Stop recording**, rồi bấm **3. After Stop (fixture)** trên trang → số event **không đổi**.
+   Panel: "7 checked · 3 FAIL · 7 skipped".
+8. Tab **Findings** → mở thẻ **#2 (sai kiểu)** → gõ ghi chú → **Mark as bug** → **Take screenshot** → **Attach screenshot** → **Copy report**; dán ra nơi khác: phải nêu đúng request #2 (FAIL, Expected `"array"`, Actual `"string"`), có ghi chú, tên file ảnh, **không** có token. Lặp lại với **#7**: Expected `{"relation":"eq","value":8}`, Actual `12`, có Counterpart.
+9. **Stop recording**, rồi bấm **3. After Stop (fixture)** → số event **không đổi**.
 
-## 2. Flow B – Fixture reservations (URL "Flow B")
-Làm lại bước 1–8 trên URL Flow B (host `127.0.0.1`). Khác: dòng cần map là `GET …/reservations/32/manifest`; đổi **Route** thành `/reservations/:group/manifest`; tick `seats (array)`, `group (number)`, `available (number)`; counterpart `GET /allocations/summary`, link `group` ↔ `booking`, value `available` ↔ `allocation`. Bảng kết quả mong đợi giống Flow A.
-**Đổi profile không reload extension:** ở ô Capture profile chọn "Fixture reservations" (rồi chọn lại "Fixture inventory" được).
+## 2. Flow B – Fixture reservations
+Mở URL Flow B (host `127.0.0.1`) và làm lại 1–9: Create profile chọn `GET …/reservations/32/manifest`; đổi **Route** thành `/reservations/:group/manifest`; tên `Fixture reservations`; tick `seats (array)`, `group (number)`, `available (number)`; Counterpart `GET /allocations/summary`, Link `group` ↔ `booking`, Value `available` ↔ `allocation`. Bảng mong đợi giống Flow A. **Đổi profile** bằng ô Capture profile, không reload extension.
+**Kiểm tra "No match":** ở Flow B chọn profile `Fixture inventory`, Start, bấm **2. Run fixture** → panel hiện *"No match yet: no assertions ran"*, nêu số request đã thấy, profile đòi route nào so với route đã thấy, và nút **Pick a sample to map** / **Edit profile**. Đây không phải "pass".
 
-## 3. Kiểm tra tab A/B
-Mở 2 tab (A = Flow A, B = Flow B). Bắt đầu ghi ở tab A. Chuyển sang tab B: panel vẫn hiển thị phiên của tab A (có ghi chú về tab khác), request ở tab B **không** vào phiên A. Bấm Stop.
+## 3. Tab A/B
+Mở 2 tab (A = Flow A, B = Flow B). Start ở tab A, chuyển sang tab B: panel vẫn là phiên tab A (có ghi chú), request tab B **không** vào phiên A. Stop.
 
-## 4. (Tùy chọn) Chạy trên web app thật của bạn
-Mở web app, **Start recording** không chọn profile, thao tác 1 lần, **Stop**, ở Timeline chọn request cần kiểm → **Map this request** → tick field cần kiểm + thêm assertion → **Save profile**. Rồi chọn profile, **Start**, thao tác lại, xem verdict và Findings. Không đưa token/mật khẩu thật vào ghi chú (tool che JWT/bearer/email nhưng đừng dựa vào đó).
+## 4. (Tùy chọn) Web app thật
+Mở web app, **Start recording** (No profile), thao tác 1 lần, **Stop**, **Create profile** → chọn request JSON cần kiểm → tick field + thêm assertion → **Save profile**; rồi chọn profile, **Start new session**, thao tác lại. Không gõ token/mật khẩu thật vào ghi chú.
 
-## 5. Agent KHÔNG kiểm được (cần bạn thử hoặc bỏ qua có chủ đích)
-- Ghi khi **DevTools đang mở** (tùy chọn): luồng chính không dùng DevTools; nếu muốn thử, mở DevTools rồi lặp lại 1 flow (các hàm `sampleFixture()`, `runFixture()`, `afterStop()` cũng chạy được trong Console).
-- Bấm **Cancel** trên thanh thông báo debugger của Chrome ("… started debugging this browser") khi đang ghi.
-- Timeline **> 1000 dòng**.
-- Nâng cấp DB **v1 → v3** (profile đã có từ bản cũ).
-- **Độ chính xác matcher:** M1 che các đoạn path trông như token/có dấu chấm (vd `v1.2.3` → `:redacted`), nên hai route chỉ khác nhau ở đoạn đó có thể khớp cùng một matcher của profile. Với fixture điều này là bình thường. Nếu bạn thấy verdict gắn vào request của **route thật khác**, ghi vào result là *matcher-precision defect*.
+## 5. Agent KHÔNG kiểm được
+- **Cancel** trên thanh debugger infobar của Chrome khi đang ghi.
+- Ghi khi **DevTools đang mở** (tùy chọn): luồng chính không cần DevTools.
+- Timeline **> 1000 dòng**; nâng cấp DB **v1 → v3**.
+- **Độ chính xác matcher:** M1 che đoạn path trông như token/có dấu chấm (vd `v1.2.3` → `:redacted`), nên 2 route chỉ khác ở đoạn đó có thể khớp cùng matcher. Với fixture là bình thường. Nếu verdict gắn vào request của **route thật khác**, ghi *matcher-precision defect* vào result.

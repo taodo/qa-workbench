@@ -98,3 +98,16 @@ button[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg)
 .bug figcaption { color: var(--muted); }
 .shot { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); margin: 4px 0; }
 .evidence { margin: 6px 0; }
+.mode { margin: 0; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--line); overflow-wrap: anywhere; font-weight: 600; }
+.mode-monitoring { color: var(--warn); border-color: var(--warn); }
+.mode-validating { color: var(--ok); border-color: var(--ok); }
+.head .profile-toolbar label { flex: 1 1 100%; }
+.create-list, .no-match { border: 1px solid var(--line); background: var(--card); border-radius: 6px; padding: 8px; flex: 0 0 auto;
+  max-height: 40vh; overflow: auto; overflow-wrap: anywhere; display: grid; gap: 6px; }
+.no-match { border-color: var(--warn); }
+.no-match p, .create-list ul { margin: 0; }
+.create-list ul { list-style: none; padding: 0; display: grid; gap: 6px; }
+.create-list li { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.notice { border: 1px solid var(--warn); border-radius: 6px; padding: 6px 8px; color: var(--fg); }
+.timeline button.map { margin: 2px 0 2px 8px; }
+.editing-profile > .create-list, .editing-profile > .no-match { display: none; }

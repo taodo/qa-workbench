@@ -13,6 +13,55 @@ import { useSession } from './useSession.js';
 
 const RENDER_LIMIT = 1000;
 
+/** Only requests whose JSON response shape was read can be mapped into a profile. */
+const mappable = (event: NetworkEvent) => event.body.status === 'read' && !!event.body.json;
+const where = (m: { method: string; host: string; route: string }) => `${m.method} ${m.host}${m.route}`;
+const assertionLine = (profile: Profile | null | undefined, set: ReturnType<typeof deriveFindings> | null) =>
+  !profile || !set ? 'none ran (monitoring only: no profile was selected before Start)'
+    : set.checked === 0 ? `none ran (no request matched profile ${profile.name})`
+      : `${set.checked} request${set.checked === 1 ? '' : 's'} checked against ${profile.name}: PASS ${set.counts.PASS}, FAIL ${set.counts.FAIL}, INCONCLUSIVE ${set.counts.INCONCLUSIVE}`;
+
+function CreateList({ samples, onPick, close }: { samples: NetworkEvent[]; onPick: (event: NetworkEvent) => void; close: () => void }) {
+  const unique = [...new Map(samples.filter(mappable).map(event => [where(event), event])).values()].slice(-50);
+  return (
+    <section className="create-list" aria-label="Create profile">
+      <h2>Create profile</h2>
+      {unique.length
+        ? <>
+            <p className="hint">Pick the JSON request to map. Fields and assertions come next.</p>
+            <ul>{unique.map(event => <li key={event.id} data-testid="mappable">
+              <span className="mono wrap">{where(event)}</span>
+              <button type="button" onClick={() => onPick(event)}>Map this request</button>
+            </li>)}</ul>
+          </>
+        : <p className="hint" data-testid="create-hint">Record once, then pick a JSON request to map.
+          {samples.length ? ' No captured request has a readable JSON response.' : ''}</p>}
+      <button type="button" onClick={close}>Close</button>
+    </section>
+  );
+}
+
+function NoMatch({ profile, samples, recording, onPick, onEdit }: {
+  profile: Profile; samples: NetworkEvent[]; recording: boolean; onPick: () => void; onEdit: () => void;
+}) {
+  const seen = [...new Set(samples.map(where))];
+  return (
+    <section className="no-match" aria-label="No match" data-testid="no-match">
+      <h2>{recording ? 'No match yet' : 'No match'}: no assertions ran</h2>
+      <p>{samples.length} request{samples.length === 1 ? '' : 's'} seen; none matched profile <strong>{profile.name}</strong>.
+        This is not a pass: nothing was checked.</p>
+      <p>Profile expects <span className="mono wrap">{where(profile.matcher)}</span></p>
+      <p>Seen: {seen.length
+        ? <span className="mono wrap">{seen.slice(0, 5).join(' · ')}{seen.length > 5 ? ` · +${seen.length - 5} more` : ''}</span>
+        : 'no requests yet'}</p>
+      <div className="actions">
+        <button type="button" onClick={onPick}>Pick a sample to map</button>
+        <button type="button" onClick={onEdit}>Edit profile</button>
+      </div>
+    </section>
+  );
+}
+
 interface Target { tabId: number; host: string | null }
 
 /** `?tabId=N` pins the target tab (used when the panel page is opened as a tab for testing). */
@@ -83,6 +132,7 @@ export function App() {
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [selected, setSelected] = useState('');
   const [editor, setEditor] = useState<{ profile: Profile; sample?: NetworkEvent } | null>(null);
+  const [creating, setCreating] = useState(false);
   const [binding, setBinding] = useState<{ id: string; profile: Profile | null } | null>(null);
   const sessionId = session?.sessionId;
   const activeProfile = binding?.id === sessionId ? binding?.profile : null;
@@ -128,9 +178,12 @@ export function App() {
     type: 'capture.start', tabId: target.tabId,
     options: { responseFields: chosen ? captureFields(chosen) : responseFields },
   }, chosen);
-  const editFromSample = (sample: NetworkEvent) => setEditor({
+  const editFromSample = (sample: NetworkEvent) => { setCreating(false); setEditor({
     profile: chosen ?? fromSample(sample), sample,
-  });
+  }); };
+  const createFromSample = (sample: NetworkEvent) => { setCreating(false); setEditor({ profile: fromSample(sample), sample }); };
+  const modeProfile = state === 'recording' ? activeProfile : chosen;
+  const noMatch = !!session && !!activeProfile && !!findingSet && findingSet.checked === 0;
   const canStart = !!target?.host && !pending;
   const meta = STATE[state];
   const events = session ? session.network + session.console : 0;
@@ -153,6 +206,21 @@ export function App() {
               : `A new Start would record the selected tab #${target.tabId}${target.host ? ` (${target.host})` : ''}.`}
           </p>
         )}
+        <section className="profile-toolbar" aria-label="Profiles">
+          <label>Capture profile<select value={selected} onChange={event => {
+            setSelected(event.target.value); setEditor(null);
+          }} disabled={pending || state === 'recording'}>
+            <option value="">No profile (monitoring only)</option>
+            {profiles.map(profile => <option key={profile.id} value={profile.id}>{profile.name}</option>)}
+          </select></label>
+          {chosen && <button type="button" onClick={() => { setCreating(false); setEditor({ profile: chosen }); }}>Edit selected profile</button>}
+          <button type="button" aria-expanded={creating} onClick={() => { setEditor(null); setCreating(open => !open); }}>Create profile</button>
+        </section>
+        <p className={`mode ${modeProfile ? 'mode-validating' : 'mode-monitoring'}`} data-testid="mode">
+          {modeProfile
+            ? `Validating: profile ${modeProfile.name} · ${modeProfile.rules.length} assertion${modeProfile.rules.length === 1 ? '' : 's'} · matches ${modeProfile.matcher.method} ${modeProfile.matcher.host}${modeProfile.matcher.route}`
+            : 'Monitoring only: no assertions run'}
+        </p>
         <div className="actions">
           {state === 'recording'
             ? <button type="button" className="primary" disabled={pending}
@@ -176,7 +244,7 @@ export function App() {
         )}
         {error && <p className="error" role="alert">⚠ {error}</p>}
       </header>
-      {session && <Summary session={session} rows={rows} />}
+      {session && <Summary session={session} rows={rows} assertions={assertionLine(activeProfile, findingSet)} />}
       {session && (
         <nav className="views" aria-label="Views">
           <button type="button" aria-pressed={view === 'timeline'} onClick={() => setView('timeline')}>Timeline</button>
@@ -184,22 +252,17 @@ export function App() {
             Findings{findingSet ? ` (${findingSet.counts.FAIL + findingSet.counts.INCONCLUSIVE})` : ''}</button>
         </nav>
       )}
-      {view === 'timeline' && activeProfile && <VerdictList events={allEvents} profile={activeProfile} />}
+      {creating && !editor && <CreateList samples={samples} onPick={createFromSample} close={() => setCreating(false)} />}
+      {noMatch && activeProfile && <NoMatch profile={activeProfile} samples={samples} recording={state === 'recording'}
+        onPick={() => { setEditor(null); setCreating(true); }}
+        onEdit={() => { setCreating(false); setEditor({ profile: activeProfile }); }} />}
+      {view === 'timeline' && activeProfile && !noMatch && <VerdictList events={allEvents} profile={activeProfile} />}
       {session && view === 'findings' && (findingSet
         ? <FindingsView set={findingSet} hasProfile />
         : <FindingsView set={{ findings: [], counts: { PASS: 0, FAIL: 0, INCONCLUSIVE: 0 }, checked: 0, skipped: 0 }} hasProfile={false} />)}
       {session
         ? <div className="timeline-host" hidden={view !== 'timeline'}><Timeline rows={rows} onSample={editFromSample} /></div>
-        : loaded && <p className="empty">No session. Events appear here while recording.</p>}
-      <section className="profile-toolbar" aria-label="Profiles">
-        <label>Capture profile<select value={selected} onChange={event => {
-          setSelected(event.target.value); setEditor(null);
-        }} disabled={pending || state === 'recording'}>
-          <option value="">Sample capture</option>
-          {profiles.map(profile => <option key={profile.id} value={profile.id}>{profile.name}</option>)}
-        </select></label>
-        {chosen && <button type="button" onClick={() => setEditor({ profile: chosen })}>Edit selected profile</button>}
-      </section>
+        : loaded && <p className="empty">No session. Events appear here while recording. To validate responses, record once, then use Create profile to pick a JSON request to map.</p>}
       {editor && <ProfileEditor key={editor.profile.id + (editor.sample?.id ?? '')} initial={editor.profile}
         sample={editor.sample} samples={samples} cancel={() => setEditor(null)} save={async profile => {
           await saveProfile(profile);
@@ -247,7 +310,7 @@ function Detail({ session, target, elapsed, events }: {
   );
 }
 
-function Summary({ session, rows }: { session: SessionMeta; rows: StoredEvent[] }) {
+function Summary({ session, rows, assertions }: { session: SessionMeta; rows: StoredEvent[]; assertions: string }) {
   if (session.state === 'recording') return null;
   const s = summarize(session, rows);
   const classes = Object.entries(s.statusClasses).map(([k, v]) => `${k}: ${v}`).join(', ') || 'none';
@@ -258,6 +321,7 @@ function Summary({ session, rows }: { session: SessionMeta; rows: StoredEvent[] 
         <li><span className="mono">{s.network}</span> network requests ({classes}; <span className="mono">{s.unreadable}</span> body unreadable)</li>
         <li><span className="mono">{s.console}</span> console events (<span className="mono">{s.consoleErrors}</span> errors)</li>
         <li>Hosts: <span className="mono">{s.hosts.join(', ') || 'none'}</span></li>
+        <li data-testid="assertion-line">Assertions: {assertions}</li>
       </ul>
     </section>
   );
@@ -349,8 +413,6 @@ function NetworkRow({ event, onSample }: { event: NetworkEvent; onSample: (event
             <dd>{event.body.status === 'read'
               ? 'read (selected fields only)' : `unreadable: ${event.body.reason}`}</dd>
           </dl>
-          {event.body.status === 'read' && event.body.json &&
-            <button type="button" onClick={() => onSample(event)}>Map this request</button>}
           {event.body.status === 'read' && event.body.fields !== null && (
             <details className="json">
               <summary>Response fields (JSON)</summary>
@@ -362,6 +424,7 @@ function NetworkRow({ event, onSample }: { event: NetworkEvent; onSample: (event
             <CopyReport subject={key} event={event} />
           </>}
         </details>
+        {mappable(event) && <button type="button" className="map" onClick={() => onSample(event)}>Map this request</button>}
       </li>
     );
   }

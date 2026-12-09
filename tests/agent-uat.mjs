@@ -198,14 +198,22 @@ try {
       await sleep(500);
       await selectLabel('Capture profile', '');
       await view('Timeline');
+      assert.equal(await panel.eval(`document.querySelector('[data-testid=mode]').innerText`), 'Monitoring only: no assertions run');
       await panel.click(button('Start'));
       await until('Recording', async () => /Recording/.test(await status()));
       await pageButton('#fx-sample');
       await until('2 sample requests', async () => (await state()).events.filter(e => e.kind === 'network').length >= 2);
       await panel.click(button('Stop recording'));
       await until('Ended', async () => /Ended/.test(await status()));
-      await panel.click(`${row(flow.normalized)}.querySelector('summary')`);
-      await panel.click(button('Map this request', row(flow.normalized)));
+      await view('Findings');
+      assert.match(await panel.eval(`document.querySelector('[data-testid=no-assertions]').innerText`), /No assertions ran: monitoring only/);
+      await view('Timeline');
+      assert.equal(await panel.eval(`!!${row(flow.normalized)}.querySelector('button.map')`), true, 'Map action visible on the row without expanding');
+      await panel.click(button('Create profile'));
+      const entry = `[...document.querySelectorAll('section[aria-label="Create profile"] li')].find(li => li.textContent.includes(${J(flow.normalized)}))`;
+      await until('create list entry', async () => panel.eval(`!!${entry}`));
+      shot(`${tag}-1-create-list.png`);
+      await panel.click(`${entry}.querySelector('button')`);
       await until('profile editor', async () => panel.eval(`!!${label('Profile name')}`));
       await setLabel('Profile name', flow.name);
       if (flow.pattern) await setLabel('Route', flow.pattern);
@@ -234,6 +242,8 @@ try {
     await step(`${tag}.2 select the profile (no reload), Start, run the flow, see verdicts`, async () => {
       await view('Timeline');
       await selectLabel('Capture profile', flow.name);
+      assert.match(await panel.eval(`document.querySelector('[data-testid=mode]').innerText`),
+        new RegExp(`^Validating: profile ${flow.name} · 3 assertions · matches GET [^ ]+${flow.pattern ?? flow.normalized}$`));
       await panel.click(button('Start'));
       await until('Recording', async () => /Recording/.test(await status()));
       const before = wasEvents();

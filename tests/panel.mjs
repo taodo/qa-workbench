@@ -234,6 +234,10 @@ try {
     return `session ${s1.sessionId.slice(0, 8)}, ${now.events.length} stored events identical, ${now.session.network} network rows rendered`;
   });
   await check('keyboard: Tab reaches Start/Clear, Enter activates, focus visible', async () => {
+    await panel.keyboard.press('Tab'); // D1: the profile selector and Create profile now sit before Start
+    assert.equal(await panel.evaluate(() => document.activeElement.tagName), 'SELECT');
+    await panel.keyboard.press('Tab');
+    assert.equal(await panel.evaluate(() => document.activeElement.textContent), 'Create profile');
     await panel.keyboard.press('Tab');
     const first = await panel.evaluate(() => document.activeElement.textContent);
     assert.equal(first, 'Start new session');
@@ -250,7 +254,7 @@ try {
     await panel.keyboard.press('Enter');
     assert.ok(await panel.evaluate(() => document.activeElement.parentElement.open), 'Enter expands the row');
     await panel.keyboard.press('Enter');
-    return 'Tab order Start new session -> Clear session -> Timeline -> Findings -> timeline rows; Enter toggles a row; outline visible';
+    return 'Tab order profile select -> Create profile -> Start new session -> Clear session -> Timeline -> Findings -> timeline rows; Enter toggles a row; outline visible';
   });
 
   // ---- Clear session ----

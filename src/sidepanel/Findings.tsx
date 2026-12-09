@@ -217,7 +217,11 @@ export function FindingsView({ set, hasProfile }: { set: FindingSet; hasProfile:
   const [filter, setFilter] = useState<Filter>('all');
   const extras = useContext(ExtrasContext);
   if (!hasProfile) {
-    return <p className="empty">Findings need a capture profile. Choose one before Start; the session keeps a snapshot of it.</p>;
+    return <p className="empty notice" data-testid="no-assertions">No assertions ran: monitoring only, no profile was selected before Start.
+      This is not a pass. Create or choose a profile, then start a new session.</p>;
+  }
+  if (set.checked === 0) {
+    return <p className="empty notice" data-testid="no-assertions">No assertions ran: no captured request matched the profile, so there are no findings. This is not a pass.</p>;
   }
   const { counts } = set;
   const visible = set.findings.filter(item => filter === 'all' || item.verdict.verdict === filter);
