@@ -1,13 +1,13 @@
 # Task board và gates
 
-**Hiện tại:** M1 INTEGRATED trên main local @ 03d1e0d. T03 (M2) IMPLEMENTED / TESTED / REVIEWED (lead) trên m2-assertions, tested SHA 8e4b960. Đang chờ Tao quyết định gate M2: merge m2-assertions → main hoặc defer cụ thể. T04 WAIT M2 gate. Lead giữ quyền ghi TASKS.md/PROGRESS.md.
+**Hiện tại:** M1 + M2 INTEGRATED trên main local @ e18cbb7 (fast-forward từ m2-assertions theo duyệt của Tao; chưa push). Product UAT PENDING ở T05. T04 READY, giao Sonnet 5.5 trên nhánh m3-evidence từ e18cbb7; Sonnet giữ quyền ghi TASKS.md/PROGRESS.md trong T04.
 
 | ID | Milestone / owner đề xuất | Phạm vi được sửa khi claim | Điều kiện để đóng |
 |---|---|---|---|
 | T01 DONE | M1 / Codex | manifest, capture, fixture, contract event | Browser thật bắt đúng số request và body trên trang chính và iframe khác site theo log fixture, Stop ngừng thu, detach hiện rõ, evidence đã lọc. Ghi branch/SHA. |
 | T02 DONE | M1 / Claude | side panel, session store và wiring theo contract T01 | Start/Stop từ panel, timeline network/console, mở lại panel giữ đúng session, xóa được dữ liệu. |
 | T03 DONE | M2 / Codex | profiles, rules, UI mapping cần thiết | QA lưu mapping từ panel, dùng lại sau reload. Các ca PASS/FAIL/INCONCLUSIVE/skip trong PRD đúng, cả khi thiếu hoặc trùng event. |
-| T04 WAIT M2 | M3 / Claude | findings UI, mark bug, screenshot preview, report | Copy đúng lượt FAIL, đúng phép tính. QA xem trước ảnh. Report và storage qua kiểm tra bằng token giả. |
+| T04 READY | M3 / Claude | findings UI, mark bug, screenshot preview, report | Copy đúng lượt FAIL, đúng phép tính. QA xem trước ảnh. Report và storage qua kiểm tra bằng token giả. |
 | T05 WAIT T04 | M3 / Tao UAT, agent đang giữ task hỗ trợ | Evidence và fix thuộc luồng MVP | Chạy trọn flow PRD trên hai luồng web khác route/schema với cùng extension build; lưu hai profile và report lỗi đúng request. |
 
 Sau mỗi task, ghi kết quả thực tế vào PROGRESS.md và bàn giao trước khi agent sau nhận việc. Trong cùng milestone, người kế tiếp có thể dùng nhánh hiện có sau khi kiểm tra HEAD. Khi chuyển milestone, kiểm tra UAT theo acceptance, integration của milestone trước hoặc quyết định defer cụ thể của Tao. Merge chỉ khi được phép.

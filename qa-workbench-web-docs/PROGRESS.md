@@ -119,3 +119,14 @@ Giữ lịch sử theo thứ tự thời gian. Khi sửa kết luận cũ, thêm
 - Hạn chế đã biết, không chặn M2: heuristic che path từ M1 che cả segment dạng chấm (ví dụ `v1.2.3` → `:redacted`), nên hai route chỉ khác ở segment đó bị gộp. Không làm lộ dữ liệu. Đề xuất siết nhận dạng JWT trong một task sau nếu UAT gặp route thực tế bị gộp.
 - Chưa kiểm tra: luồng hai profile trên native side panel (đã chạy trên trang panel của extension; native smoke chạy riêng và PASS), migrate DB v1 đã triển khai, UAT sản phẩm. Các mục M1 chưa kiểm tra vẫn giữ.
 - Gate: gửi Tao m2-assertions, target main, có thể fast-forward từ 03d1e0d.
+
+## 2026-12-09 | M2 INTEGRATED (main local)
+
+- Kiểm tra trước merge: main = 03d1e0d, m2-assertions = e18cbb7, working tree sạch, diff 8e4b960..e18cbb7 chỉ gồm PROGRESS.md và TASKS.md.
+- `git merge --ff-only m2-assertions` trên main local: 03d1e0d → e18cbb7. Code đã test ở 8e4b960.
+- Trạng thái M2: IMPLEMENTED / TESTED / REVIEWED (lead) / INTEGRATED (main local @ e18cbb7). Chưa push, chưa RELEASED. Product UAT PENDING ở T05.
+- Handoff giữ lại:
+  1. T05 phải chạy hai profile qua native side panel.
+  2. Việc nâng cấp v1 database chưa được kiểm chứng.
+  3. Dotted path có thể khiến hai route khớp cùng matcher. Nếu UAT tái hiện assertion gắn nhầm request, ghi defect về độ chính xác của matcher. T04 không sửa phần này trước.
+- T04 giao Sonnet 5.5 trên nhánh m3-evidence, base e18cbb7, target main. Bản ghi này là commit đầu tiên của nhánh đó.
