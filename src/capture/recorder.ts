@@ -29,6 +29,7 @@ export class Recorder {
   private readonly requests = new Map<string, Request>();
   private readonly completed = new Set<string>();
   private phase: 'setup' | 'active' | 'closed' = 'setup';
+  private startedAt = 0;
   private attached = false;
   private disconnected = false;
 
@@ -53,8 +54,9 @@ export class Recorder {
       this.targets.set(undefined, target);
       await this.enable(this.root, target);
       if (this.phase !== 'setup') throw new Error('Capture interrupted during setup');
+      this.startedAt = Date.now();
       this.phase = 'active';
-      this.status({ status: 'started' });
+      this.status({ status: 'started' }, this.startedAt);
     } catch (error) {
       this.close();
       if (this.attached && !this.disconnected) await chrome.debugger.detach(this.root).catch(() => {});
@@ -91,9 +93,9 @@ export class Recorder {
     };
 
   private status(state: { status: 'started' | 'stopped' } |
-    { status: 'interrupted'; reason: string }) {
+    { status: 'interrupted'; reason: string }, timestamp = Date.now()) {
     const event: CaptureStatusEvent = {
-      ...this.base(Date.now()), kind: 'capture-status', tabId: this.tabId, ...state,
+      ...this.base(timestamp), kind: 'capture-status', tabId: this.tabId, ...state,
     };
     this.emit(event);
   }
@@ -181,6 +183,8 @@ export class Recorder {
       }
       if (this.phase !== 'active') return;
       if (method === 'Runtime.consoleAPICalled' || method === 'Runtime.exceptionThrown') {
+        // Runtime.enable can replay earlier entries when a child target attaches.
+        if (!Number.isFinite(params.timestamp) || params.timestamp < this.startedAt) return;
         const exception = method === 'Runtime.exceptionThrown';
         const details = params.exceptionDetails;
         const contextId = exception ? details.executionContextId : params.executionContextId;

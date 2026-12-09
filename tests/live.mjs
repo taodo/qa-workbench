@@ -41,7 +41,10 @@ try {
       type: 'capture.start', tabId,
       options: {
         responseFields: [['sample'], ['authToken']],
-        consoleMessages: frameNames.flatMap(frame => [`fixture log ${frame}`, `fixture error ${frame}`]),
+        consoleMessages: frameNames.flatMap(frame => [
+          `fixture log ${frame}`, `fixture error ${frame}`,
+          `before-first-start ${frame}`, `between-starts ${frame}`, `after-second-start ${frame}`,
+        ]),
       },
     });
   }
@@ -59,6 +62,14 @@ try {
     }
     throw new Error('Capture did not reach expected state');
   }
+  async function logEachFrame(marker) {
+    assert.equal(tab.frames().length, frameNames.length);
+    for (const frame of tab.frames()) {
+      const name = new URL(frame.url()).pathname.split('/').at(-1);
+      await frame.evaluate(message => console.log(message), marker + ' ' + name);
+    }
+  }
+  await logEachFrame('before-first-start');
   await start();
   await exercise(excludedTab, 'excluded');
   await exercise(tab, 'active');
@@ -69,14 +80,20 @@ try {
   await exercise(tab, 'stopped');
   assert.deepEqual(await invoke({ type: 'capture.snapshot' }), stopped);
 
+  await logEachFrame('between-starts');
   await excludedTab.close();
   await start();
+
   await exercise(tab, 'before-detach');
   await snapshotUntil(events => events.filter(event => event.kind === 'network' &&
     event.route.includes('/before-detach/')).length >= 12);
+  await logEachFrame('after-second-start');
+  await snapshotUntil(events => frameNames.every(frame => events.some(event =>
+    event.kind === 'console' && event.messages.includes('after-second-start ' + frame))));
   await tab.close();
   const interrupted = await snapshotUntil(events => events.some(event => event.status === 'interrupted'));
   const terminal = interrupted.at(-1);
+  const restartedAt = interrupted.find(event => event.status === 'started').timestamp;
   assert.equal(terminal.status, 'interrupted');
   assert.equal(terminal.reason, 'target_closed');
   assert.ok(Number.isFinite(terminal.timestamp));
@@ -98,21 +115,26 @@ try {
     }
   }
   const network = stopped.filter(event => event.kind === 'network' && event.route.startsWith('/sample/'));
+  const orderedRows = rows => rows.sort((left, right) =>
+    JSON.stringify(left).localeCompare(JSON.stringify(right)));
   for (const [depth, frame] of frameNames.entries()) {
     const captured = network.filter(event => event.route.startsWith(`/sample/${frame}/`));
     const expected = fixture.rows.filter(row => row.frame === frame && row.phase === 'active');
     const target = depth ? 'iframe' : 'page';
     const label = `${frame} (${target}, depth ${depth})`;
     check(`a ${label}`, () => {
-      assert.deepEqual(captured.map(({ method, route, status }) => ({ method, route, status })),
-        expected.map(({ method, route, status }) => ({ method, route, status })));
+      const metadata = ({ method, route, status }) => [method, route, status];
+      assert.deepEqual(orderedRows(captured.map(metadata)), orderedRows(expected.map(metadata)));
       assert.ok(captured.every(event => event.targetDepth === depth && event.targetType === target &&
         event.frameType === (depth ? 'iframe' : 'main') && event.durationMs >= 0));
       return `expected ${expected.length}, captured ${captured.length}; methods, routes, statuses and frame matched`;
     });
     check(`b ${label}`, () => {
-      assert.deepEqual(captured.map(event => event.body.fields?.sample ?? null),
-        expected.map(row => row.sample));
+      const actualBodies = captured.map(event => [
+        event.method, event.route, event.status, event.body.fields?.sample ?? null,
+      ]);
+      const expectedBodies = expected.map(row => [row.method, row.route, row.status, row.sample]);
+      assert.deepEqual(orderedRows(actualBodies), orderedRows(expectedBodies));
       assert.equal(new Set(captured.filter(event => event.route.endsWith('/repeat')).map(event => event.id)).size, 2);
       assert.deepEqual(captured.find(event => event.route.endsWith('/binary')).body,
         { status: 'unreadable', reason: 'unsupported-mime' });
@@ -141,6 +163,15 @@ try {
         event.messages.includes('fixture error ' + frame)));
       assert.ok(consoleEvents.some(event => event.source === 'exceptionThrown'));
       return 'log, console error and uncaught exception captured';
+    });
+    check(`console restart ${label}`, () => {
+      const secondConsole = interrupted.filter(event => event.kind === 'console' &&
+        event.targetDepth === depth && event.targetType === target);
+      assert.ok(secondConsole.some(event => event.messages.includes('after-second-start ' + frame)));
+      assert.ok(secondConsole.every(event => event.timestamp >= restartedAt),
+        'Second capture contains a console event older than Start');
+      assert.deepEqual(secondConsole.flatMap(event => event.messages), ['after-second-start ' + frame]);
+      return 'fresh log present, zero console messages or exceptions from before Start';
     });
   }
   check('selected-tab isolation', () => {
