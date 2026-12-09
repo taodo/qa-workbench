@@ -16,8 +16,12 @@ export interface WebExportOptions extends ExportOptions {
   sessionId?: string;
 }
 
-const scopeFor = (scope?: ExportScope): ExportScope => scope?.kind === 'filtered'
-  ? { kind: 'filtered', description: redactText(scope.description?.trim() || 'Visible selection') } : { kind: 'all' };
+// Export always covers the whole session/run. A description (e.g. an active UI filter note) is kept for both kinds.
+const scopeFor = (scope?: ExportScope): ExportScope => {
+  const description = scope?.description?.trim();
+  if (scope?.kind === 'filtered') return { kind: 'filtered', description: redactText(description || 'Visible selection') };
+  return description ? { kind: 'all', description: redactText(description) } : { kind: 'all' };
+};
 
 function timelineEvent(event: CaptureEvent) {
   const base = { version: event.version, kind: event.kind, sessionId: event.sessionId, timestamp: event.timestamp };
