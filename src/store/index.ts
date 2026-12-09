@@ -1,3 +1,4 @@
+import type { Profile } from '../profiles/index.js';
 import { EVENT_VERSION } from '../shared/events.js';
 import type { CaptureEvent, CaptureStatusEvent } from '../shared/events.js';
 
@@ -40,9 +41,11 @@ let dbPromise: Promise<IDBDatabase> | undefined;
 
 function open(): Promise<IDBDatabase> {
   dbPromise ??= new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, 1);
-    request.onupgradeneeded = () => {
+    const request = indexedDB.open(DB_NAME, 2);
+    request.onupgradeneeded = event => {
       const db = request.result;
+      db.createObjectStore('profiles', { keyPath: 'id' });
+      if (event.oldVersion !== 0) return;
       db.createObjectStore('sessions', { keyPath: 'sessionId' });
       const events = db.createObjectStore('events', { keyPath: 'seq', autoIncrement: true });
       events.createIndex('bySession', ['sessionId', 'seq']);
@@ -71,6 +74,36 @@ function wrap<T>(request: IDBRequest<T>): Promise<T> {
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
   });
+}
+
+export async function listProfiles(): Promise<Profile[]> {
+  const db = await open();
+  return wrap(db.transaction('profiles').objectStore('profiles').getAll());
+}
+
+export async function saveProfile(profile: Profile): Promise<void> {
+  const db = await open();
+  const tx = db.transaction('profiles', 'readwrite');
+  tx.objectStore('profiles').put(profile);
+  await done(tx);
+}
+
+export async function getSessionProfile(sessionId: string): Promise<Profile | null> {
+  const db = await open();
+  const binding = await wrap(db.transaction('meta').objectStore('meta').get('sessionProfile'));
+  return binding?.sessionId === sessionId ? binding.profile : null;
+}
+
+export async function bindSessionProfile(sessionId: string, profile: Profile | null): Promise<void> {
+  const db = await open();
+  const tx = db.transaction('meta', 'readwrite');
+  const finished = done(tx);
+  const meta = tx.objectStore('meta');
+  if (await wrap(meta.get(CURRENT)) === sessionId) {
+    if (profile) meta.put({ sessionId, profile }, 'sessionProfile');
+    else meta.delete('sessionProfile');
+  }
+  await finished;
 }
 
 function announce(message: StoreMessage) {
@@ -113,6 +146,7 @@ export async function recordEvent(event: CaptureEvent): Promise<void> {
       state: 'recording', interruptedReason: null, network: 0, console: 0,
     };
     meta.put(event.sessionId, CURRENT);
+    meta.delete('sessionProfile');
   } else {
     session = await wrap(sessions.get(event.sessionId) as IDBRequest<SessionMeta | undefined>);
     // Late events for a session that was cleared or replaced are dropped.
@@ -165,7 +199,10 @@ export async function clearSession(sessionId: string): Promise<void> {
   tx.objectStore('sessions').delete(sessionId);
   removeSessionEvents(tx, sessionId);
   const meta = tx.objectStore('meta');
-  if ((await wrap(meta.get(CURRENT) as IDBRequest<string | undefined>)) === sessionId) meta.delete(CURRENT);
+  if ((await wrap(meta.get(CURRENT) as IDBRequest<string | undefined>)) === sessionId) {
+    meta.delete(CURRENT);
+    meta.delete('sessionProfile');
+  }
   await finished;
   announce({ type: 'store.cleared', sessionId });
 }

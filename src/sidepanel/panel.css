@@ -49,5 +49,27 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .wrap { overflow-wrap: anywhere; }
 .json pre { margin: 4px 0; max-height: 160px; overflow: auto; white-space: pre-wrap;
   overflow-wrap: anywhere; background: var(--bg); padding: 6px; border-radius: 4px; }
+.profile-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+.profile-toolbar label, .profile-form > label { display: grid; gap: 3px; min-width: 0; }
+.profile-toolbar select, .profile-form select, .profile-form input:not([type="checkbox"]) {
+  min-width: 0; max-width: 100%; width: 100%; font: inherit; color: var(--fg);
+  background: var(--card); border: 1px solid var(--line); border-radius: 4px; padding: 5px;
+}
+.editing-profile > .summary, .editing-profile > .timeline-wrap { display: none; }
+.profile-editor { border: 1px solid var(--line); border-radius: 6px; background: var(--card);
+  flex: 0 0 auto; max-height: 55vh; overflow: auto; padding: 8px; overflow-wrap: anywhere; }
+.profile-form { display: grid; gap: 6px; margin-bottom: 8px; }
+.profile-form fieldset { min-width: 0; margin: 0; border: 1px solid var(--line); }
+.field-choice { display: flex; gap: 5px; align-items: baseline; }
+.assertions { margin: 4px 0; padding-left: 20px; }
+.assertions li { margin: 4px 0; }
+.verdicts { overflow-wrap: anywhere; flex: 0 0 auto; }
+.verdicts summary { cursor: pointer; }
+.verdicts ol { max-height: 22vh; margin: 6px 0 0; padding-left: 20px; overflow: auto; }
+.verdicts ul { list-style: none; padding-left: 0; }
+.verdicts ul li { margin-block: 3px; }
+.verdicts [data-verdict="PASS"] strong { color: var(--ok); }
+.verdicts [data-verdict="FAIL"] strong { color: var(--bad); }
+.verdicts [data-verdict="INCONCLUSIVE"] strong { color: var(--warn); }
 .jump { position: absolute; right: 10px; bottom: 10px; background: var(--accent); color: var(--accent-fg);
   border-color: var(--accent); font-weight: 600; box-shadow: 0 2px 6px rgba(0,0,0,.3); }

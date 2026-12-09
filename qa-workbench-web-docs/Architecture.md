@@ -47,3 +47,15 @@ With Node.js 24, run `npm ci` and `npx playwright install chromium --no-shell` o
 - **Known behaviour.** Chrome replays the page's earlier console buffer when `Runtime.enable` runs, so a second Start on a tab that already logged messages includes those console events with their original, pre-Start timestamps (found by the T02 run; capture code was not changed).
 - **Tests.** `npm test` adds `tests/store.test.mjs` (fake-indexeddb). `npm run test:e2e:panel` runs `tests/panel.mjs` in Chrome for Testing and writes `evidence/T02/`.
 
+
+## M2 profiles and assertions (T03)
+
+The panel maps a sample request using the JSON field paths and types exposed by capture. Event contract v2 adds optional `body.json.shape` and `body.json.selectedPaths` to a read body. Shape contains no values and describes ordinary object keys and container types without enumerating array elements. Credential-like keys are omitted. Plain text and v1 events lack this metadata. The rest of the event fields and the v1 reader remain compatible.
+
+Profiles live in IndexedDB and supply a union of mapped and rule-referenced paths through `capture.start.options.responseFields`. Capture projects response values through that allowlist, including on counterpart requests. The panel stores a snapshot of the profile for the current session so profile edits and panel reloads preserve existing verdicts. Field metadata lets rules distinguish an observed null, an absent mapped field, and an unselected or unreadable field.
+
+Match on host, method, and normalized route. Named parameters match one nonempty segment, including a masked segment. The reserved `:redacted` segment matches a masked segment literally. The existing redactor can collapse benign dotted segments such as `v1.2.3` and `app.min.js` to the same placeholder. Matchers can rely on the surrounding path but cannot distinguish routes that differ only by a masked segment.
+
+T04 can consume `evaluateSession` in `src/rules/index.ts`. It returns one row per unique matched network event and a skipped count. Each verdict supplies the rule ID, expected, actual, reason, and request IDs for the supporting evidence. Cross-request rules compare scalar values after selecting a unique same-session counterpart via scalar link fields. A missing or ambiguous match or an observed interruption between requests is inconclusive.
+
+Run `npm run build` followed by `node tests/assertions-live.mjs` to reproduce the two-flow Chrome gate in `evidence/T03/`.

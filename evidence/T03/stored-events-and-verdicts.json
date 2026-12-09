@@ -1,0 +1,2524 @@
+[
+  {
+    "flow": "Fixture inventory edited",
+    "data": {
+      "session": {
+        "sessionId": "546932fc-7423-43e0-a749-7824b4f35957",
+        "tabId": 892973865,
+        "startedAt": 1796807201874,
+        "endedAt": 1796807202080,
+        "state": "stopped",
+        "interruptedReason": null,
+        "network": 14,
+        "console": 0
+      },
+      "profiles": [
+        {
+          "id": "8f757df7-9b17-4347-b137-8aa18941516a",
+          "name": "Fixture reservations",
+          "matcher": {
+            "host": "127.0.0.1:60143",
+            "method": "GET",
+            "route": "/reservations/:group/manifest"
+          },
+          "fields": [
+            [
+              "seats"
+            ],
+            [
+              "group"
+            ],
+            [
+              "available"
+            ]
+          ],
+          "rules": [
+            {
+              "id": "d4724670-b903-451e-b911-6f2c1aee1bf1",
+              "kind": "type",
+              "path": [
+                "seats"
+              ],
+              "type": "array"
+            },
+            {
+              "id": "2b63d208-78f6-4cec-9a75-baa25084cbda",
+              "kind": "required",
+              "path": [
+                "seats"
+              ]
+            },
+            {
+              "id": "685950c0-3e45-48e8-ab94-5e32009533d1",
+              "kind": "compare",
+              "counterpart": {
+                "host": "127.0.0.1:60143",
+                "method": "GET",
+                "route": "/allocations/summary"
+              },
+              "link": [
+                "group"
+              ],
+              "counterpartLink": [
+                "booking"
+              ],
+              "value": [
+                "available"
+              ],
+              "counterpartValue": [
+                "allocation"
+              ],
+              "relation": "eq"
+            }
+          ]
+        },
+        {
+          "id": "a6cd535f-2d5e-44f9-808a-e4145c509bb8",
+          "name": "Fixture inventory edited",
+          "matcher": {
+            "host": "localhost:60142",
+            "method": "GET",
+            "route": "/catalog/:redacted/list"
+          },
+          "fields": [
+            [
+              "products"
+            ],
+            [
+              "batch"
+            ],
+            [
+              "reported"
+            ]
+          ],
+          "rules": [
+            {
+              "id": "b39db2ff-900f-4c3c-8fb3-126bbd75d16d",
+              "kind": "type",
+              "path": [
+                "products"
+              ],
+              "type": "array"
+            },
+            {
+              "id": "38938fba-b247-420d-b8bb-9f2c1d6d32cc",
+              "kind": "required",
+              "path": [
+                "products"
+              ]
+            },
+            {
+              "id": "86c85255-9f29-46ae-b1ed-cac6cb420f07",
+              "kind": "compare",
+              "counterpart": {
+                "host": "localhost:60142",
+                "method": "GET",
+                "route": "/ledger/check"
+              },
+              "link": [
+                "batch"
+              ],
+              "counterpartLink": [
+                "origin"
+              ],
+              "value": [
+                "reported"
+              ],
+              "counterpartValue": [
+                "quantity"
+              ],
+              "relation": "eq"
+            }
+          ]
+        }
+      ],
+      "events": [
+        {
+          "version": 2,
+          "sessionId": "546932fc-7423-43e0-a749-7824b4f35957",
+          "timestamp": 1796807201874,
+          "kind": "capture-status",
+          "tabId": 892973865,
+          "status": "started"
+        },
+        {
+          "version": 2,
+          "sessionId": "546932fc-7423-43e0-a749-7824b4f35957",
+          "timestamp": 1796807201878.37,
+          "targetId": "DEDE67A3F41D85A765C7068AB1EE6CA8",
+          "targetType": "page",
+          "targetDepth": 0,
+          "frameId": "DEDE67A3F41D85A765C7068AB1EE6CA8",
+          "frameType": "main",
+          "kind": "network",
+          "id": "[\"546932fc-7423-43e0-a749-7824b4f35957\",\"DEDE67A3F41D85A765C7068AB1EE6CA8\",\"24032.5\"]",
+          "requestId": "24032.5",
+          "method": "GET",
+          "host": "localhost:60142",
+          "route": "/catalog/:redacted/list",
+          "status": 200,
+          "durationMs": 1.7390000284649432,
+          "mimeType": "application/json",
+          "body": {
+            "status": "read",
+            "fields": {
+              "batch": 1,
+              "reported": 12,
+              "products": [
+                11,
+                12
+              ]
+            },
+            "json": {
+              "shape": [
+                {
+                  "path": [],
+                  "type": "object"
+                },
+                {
+                  "path": [
+                    "unrelatedDetail"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "path": [
+                    "batch"
+                  ],
+                  "type": "number"
+                },
+                {
+                  "path": [
+                    "reported"
+                  ],
+                  "type": "number"
+                },
+                {
+                  "path": [
+                    "products"
+                  ],
+                  "type": "array"
+                }
+              ],
+              "selectedPaths": [
+                [
+                  "products"
+                ],
+                [
+                  "batch"
+                ],
+                [
+                  "reported"
+                ],
+                [
+                  "origin"
+                ],
+                [
+                  "quantity"
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "version": 2,
+          "sessionId": "546932fc-7423-43e0-a749-7824b4f35957",
+          "timestamp": 1796807201881.001,
+          "targetId": "DEDE67A3F41D85A765C7068AB1EE6CA8",
+          "targetType": "page",
+          "targetDepth": 0,
+          "frameId": "DEDE67A3F41D85A765C7068AB1EE6CA8",
+          "frameType": "main",
+          "kind": "network",
+          "id": "[\"546932fc-7423-43e0-a749-7824b4f35957\",\"DEDE67A3F41D85A765C7068AB1EE6CA8\",\"24032.6\"]",
+          "requestId": "24032.6",
+          "method": "GET",
+          "host": "localhost:60142",
+          "route": "/ledger/check",
+          "status": 200,
+          "durationMs": 1.6820000018924475,
+          "mimeType": "application/json",
+          "body": {
+            "status": "read",
+            "fields": {
+              "origin": 1,
+              "quantity": 12
+            },
+            "json": {
+              "shape": [
+                {
+                  "path": [],
+                  "type": "object"
+                },
+                {
+                  "path": [
+                    "unrelatedDetail"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "path": [
+                    "origin"
+                  ],
+                  "type": "number"
+                },
+                {
+                  "path": [
+                    "quantity"
+                  ],
+                  "type": "number"
+                }
+              ],
+              "selectedPaths": [
+                [
+                  "products"
+                ],
+                [
+                  "batch"
+                ],
+                [
+                  "reported"
+                ],
+                [
+                  "origin"
+                ],
+                [
+                  "quantity"
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "version": 2,
+          "sessionId": "546932fc-7423-43e0-a749-7824b4f35957",
+          "timestamp": 1796807201883.463,
+          "targetId": "DEDE67A3F41D85A765C7068AB1EE6CA8",
+          "targetType": "page",
+          "targetDepth": 0,
+          "frameId": "DEDE67A3F41D85A765C7068AB1EE6CA8",
+          "frameType": "main",
+          "kind": "network",
+          "id": "[\"546932fc-7423-43e0-a749-7824b4f35957\",\"DEDE67A3F41D85A765C7068AB1EE6CA8\",\"24032.7\"]",
+          "requestId": "24032.7",
+          "method": "GET",
+          "host": "localhost:60142",
+          "route": "/catalog/:redacted/list",
+          "status": 200,
+          "durationMs": 1.403000031132251,
+          "mimeType": "application/json",
+          "body": {
+            "status": "read",
+            "fields": {
+              "batch": 2,
+              "reported": 12,
+              "products": "wrong field type"
+            },
+            "json": {
+              "shape": [
+                {
+                  "path": [],
+                  "type": "object"
+                },
+                {
+                  "path": [
+                    "unrelatedDetail"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "path": [
+                    "batch"
+                  ],
+                  "type": "number"
+                },
+                {
+                  "path": [
+                    "reported"
+                  ],
+                  "type": "number"
+                },
+                {
+                  "path": [
+                    "products"
+                  ],
+                  "type": "string"
+                }
+              ],
+              "selectedPaths": [
+                [
+                  "products"
+                ],
+                [
+                  "batch"
+                ],
+                [
+                  "reported"
+                ],
+                [
+                  "origin"
+                ],
+                [
+                  "quantity"
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "version": 2,
+          "sessionId": "546932fc-7423-43e0-a749-7824b4f35957",
+          "timestamp": 1796807201885.788,
+          "targetId": "DEDE67A3F41D85A765C7068AB1EE6CA8",
+          "targetType": "page",
+          "targetDepth": 0,
+          "frameId": "DEDE67A3F41D85A765C7068AB1EE6CA8",
+          "frameType": "main",
+          "kind": "network",
+          "id": "[\"546932fc-7423-43e0-a749-7824b4f35957\",\"DEDE67A3F41D85A765C7068AB1EE6CA8\",\"24032.8\"]",
+          "requestId": "24032.8",
+          "method": "GET",
+          "host": "localhost:60142",
+          "route": "/ledger/check",
+          "status": 200,
+          "durationMs": 1.571000029798597,
+          "mimeType": "application/json",
+          "body": {
+            "status": "read",
+            "fields": {
+              "origin": 2,
+              "quantity": 12
+            },
+            "json": {
+              "shape": [
+                {
+                  "path": [],
+                  "type": "object"
+                },
+                {
+                  "path": [
+                    "unrelatedDetail"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "path": [
+                    "origin"
+                  ],
+                  "type": "number"
+                },
+                {
+                  "path": [
+                    "quantity"
+                  ],
+                  "type": "number"
+                }
+              ],
+              "selectedPaths": [
+                [
+                  "products"
+                ],
+                [
+                  "batch"
+                ],
+                [
+                  "reported"
+                ],
+                [
+                  "origin"
+                ],
+                [
+                  "quantity"
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "version": 2,
+          "sessionId": "546932fc-7423-43e0-a749-7824b4f35957",
+          "timestamp": 1796807201888.181,
+          "targetId": "DEDE67A3F41D85A765C7068AB1EE6CA8",
+          "targetType": "page",
+          "targetDepth": 0,
+          "frameId": "DEDE67A3F41D85A765C7068AB1EE6CA8",
+          "frameType": "main",
+          "kind": "network",
+          "id": "[\"546932fc-7423-43e0-a749-7824b4f35957\",\"DEDE67A3F41D85A765C7068AB1EE6CA8\",\"24032.9\"]",
+          "requestId": "24032.9",
+          "method": "GET",
+          "host": "localhost:60142",
+          "route": "/catalog/:redacted/list",
+          "status": 200,
+          "durationMs": 1.2730000307783484,
+          "mimeType": "application/json",
+          "body": {
+            "status": "read",
+            "fields": {
+              "batch": 3,
+              "reported": 12
+            },
+            "json": {
+              "shape": [
+                {
+                  "path": [],
+                  "type": "object"
+                },
+                {
+                  "path": [
+                    "unrelatedDetail"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "path": [
+                    "batch"
+                  ],
+                  "type": "number"
+                },
+                {
+                  "path": [
+                    "reported"
+                  ],
+                  "type": "number"
+                }
+              ],
+              "selectedPaths": [
+                [
+                  "products"
+                ],
+                [
+                  "batch"
+                ],
+                [
+                  "reported"
+                ],
+                [
+                  "origin"
+                ],
+                [
+                  "quantity"
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "version": 2,
+          "sessionId": "546932fc-7423-43e0-a749-7824b4f35957",
+          "timestamp": 1796807201890.442,
+          "targetId": "DEDE67A3F41D85A765C7068AB1EE6CA8",
+          "targetType": "page",
+          "targetDepth": 0,
+          "frameId": "DEDE67A3F41D85A765C7068AB1EE6CA8",
+          "frameType": "main",
+          "kind": "network",
+          "id": "[\"546932fc-7423-43e0-a749-7824b4f35957\",\"DEDE67A3F41D85A765C7068AB1EE6CA8\",\"24032.10\"]",
+          "requestId": "24032.10",
+          "method": "GET",
+          "host": "localhost:60142",
+          "route": "/ledger/check",
+          "status": 200,
+          "durationMs": 1.3260000268928707,
+          "mimeType": "application/json",
+          "body": {
+            "status": "read",
+            "fields": {
+              "origin": 3,
+              "quantity": 12
+            },
+            "json": {
+              "shape": [
+                {
+                  "path": [],
+                  "type": "object"
+                },
+                {
+                  "path": [
+                    "unrelatedDetail"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "path": [
+                    "origin"
+                  ],
+                  "type": "number"
+                },
+                {
+                  "path": [
+                    "quantity"
+                  ],
+                  "type": "number"
+                }
+              ],
+              "selectedPaths": [
+                [
+                  "products"
+                ],
+                [
+                  "batch"
+                ],
+                [
+                  "reported"
+                ],
+                [
+                  "origin"
+                ],
+                [
+                  "quantity"
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "version": 2,
+          "sessionId": "546932fc-7423-43e0-a749-7824b4f35957",
+          "timestamp": 1796807201892.597,
+          "targetId": "DEDE67A3F41D85A765C7068AB1EE6CA8",
+          "targetType": "page",
+          "targetDepth": 0,
+          "frameId": "DEDE67A3F41D85A765C7068AB1EE6CA8",
+          "frameType": "main",
+          "kind": "network",
+          "id": "[\"546932fc-7423-43e0-a749-7824b4f35957\",\"DEDE67A3F41D85A765C7068AB1EE6CA8\",\"24032.11\"]",
+          "requestId": "24032.11",
+          "method": "GET",
+          "host": "localhost:60142",
+          "route": "/catalog/:redacted/list",
+          "status": 200,
+          "durationMs": 1.1269999668002129,
+          "mimeType": "application/json",
+          "body": {
+            "status": "read",
+            "fields": {
+              "batch": 4,
+              "reported": 12,
+              "products": [
+                11,
+                12
+              ]
+            },
+            "json": {
+              "shape": [
+                {
+                  "path": [],
+                  "type": "object"
+                },
+                {
+                  "path": [
+                    "unrelatedDetail"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "path": [
+                    "batch"
+                  ],
+                  "type": "number"
+                },
+                {
+                  "path": [
+                    "reported"
+                  ],
+                  "type": "number"
+                },
+                {
+                  "path": [
+                    "products"
+                  ],
+                  "type": "array"
+                }
+              ],
+              "selectedPaths": [
+                [
+                  "products"
+                ],
+                [
+                  "batch"
+                ],
+                [
+                  "reported"
+                ],
+                [
+                  "origin"
+                ],
+                [
+                  "quantity"
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "version": 2,
+          "sessionId": "546932fc-7423-43e0-a749-7824b4f35957",
+          "timestamp": 1796807201894.389,
+          "targetId": "DEDE67A3F41D85A765C7068AB1EE6CA8",
+          "targetType": "page",
+          "targetDepth": 0,
+          "frameId": "DEDE67A3F41D85A765C7068AB1EE6CA8",
+          "frameType": "main",
+          "kind": "network",
+          "id": "[\"546932fc-7423-43e0-a749-7824b4f35957\",\"DEDE67A3F41D85A765C7068AB1EE6CA8\",\"24032.12\"]",
+          "requestId": "24032.12",
+          "method": "GET",
+          "host": "localhost:60142",
+          "route": "/catalog/:redacted/list",
+          "status": 200,
+          "durationMs": 1.3859999598935246,
+          "mimeType": "application/octet-stream",
+          "body": {
+            "status": "unreadable",
+            "reason": "unsupported-mime"
+          }
+        },
+        {
+          "version": 2,
+          "sessionId": "546932fc-7423-43e0-a749-7824b4f35957",
+          "timestamp": 1796807201896.658,
+          "targetId": "DEDE67A3F41D85A765C7068AB1EE6CA8",
+          "targetType": "page",
+          "targetDepth": 0,
+          "frameId": "DEDE67A3F41D85A765C7068AB1EE6CA8",
+          "frameType": "main",
+          "kind": "network",
+          "id": "[\"546932fc-7423-43e0-a749-7824b4f35957\",\"DEDE67A3F41D85A765C7068AB1EE6CA8\",\"24032.13\"]",
+          "requestId": "24032.13",
+          "method": "GET",
+          "host": "localhost:60142",
+          "route": "/catalog/:redacted/list",
+          "status": 200,
+          "durationMs": 1.8820000113919377,
+          "mimeType": "application/json",
+          "body": {
+            "status": "read",
+            "fields": {
+              "batch": 6,
+              "reported": 12,
+              "products": [
+                11,
+                12
+              ]
+            },
+            "json": {
+              "shape": [
+                {
+                  "path": [],
+                  "type": "object"
+                },
+                {
+                  "path": [
+                    "unrelatedDetail"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "path": [
+                    "batch"
+                  ],
+                  "type": "number"
+                },
+                {
+                  "path": [
+                    "reported"
+                  ],
+                  "type": "number"
+                },
+                {
+                  "path": [
+                    "products"
+                  ],
+                  "type": "array"
+                }
+              ],
+              "selectedPaths": [
+                [
+                  "products"
+                ],
+                [
+                  "batch"
+                ],
+                [
+                  "reported"
+                ],
+                [
+                  "origin"
+                ],
+                [
+                  "quantity"
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "version": 2,
+          "sessionId": "546932fc-7423-43e0-a749-7824b4f35957",
+          "timestamp": 1796807201899.425,
+          "targetId": "DEDE67A3F41D85A765C7068AB1EE6CA8",
+          "targetType": "page",
+          "targetDepth": 0,
+          "frameId": "DEDE67A3F41D85A765C7068AB1EE6CA8",
+          "frameType": "main",
+          "kind": "network",
+          "id": "[\"546932fc-7423-43e0-a749-7824b4f35957\",\"DEDE67A3F41D85A765C7068AB1EE6CA8\",\"24032.14\"]",
+          "requestId": "24032.14",
+          "method": "GET",
+          "host": "localhost:60142",
+          "route": "/ledger/check",
+          "status": 200,
+          "durationMs": 1.361000002361834,
+          "mimeType": "application/json",
+          "body": {
+            "status": "read",
+            "fields": {
+              "origin": 6,
+              "quantity": 12
+            },
+            "json": {
+              "shape": [
+                {
+                  "path": [],
+                  "type": "object"
+                },
+                {
+                  "path": [
+                    "unrelatedDetail"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "path": [
+                    "origin"
+                  ],
+                  "type": "number"
+                },
+                {
+                  "path": [
+                    "quantity"
+                  ],
+                  "type": "number"
+                }
+              ],
+              "selectedPaths": [
+                [
+                  "products"
+                ],
+                [
+                  "batch"
+                ],
+                [
+                  "reported"
+                ],
+                [
+                  "origin"
+                ],
+                [
+                  "quantity"
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "version": 2,
+          "sessionId": "546932fc-7423-43e0-a749-7824b4f35957",
+          "timestamp": 1796807201901.977,
+          "targetId": "DEDE67A3F41D85A765C7068AB1EE6CA8",
+          "targetType": "page",
+          "targetDepth": 0,
+          "frameId": "DEDE67A3F41D85A765C7068AB1EE6CA8",
+          "frameType": "main",
+          "kind": "network",
+          "id": "[\"546932fc-7423-43e0-a749-7824b4f35957\",\"DEDE67A3F41D85A765C7068AB1EE6CA8\",\"24032.15\"]",
+          "requestId": "24032.15",
+          "method": "GET",
+          "host": "localhost:60142",
+          "route": "/ledger/check",
+          "status": 200,
+          "durationMs": 2.4170000106096268,
+          "mimeType": "application/json",
+          "body": {
+            "status": "read",
+            "fields": {
+              "origin": 6,
+              "quantity": 12
+            },
+            "json": {
+              "shape": [
+                {
+                  "path": [],
+                  "type": "object"
+                },
+                {
+                  "path": [
+                    "unrelatedDetail"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "path": [
+                    "origin"
+                  ],
+                  "type": "number"
+                },
+                {
+                  "path": [
+                    "quantity"
+                  ],
+                  "type": "number"
+                }
+              ],
+              "selectedPaths": [
+                [
+                  "products"
+                ],
+                [
+                  "batch"
+                ],
+                [
+                  "reported"
+                ],
+                [
+                  "origin"
+                ],
+                [
+                  "quantity"
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "version": 2,
+          "sessionId": "546932fc-7423-43e0-a749-7824b4f35957",
+          "timestamp": 1796807201905.507,
+          "targetId": "DEDE67A3F41D85A765C7068AB1EE6CA8",
+          "targetType": "page",
+          "targetDepth": 0,
+          "frameId": "DEDE67A3F41D85A765C7068AB1EE6CA8",
+          "frameType": "main",
+          "kind": "network",
+          "id": "[\"546932fc-7423-43e0-a749-7824b4f35957\",\"DEDE67A3F41D85A765C7068AB1EE6CA8\",\"24032.16\"]",
+          "requestId": "24032.16",
+          "method": "GET",
+          "host": "localhost:60142",
+          "route": "/catalog/:redacted/list",
+          "status": 200,
+          "durationMs": 1.6290000057779253,
+          "mimeType": "application/json",
+          "body": {
+            "status": "read",
+            "fields": {
+              "batch": 7,
+              "reported": 12,
+              "products": [
+                11,
+                12
+              ]
+            },
+            "json": {
+              "shape": [
+                {
+                  "path": [],
+                  "type": "object"
+                },
+                {
+                  "path": [
+                    "unrelatedDetail"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "path": [
+                    "batch"
+                  ],
+                  "type": "number"
+                },
+                {
+                  "path": [
+                    "reported"
+                  ],
+                  "type": "number"
+                },
+                {
+                  "path": [
+                    "products"
+                  ],
+                  "type": "array"
+                }
+              ],
+              "selectedPaths": [
+                [
+                  "products"
+                ],
+                [
+                  "batch"
+                ],
+                [
+                  "reported"
+                ],
+                [
+                  "origin"
+                ],
+                [
+                  "quantity"
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "version": 2,
+          "sessionId": "546932fc-7423-43e0-a749-7824b4f35957",
+          "timestamp": 1796807201908.356,
+          "targetId": "DEDE67A3F41D85A765C7068AB1EE6CA8",
+          "targetType": "page",
+          "targetDepth": 0,
+          "frameId": "DEDE67A3F41D85A765C7068AB1EE6CA8",
+          "frameType": "main",
+          "kind": "network",
+          "id": "[\"546932fc-7423-43e0-a749-7824b4f35957\",\"DEDE67A3F41D85A765C7068AB1EE6CA8\",\"24032.17\"]",
+          "requestId": "24032.17",
+          "method": "GET",
+          "host": "localhost:60142",
+          "route": "/ledger/check",
+          "status": 200,
+          "durationMs": 1.7649999936111271,
+          "mimeType": "application/json",
+          "body": {
+            "status": "read",
+            "fields": {
+              "origin": 7,
+              "quantity": 8
+            },
+            "json": {
+              "shape": [
+                {
+                  "path": [],
+                  "type": "object"
+                },
+                {
+                  "path": [
+                    "unrelatedDetail"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "path": [
+                    "origin"
+                  ],
+                  "type": "number"
+                },
+                {
+                  "path": [
+                    "quantity"
+                  ],
+                  "type": "number"
+                }
+              ],
+              "selectedPaths": [
+                [
+                  "products"
+                ],
+                [
+                  "batch"
+                ],
+                [
+                  "reported"
+                ],
+                [
+                  "origin"
+                ],
+                [
+                  "quantity"
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "version": 2,
+          "sessionId": "546932fc-7423-43e0-a749-7824b4f35957",
+          "timestamp": 1796807201910.9421,
+          "targetId": "DEDE67A3F41D85A765C7068AB1EE6CA8",
+          "targetType": "page",
+          "targetDepth": 0,
+          "frameId": "DEDE67A3F41D85A765C7068AB1EE6CA8",
+          "frameType": "main",
+          "kind": "network",
+          "id": "[\"546932fc-7423-43e0-a749-7824b4f35957\",\"DEDE67A3F41D85A765C7068AB1EE6CA8\",\"24032.18\"]",
+          "requestId": "24032.18",
+          "method": "GET",
+          "host": "localhost:60142",
+          "route": "/outside",
+          "status": 200,
+          "durationMs": 1.33200001437217,
+          "mimeType": "application/json",
+          "body": {
+            "status": "read",
+            "fields": {},
+            "json": {
+              "shape": [
+                {
+                  "path": [],
+                  "type": "object"
+                },
+                {
+                  "path": [
+                    "unrelatedDetail"
+                  ],
+                  "type": "string"
+                }
+              ],
+              "selectedPaths": [
+                [
+                  "products"
+                ],
+                [
+                  "batch"
+                ],
+                [
+                  "reported"
+                ],
+                [
+                  "origin"
+                ],
+                [
+                  "quantity"
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "version": 2,
+          "sessionId": "546932fc-7423-43e0-a749-7824b4f35957",
+          "timestamp": 1796807202080,
+          "kind": "capture-status",
+          "tabId": 892973865,
+          "status": "stopped"
+        }
+      ]
+    },
+    "verdicts": [
+      {
+        "scenario": "correct",
+        "outcomes": [
+          "PASS",
+          "PASS",
+          "PASS"
+        ],
+        "actual": [
+          {
+            "verdict": "PASS",
+            "text": "PASS · Field matchedExpected \"array\" · Actual \"array\""
+          },
+          {
+            "verdict": "PASS",
+            "text": "PASS · Field matchedExpected \"present\" · Actual \"array\""
+          },
+          {
+            "verdict": "PASS",
+            "text": "PASS · Values matched the relationExpected {\"relation\":\"eq\",\"value\":12} · Actual 12"
+          }
+        ]
+      },
+      {
+        "scenario": "wrong type",
+        "outcomes": [
+          "FAIL",
+          "PASS",
+          "PASS"
+        ],
+        "actual": [
+          {
+            "verdict": "FAIL",
+            "text": "FAIL · Unexpected field typeExpected \"array\" · Actual \"string\""
+          },
+          {
+            "verdict": "PASS",
+            "text": "PASS · Field matchedExpected \"present\" · Actual \"string\""
+          },
+          {
+            "verdict": "PASS",
+            "text": "PASS · Values matched the relationExpected {\"relation\":\"eq\",\"value\":12} · Actual 12"
+          }
+        ]
+      },
+      {
+        "scenario": "missing field",
+        "outcomes": [
+          "FAIL",
+          "FAIL",
+          "PASS"
+        ],
+        "actual": [
+          {
+            "verdict": "FAIL",
+            "text": "FAIL · Field absent from readable JSONExpected \"array\" · Actual \"absent\""
+          },
+          {
+            "verdict": "FAIL",
+            "text": "FAIL · Field absent from readable JSONExpected \"present\" · Actual \"absent\""
+          },
+          {
+            "verdict": "PASS",
+            "text": "PASS · Values matched the relationExpected {\"relation\":\"eq\",\"value\":12} · Actual 12"
+          }
+        ]
+      },
+      {
+        "scenario": "missing counterpart",
+        "outcomes": [
+          "PASS",
+          "PASS",
+          "INCONCLUSIVE"
+        ],
+        "actual": [
+          {
+            "verdict": "PASS",
+            "text": "PASS · Field matchedExpected \"array\" · Actual \"array\""
+          },
+          {
+            "verdict": "PASS",
+            "text": "PASS · Field matchedExpected \"present\" · Actual \"array\""
+          },
+          {
+            "verdict": "INCONCLUSIVE",
+            "text": "INCONCLUSIVE · No matching counterpartExpected \"eq\" · Actual 0"
+          }
+        ]
+      },
+      {
+        "scenario": "unreadable",
+        "outcomes": [
+          "INCONCLUSIVE",
+          "INCONCLUSIVE",
+          "INCONCLUSIVE"
+        ],
+        "actual": [
+          {
+            "verdict": "INCONCLUSIVE",
+            "text": "INCONCLUSIVE · unsupported-mimeExpected \"array\" · Actual null"
+          },
+          {
+            "verdict": "INCONCLUSIVE",
+            "text": "INCONCLUSIVE · unsupported-mimeExpected \"present\" · Actual null"
+          },
+          {
+            "verdict": "INCONCLUSIVE",
+            "text": "INCONCLUSIVE · Link field unavailable or not a scalarExpected \"eq\" · Actual null"
+          }
+        ]
+      },
+      {
+        "scenario": "ambiguous counterpart",
+        "outcomes": [
+          "PASS",
+          "PASS",
+          "INCONCLUSIVE"
+        ],
+        "actual": [
+          {
+            "verdict": "PASS",
+            "text": "PASS · Field matchedExpected \"array\" · Actual \"array\""
+          },
+          {
+            "verdict": "PASS",
+            "text": "PASS · Field matchedExpected \"present\" · Actual \"array\""
+          },
+          {
+            "verdict": "INCONCLUSIVE",
+            "text": "INCONCLUSIVE · Multiple matching counterpartsExpected \"eq\" · Actual 2"
+          }
+        ]
+      },
+      {
+        "scenario": "comparison mismatch",
+        "outcomes": [
+          "PASS",
+          "PASS",
+          "FAIL"
+        ],
+        "actual": [
+          {
+            "verdict": "PASS",
+            "text": "PASS · Field matchedExpected \"array\" · Actual \"array\""
+          },
+          {
+            "verdict": "PASS",
+            "text": "PASS · Field matchedExpected \"present\" · Actual \"array\""
+          },
+          {
+            "verdict": "FAIL",
+            "text": "FAIL · Values violated the relationExpected {\"relation\":\"eq\",\"value\":8} · Actual 12"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "flow": "Fixture reservations",
+    "data": {
+      "session": {
+        "sessionId": "6a6cbfe0-3303-4fef-89ce-76edadf9d0b7",
+        "tabId": 892973865,
+        "startedAt": 1796807202358,
+        "endedAt": 1796807202538,
+        "state": "stopped",
+        "interruptedReason": null,
+        "network": 14,
+        "console": 0
+      },
+      "profiles": [
+        {
+          "id": "8f757df7-9b17-4347-b137-8aa18941516a",
+          "name": "Fixture reservations",
+          "matcher": {
+            "host": "127.0.0.1:60143",
+            "method": "GET",
+            "route": "/reservations/:group/manifest"
+          },
+          "fields": [
+            [
+              "seats"
+            ],
+            [
+              "group"
+            ],
+            [
+              "available"
+            ]
+          ],
+          "rules": [
+            {
+              "id": "d4724670-b903-451e-b911-6f2c1aee1bf1",
+              "kind": "type",
+              "path": [
+                "seats"
+              ],
+              "type": "array"
+            },
+            {
+              "id": "2b63d208-78f6-4cec-9a75-baa25084cbda",
+              "kind": "required",
+              "path": [
+                "seats"
+              ]
+            },
+            {
+              "id": "685950c0-3e45-48e8-ab94-5e32009533d1",
+              "kind": "compare",
+              "counterpart": {
+                "host": "127.0.0.1:60143",
+                "method": "GET",
+                "route": "/allocations/summary"
+              },
+              "link": [
+                "group"
+              ],
+              "counterpartLink": [
+                "booking"
+              ],
+              "value": [
+                "available"
+              ],
+              "counterpartValue": [
+                "allocation"
+              ],
+              "relation": "eq"
+            }
+          ]
+        },
+        {
+          "id": "a6cd535f-2d5e-44f9-808a-e4145c509bb8",
+          "name": "Fixture inventory edited",
+          "matcher": {
+            "host": "localhost:60142",
+            "method": "GET",
+            "route": "/catalog/:redacted/list"
+          },
+          "fields": [
+            [
+              "products"
+            ],
+            [
+              "batch"
+            ],
+            [
+              "reported"
+            ]
+          ],
+          "rules": [
+            {
+              "id": "b39db2ff-900f-4c3c-8fb3-126bbd75d16d",
+              "kind": "type",
+              "path": [
+                "products"
+              ],
+              "type": "array"
+            },
+            {
+              "id": "38938fba-b247-420d-b8bb-9f2c1d6d32cc",
+              "kind": "required",
+              "path": [
+                "products"
+              ]
+            },
+            {
+              "id": "86c85255-9f29-46ae-b1ed-cac6cb420f07",
+              "kind": "compare",
+              "counterpart": {
+                "host": "localhost:60142",
+                "method": "GET",
+                "route": "/ledger/check"
+              },
+              "link": [
+                "batch"
+              ],
+              "counterpartLink": [
+                "origin"
+              ],
+              "value": [
+                "reported"
+              ],
+              "counterpartValue": [
+                "quantity"
+              ],
+              "relation": "eq"
+            }
+          ]
+        }
+      ],
+      "events": [
+        {
+          "version": 2,
+          "sessionId": "6a6cbfe0-3303-4fef-89ce-76edadf9d0b7",
+          "timestamp": 1796807202358,
+          "kind": "capture-status",
+          "tabId": 892973865,
+          "status": "started"
+        },
+        {
+          "version": 2,
+          "sessionId": "6a6cbfe0-3303-4fef-89ce-76edadf9d0b7",
+          "timestamp": 1796807202361.441,
+          "targetId": "DEDE67A3F41D85A765C7068AB1EE6CA8",
+          "targetType": "page",
+          "targetDepth": 0,
+          "frameId": "DEDE67A3F41D85A765C7068AB1EE6CA8",
+          "frameType": "main",
+          "kind": "network",
+          "id": "[\"6a6cbfe0-3303-4fef-89ce-76edadf9d0b7\",\"DEDE67A3F41D85A765C7068AB1EE6CA8\",\"9404.3\"]",
+          "requestId": "9404.3",
+          "method": "GET",
+          "host": "127.0.0.1:60143",
+          "route": "/reservations/32/manifest",
+          "status": 200,
+          "durationMs": 1.2550000101327896,
+          "mimeType": "application/json",
+          "body": {
+            "status": "read",
+            "fields": {
+              "group": 1,
+              "available": 12,
+              "seats": [
+                11,
+                12
+              ]
+            },
+            "json": {
+              "shape": [
+                {
+                  "path": [],
+                  "type": "object"
+                },
+                {
+                  "path": [
+                    "unrelatedDetail"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "path": [
+                    "group"
+                  ],
+                  "type": "number"
+                },
+                {
+                  "path": [
+                    "available"
+                  ],
+                  "type": "number"
+                },
+                {
+                  "path": [
+                    "seats"
+                  ],
+                  "type": "array"
+                }
+              ],
+              "selectedPaths": [
+                [
+                  "seats"
+                ],
+                [
+                  "group"
+                ],
+                [
+                  "available"
+                ],
+                [
+                  "booking"
+                ],
+                [
+                  "allocation"
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "version": 2,
+          "sessionId": "6a6cbfe0-3303-4fef-89ce-76edadf9d0b7",
+          "timestamp": 1796807202363.484,
+          "targetId": "DEDE67A3F41D85A765C7068AB1EE6CA8",
+          "targetType": "page",
+          "targetDepth": 0,
+          "frameId": "DEDE67A3F41D85A765C7068AB1EE6CA8",
+          "frameType": "main",
+          "kind": "network",
+          "id": "[\"6a6cbfe0-3303-4fef-89ce-76edadf9d0b7\",\"DEDE67A3F41D85A765C7068AB1EE6CA8\",\"9404.4\"]",
+          "requestId": "9404.4",
+          "method": "GET",
+          "host": "127.0.0.1:60143",
+          "route": "/allocations/summary",
+          "status": 200,
+          "durationMs": 0.9059999720193446,
+          "mimeType": "application/json",
+          "body": {
+            "status": "read",
+            "fields": {
+              "booking": 1,
+              "allocation": 12
+            },
+            "json": {
+              "shape": [
+                {
+                  "path": [],
+                  "type": "object"
+                },
+                {
+                  "path": [
+                    "unrelatedDetail"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "path": [
+                    "booking"
+                  ],
+                  "type": "number"
+                },
+                {
+                  "path": [
+                    "allocation"
+                  ],
+                  "type": "number"
+                }
+              ],
+              "selectedPaths": [
+                [
+                  "seats"
+                ],
+                [
+                  "group"
+                ],
+                [
+                  "available"
+                ],
+                [
+                  "booking"
+                ],
+                [
+                  "allocation"
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "version": 2,
+          "sessionId": "6a6cbfe0-3303-4fef-89ce-76edadf9d0b7",
+          "timestamp": 1796807202364.929,
+          "targetId": "DEDE67A3F41D85A765C7068AB1EE6CA8",
+          "targetType": "page",
+          "targetDepth": 0,
+          "frameId": "DEDE67A3F41D85A765C7068AB1EE6CA8",
+          "frameType": "main",
+          "kind": "network",
+          "id": "[\"6a6cbfe0-3303-4fef-89ce-76edadf9d0b7\",\"DEDE67A3F41D85A765C7068AB1EE6CA8\",\"9404.5\"]",
+          "requestId": "9404.5",
+          "method": "GET",
+          "host": "127.0.0.1:60143",
+          "route": "/reservations/32/manifest",
+          "status": 200,
+          "durationMs": 0.8830000297166407,
+          "mimeType": "application/json",
+          "body": {
+            "status": "read",
+            "fields": {
+              "group": 2,
+              "available": 12,
+              "seats": "wrong field type"
+            },
+            "json": {
+              "shape": [
+                {
+                  "path": [],
+                  "type": "object"
+                },
+                {
+                  "path": [
+                    "unrelatedDetail"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "path": [
+                    "group"
+                  ],
+                  "type": "number"
+                },
+                {
+                  "path": [
+                    "available"
+                  ],
+                  "type": "number"
+                },
+                {
+                  "path": [
+                    "seats"
+                  ],
+                  "type": "string"
+                }
+              ],
+              "selectedPaths": [
+                [
+                  "seats"
+                ],
+                [
+                  "group"
+                ],
+                [
+                  "available"
+                ],
+                [
+                  "booking"
+                ],
+                [
+                  "allocation"
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "version": 2,
+          "sessionId": "6a6cbfe0-3303-4fef-89ce-76edadf9d0b7",
+          "timestamp": 1796807202366.3708,
+          "targetId": "DEDE67A3F41D85A765C7068AB1EE6CA8",
+          "targetType": "page",
+          "targetDepth": 0,
+          "frameId": "DEDE67A3F41D85A765C7068AB1EE6CA8",
+          "frameType": "main",
+          "kind": "network",
+          "id": "[\"6a6cbfe0-3303-4fef-89ce-76edadf9d0b7\",\"DEDE67A3F41D85A765C7068AB1EE6CA8\",\"9404.6\"]",
+          "requestId": "9404.6",
+          "method": "GET",
+          "host": "127.0.0.1:60143",
+          "route": "/allocations/summary",
+          "status": 200,
+          "durationMs": 0.7719999994151294,
+          "mimeType": "application/json",
+          "body": {
+            "status": "read",
+            "fields": {
+              "booking": 2,
+              "allocation": 12
+            },
+            "json": {
+              "shape": [
+                {
+                  "path": [],
+                  "type": "object"
+                },
+                {
+                  "path": [
+                    "unrelatedDetail"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "path": [
+                    "booking"
+                  ],
+                  "type": "number"
+                },
+                {
+                  "path": [
+                    "allocation"
+                  ],
+                  "type": "number"
+                }
+              ],
+              "selectedPaths": [
+                [
+                  "seats"
+                ],
+                [
+                  "group"
+                ],
+                [
+                  "available"
+                ],
+                [
+                  "booking"
+                ],
+                [
+                  "allocation"
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "version": 2,
+          "sessionId": "6a6cbfe0-3303-4fef-89ce-76edadf9d0b7",
+          "timestamp": 1796807202367.877,
+          "targetId": "DEDE67A3F41D85A765C7068AB1EE6CA8",
+          "targetType": "page",
+          "targetDepth": 0,
+          "frameId": "DEDE67A3F41D85A765C7068AB1EE6CA8",
+          "frameType": "main",
+          "kind": "network",
+          "id": "[\"6a6cbfe0-3303-4fef-89ce-76edadf9d0b7\",\"DEDE67A3F41D85A765C7068AB1EE6CA8\",\"9404.7\"]",
+          "requestId": "9404.7",
+          "method": "GET",
+          "host": "127.0.0.1:60143",
+          "route": "/reservations/32/manifest",
+          "status": 200,
+          "durationMs": 1.1159999994561076,
+          "mimeType": "application/json",
+          "body": {
+            "status": "read",
+            "fields": {
+              "group": 3,
+              "available": 12
+            },
+            "json": {
+              "shape": [
+                {
+                  "path": [],
+                  "type": "object"
+                },
+                {
+                  "path": [
+                    "unrelatedDetail"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "path": [
+                    "group"
+                  ],
+                  "type": "number"
+                },
+                {
+                  "path": [
+                    "available"
+                  ],
+                  "type": "number"
+                }
+              ],
+              "selectedPaths": [
+                [
+                  "seats"
+                ],
+                [
+                  "group"
+                ],
+                [
+                  "available"
+                ],
+                [
+                  "booking"
+                ],
+                [
+                  "allocation"
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "version": 2,
+          "sessionId": "6a6cbfe0-3303-4fef-89ce-76edadf9d0b7",
+          "timestamp": 1796807202369.7878,
+          "targetId": "DEDE67A3F41D85A765C7068AB1EE6CA8",
+          "targetType": "page",
+          "targetDepth": 0,
+          "frameId": "DEDE67A3F41D85A765C7068AB1EE6CA8",
+          "frameType": "main",
+          "kind": "network",
+          "id": "[\"6a6cbfe0-3303-4fef-89ce-76edadf9d0b7\",\"DEDE67A3F41D85A765C7068AB1EE6CA8\",\"9404.8\"]",
+          "requestId": "9404.8",
+          "method": "GET",
+          "host": "127.0.0.1:60143",
+          "route": "/allocations/summary",
+          "status": 200,
+          "durationMs": 1.4599999994970858,
+          "mimeType": "application/json",
+          "body": {
+            "status": "read",
+            "fields": {
+              "booking": 3,
+              "allocation": 12
+            },
+            "json": {
+              "shape": [
+                {
+                  "path": [],
+                  "type": "object"
+                },
+                {
+                  "path": [
+                    "unrelatedDetail"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "path": [
+                    "booking"
+                  ],
+                  "type": "number"
+                },
+                {
+                  "path": [
+                    "allocation"
+                  ],
+                  "type": "number"
+                }
+              ],
+              "selectedPaths": [
+                [
+                  "seats"
+                ],
+                [
+                  "group"
+                ],
+                [
+                  "available"
+                ],
+                [
+                  "booking"
+                ],
+                [
+                  "allocation"
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "version": 2,
+          "sessionId": "6a6cbfe0-3303-4fef-89ce-76edadf9d0b7",
+          "timestamp": 1796807202371.905,
+          "targetId": "DEDE67A3F41D85A765C7068AB1EE6CA8",
+          "targetType": "page",
+          "targetDepth": 0,
+          "frameId": "DEDE67A3F41D85A765C7068AB1EE6CA8",
+          "frameType": "main",
+          "kind": "network",
+          "id": "[\"6a6cbfe0-3303-4fef-89ce-76edadf9d0b7\",\"DEDE67A3F41D85A765C7068AB1EE6CA8\",\"9404.9\"]",
+          "requestId": "9404.9",
+          "method": "GET",
+          "host": "127.0.0.1:60143",
+          "route": "/reservations/32/manifest",
+          "status": 200,
+          "durationMs": 1.1449999874457717,
+          "mimeType": "application/json",
+          "body": {
+            "status": "read",
+            "fields": {
+              "group": 4,
+              "available": 12,
+              "seats": [
+                11,
+                12
+              ]
+            },
+            "json": {
+              "shape": [
+                {
+                  "path": [],
+                  "type": "object"
+                },
+                {
+                  "path": [
+                    "unrelatedDetail"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "path": [
+                    "group"
+                  ],
+                  "type": "number"
+                },
+                {
+                  "path": [
+                    "available"
+                  ],
+                  "type": "number"
+                },
+                {
+                  "path": [
+                    "seats"
+                  ],
+                  "type": "array"
+                }
+              ],
+              "selectedPaths": [
+                [
+                  "seats"
+                ],
+                [
+                  "group"
+                ],
+                [
+                  "available"
+                ],
+                [
+                  "booking"
+                ],
+                [
+                  "allocation"
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "version": 2,
+          "sessionId": "6a6cbfe0-3303-4fef-89ce-76edadf9d0b7",
+          "timestamp": 1796807202373.7231,
+          "targetId": "DEDE67A3F41D85A765C7068AB1EE6CA8",
+          "targetType": "page",
+          "targetDepth": 0,
+          "frameId": "DEDE67A3F41D85A765C7068AB1EE6CA8",
+          "frameType": "main",
+          "kind": "network",
+          "id": "[\"6a6cbfe0-3303-4fef-89ce-76edadf9d0b7\",\"DEDE67A3F41D85A765C7068AB1EE6CA8\",\"9404.10\"]",
+          "requestId": "9404.10",
+          "method": "GET",
+          "host": "127.0.0.1:60143",
+          "route": "/reservations/32/manifest",
+          "status": 200,
+          "durationMs": 1.0370000381954014,
+          "mimeType": "application/octet-stream",
+          "body": {
+            "status": "unreadable",
+            "reason": "unsupported-mime"
+          }
+        },
+        {
+          "version": 2,
+          "sessionId": "6a6cbfe0-3303-4fef-89ce-76edadf9d0b7",
+          "timestamp": 1796807202375.641,
+          "targetId": "DEDE67A3F41D85A765C7068AB1EE6CA8",
+          "targetType": "page",
+          "targetDepth": 0,
+          "frameId": "DEDE67A3F41D85A765C7068AB1EE6CA8",
+          "frameType": "main",
+          "kind": "network",
+          "id": "[\"6a6cbfe0-3303-4fef-89ce-76edadf9d0b7\",\"DEDE67A3F41D85A765C7068AB1EE6CA8\",\"9404.11\"]",
+          "requestId": "9404.11",
+          "method": "GET",
+          "host": "127.0.0.1:60143",
+          "route": "/reservations/32/manifest",
+          "status": 200,
+          "durationMs": 1.0769999935291708,
+          "mimeType": "application/json",
+          "body": {
+            "status": "read",
+            "fields": {
+              "group": 6,
+              "available": 12,
+              "seats": [
+                11,
+                12
+              ]
+            },
+            "json": {
+              "shape": [
+                {
+                  "path": [],
+                  "type": "object"
+                },
+                {
+                  "path": [
+                    "unrelatedDetail"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "path": [
+                    "group"
+                  ],
+                  "type": "number"
+                },
+                {
+                  "path": [
+                    "available"
+                  ],
+                  "type": "number"
+                },
+                {
+                  "path": [
+                    "seats"
+                  ],
+                  "type": "array"
+                }
+              ],
+              "selectedPaths": [
+                [
+                  "seats"
+                ],
+                [
+                  "group"
+                ],
+                [
+                  "available"
+                ],
+                [
+                  "booking"
+                ],
+                [
+                  "allocation"
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "version": 2,
+          "sessionId": "6a6cbfe0-3303-4fef-89ce-76edadf9d0b7",
+          "timestamp": 1796807202377.393,
+          "targetId": "DEDE67A3F41D85A765C7068AB1EE6CA8",
+          "targetType": "page",
+          "targetDepth": 0,
+          "frameId": "DEDE67A3F41D85A765C7068AB1EE6CA8",
+          "frameType": "main",
+          "kind": "network",
+          "id": "[\"6a6cbfe0-3303-4fef-89ce-76edadf9d0b7\",\"DEDE67A3F41D85A765C7068AB1EE6CA8\",\"9404.12\"]",
+          "requestId": "9404.12",
+          "method": "GET",
+          "host": "127.0.0.1:60143",
+          "route": "/allocations/summary",
+          "status": 200,
+          "durationMs": 1.006999984383583,
+          "mimeType": "application/json",
+          "body": {
+            "status": "read",
+            "fields": {
+              "booking": 6,
+              "allocation": 12
+            },
+            "json": {
+              "shape": [
+                {
+                  "path": [],
+                  "type": "object"
+                },
+                {
+                  "path": [
+                    "unrelatedDetail"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "path": [
+                    "booking"
+                  ],
+                  "type": "number"
+                },
+                {
+                  "path": [
+                    "allocation"
+                  ],
+                  "type": "number"
+                }
+              ],
+              "selectedPaths": [
+                [
+                  "seats"
+                ],
+                [
+                  "group"
+                ],
+                [
+                  "available"
+                ],
+                [
+                  "booking"
+                ],
+                [
+                  "allocation"
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "version": 2,
+          "sessionId": "6a6cbfe0-3303-4fef-89ce-76edadf9d0b7",
+          "timestamp": 1796807202379.0159,
+          "targetId": "DEDE67A3F41D85A765C7068AB1EE6CA8",
+          "targetType": "page",
+          "targetDepth": 0,
+          "frameId": "DEDE67A3F41D85A765C7068AB1EE6CA8",
+          "frameType": "main",
+          "kind": "network",
+          "id": "[\"6a6cbfe0-3303-4fef-89ce-76edadf9d0b7\",\"DEDE67A3F41D85A765C7068AB1EE6CA8\",\"9404.13\"]",
+          "requestId": "9404.13",
+          "method": "GET",
+          "host": "127.0.0.1:60143",
+          "route": "/allocations/summary",
+          "status": 200,
+          "durationMs": 1.0369999799877405,
+          "mimeType": "application/json",
+          "body": {
+            "status": "read",
+            "fields": {
+              "booking": 6,
+              "allocation": 12
+            },
+            "json": {
+              "shape": [
+                {
+                  "path": [],
+                  "type": "object"
+                },
+                {
+                  "path": [
+                    "unrelatedDetail"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "path": [
+                    "booking"
+                  ],
+                  "type": "number"
+                },
+                {
+                  "path": [
+                    "allocation"
+                  ],
+                  "type": "number"
+                }
+              ],
+              "selectedPaths": [
+                [
+                  "seats"
+                ],
+                [
+                  "group"
+                ],
+                [
+                  "available"
+                ],
+                [
+                  "booking"
+                ],
+                [
+                  "allocation"
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "version": 2,
+          "sessionId": "6a6cbfe0-3303-4fef-89ce-76edadf9d0b7",
+          "timestamp": 1796807202380.812,
+          "targetId": "DEDE67A3F41D85A765C7068AB1EE6CA8",
+          "targetType": "page",
+          "targetDepth": 0,
+          "frameId": "DEDE67A3F41D85A765C7068AB1EE6CA8",
+          "frameType": "main",
+          "kind": "network",
+          "id": "[\"6a6cbfe0-3303-4fef-89ce-76edadf9d0b7\",\"DEDE67A3F41D85A765C7068AB1EE6CA8\",\"9404.14\"]",
+          "requestId": "9404.14",
+          "method": "GET",
+          "host": "127.0.0.1:60143",
+          "route": "/reservations/32/manifest",
+          "status": 200,
+          "durationMs": 1.090999983716756,
+          "mimeType": "application/json",
+          "body": {
+            "status": "read",
+            "fields": {
+              "group": 7,
+              "available": 12,
+              "seats": [
+                11,
+                12
+              ]
+            },
+            "json": {
+              "shape": [
+                {
+                  "path": [],
+                  "type": "object"
+                },
+                {
+                  "path": [
+                    "unrelatedDetail"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "path": [
+                    "group"
+                  ],
+                  "type": "number"
+                },
+                {
+                  "path": [
+                    "available"
+                  ],
+                  "type": "number"
+                },
+                {
+                  "path": [
+                    "seats"
+                  ],
+                  "type": "array"
+                }
+              ],
+              "selectedPaths": [
+                [
+                  "seats"
+                ],
+                [
+                  "group"
+                ],
+                [
+                  "available"
+                ],
+                [
+                  "booking"
+                ],
+                [
+                  "allocation"
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "version": 2,
+          "sessionId": "6a6cbfe0-3303-4fef-89ce-76edadf9d0b7",
+          "timestamp": 1796807202382.701,
+          "targetId": "DEDE67A3F41D85A765C7068AB1EE6CA8",
+          "targetType": "page",
+          "targetDepth": 0,
+          "frameId": "DEDE67A3F41D85A765C7068AB1EE6CA8",
+          "frameType": "main",
+          "kind": "network",
+          "id": "[\"6a6cbfe0-3303-4fef-89ce-76edadf9d0b7\",\"DEDE67A3F41D85A765C7068AB1EE6CA8\",\"9404.15\"]",
+          "requestId": "9404.15",
+          "method": "GET",
+          "host": "127.0.0.1:60143",
+          "route": "/allocations/summary",
+          "status": 200,
+          "durationMs": 1.4090000186115503,
+          "mimeType": "application/json",
+          "body": {
+            "status": "read",
+            "fields": {
+              "booking": 7,
+              "allocation": 8
+            },
+            "json": {
+              "shape": [
+                {
+                  "path": [],
+                  "type": "object"
+                },
+                {
+                  "path": [
+                    "unrelatedDetail"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "path": [
+                    "booking"
+                  ],
+                  "type": "number"
+                },
+                {
+                  "path": [
+                    "allocation"
+                  ],
+                  "type": "number"
+                }
+              ],
+              "selectedPaths": [
+                [
+                  "seats"
+                ],
+                [
+                  "group"
+                ],
+                [
+                  "available"
+                ],
+                [
+                  "booking"
+                ],
+                [
+                  "allocation"
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "version": 2,
+          "sessionId": "6a6cbfe0-3303-4fef-89ce-76edadf9d0b7",
+          "timestamp": 1796807202385.101,
+          "targetId": "DEDE67A3F41D85A765C7068AB1EE6CA8",
+          "targetType": "page",
+          "targetDepth": 0,
+          "frameId": "DEDE67A3F41D85A765C7068AB1EE6CA8",
+          "frameType": "main",
+          "kind": "network",
+          "id": "[\"6a6cbfe0-3303-4fef-89ce-76edadf9d0b7\",\"DEDE67A3F41D85A765C7068AB1EE6CA8\",\"9404.16\"]",
+          "requestId": "9404.16",
+          "method": "GET",
+          "host": "127.0.0.1:60143",
+          "route": "/outside",
+          "status": 200,
+          "durationMs": 1.1630000080913305,
+          "mimeType": "application/json",
+          "body": {
+            "status": "read",
+            "fields": {},
+            "json": {
+              "shape": [
+                {
+                  "path": [],
+                  "type": "object"
+                },
+                {
+                  "path": [
+                    "unrelatedDetail"
+                  ],
+                  "type": "string"
+                }
+              ],
+              "selectedPaths": [
+                [
+                  "seats"
+                ],
+                [
+                  "group"
+                ],
+                [
+                  "available"
+                ],
+                [
+                  "booking"
+                ],
+                [
+                  "allocation"
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "version": 2,
+          "sessionId": "6a6cbfe0-3303-4fef-89ce-76edadf9d0b7",
+          "timestamp": 1796807202538,
+          "kind": "capture-status",
+          "tabId": 892973865,
+          "status": "stopped"
+        }
+      ]
+    },
+    "verdicts": [
+      {
+        "scenario": "correct",
+        "outcomes": [
+          "PASS",
+          "PASS",
+          "PASS"
+        ],
+        "actual": [
+          {
+            "verdict": "PASS",
+            "text": "PASS · Field matchedExpected \"array\" · Actual \"array\""
+          },
+          {
+            "verdict": "PASS",
+            "text": "PASS · Field matchedExpected \"present\" · Actual \"array\""
+          },
+          {
+            "verdict": "PASS",
+            "text": "PASS · Values matched the relationExpected {\"relation\":\"eq\",\"value\":12} · Actual 12"
+          }
+        ]
+      },
+      {
+        "scenario": "wrong type",
+        "outcomes": [
+          "FAIL",
+          "PASS",
+          "PASS"
+        ],
+        "actual": [
+          {
+            "verdict": "FAIL",
+            "text": "FAIL · Unexpected field typeExpected \"array\" · Actual \"string\""
+          },
+          {
+            "verdict": "PASS",
+            "text": "PASS · Field matchedExpected \"present\" · Actual \"string\""
+          },
+          {
+            "verdict": "PASS",
+            "text": "PASS · Values matched the relationExpected {\"relation\":\"eq\",\"value\":12} · Actual 12"
+          }
+        ]
+      },
+      {
+        "scenario": "missing field",
+        "outcomes": [
+          "FAIL",
+          "FAIL",
+          "PASS"
+        ],
+        "actual": [
+          {
+            "verdict": "FAIL",
+            "text": "FAIL · Field absent from readable JSONExpected \"array\" · Actual \"absent\""
+          },
+          {
+            "verdict": "FAIL",
+            "text": "FAIL · Field absent from readable JSONExpected \"present\" · Actual \"absent\""
+          },
+          {
+            "verdict": "PASS",
+            "text": "PASS · Values matched the relationExpected {\"relation\":\"eq\",\"value\":12} · Actual 12"
+          }
+        ]
+      },
+      {
+        "scenario": "missing counterpart",
+        "outcomes": [
+          "PASS",
+          "PASS",
+          "INCONCLUSIVE"
+        ],
+        "actual": [
+          {
+            "verdict": "PASS",
+            "text": "PASS · Field matchedExpected \"array\" · Actual \"array\""
+          },
+          {
+            "verdict": "PASS",
+            "text": "PASS · Field matchedExpected \"present\" · Actual \"array\""
+          },
+          {
+            "verdict": "INCONCLUSIVE",
+            "text": "INCONCLUSIVE · No matching counterpartExpected \"eq\" · Actual 0"
+          }
+        ]
+      },
+      {
+        "scenario": "unreadable",
+        "outcomes": [
+          "INCONCLUSIVE",
+          "INCONCLUSIVE",
+          "INCONCLUSIVE"
+        ],
+        "actual": [
+          {
+            "verdict": "INCONCLUSIVE",
+            "text": "INCONCLUSIVE · unsupported-mimeExpected \"array\" · Actual null"
+          },
+          {
+            "verdict": "INCONCLUSIVE",
+            "text": "INCONCLUSIVE · unsupported-mimeExpected \"present\" · Actual null"
+          },
+          {
+            "verdict": "INCONCLUSIVE",
+            "text": "INCONCLUSIVE · Link field unavailable or not a scalarExpected \"eq\" · Actual null"
+          }
+        ]
+      },
+      {
+        "scenario": "ambiguous counterpart",
+        "outcomes": [
+          "PASS",
+          "PASS",
+          "INCONCLUSIVE"
+        ],
+        "actual": [
+          {
+            "verdict": "PASS",
+            "text": "PASS · Field matchedExpected \"array\" · Actual \"array\""
+          },
+          {
+            "verdict": "PASS",
+            "text": "PASS · Field matchedExpected \"present\" · Actual \"array\""
+          },
+          {
+            "verdict": "INCONCLUSIVE",
+            "text": "INCONCLUSIVE · Multiple matching counterpartsExpected \"eq\" · Actual 2"
+          }
+        ]
+      },
+      {
+        "scenario": "comparison mismatch",
+        "outcomes": [
+          "PASS",
+          "PASS",
+          "FAIL"
+        ],
+        "actual": [
+          {
+            "verdict": "PASS",
+            "text": "PASS · Field matchedExpected \"array\" · Actual \"array\""
+          },
+          {
+            "verdict": "PASS",
+            "text": "PASS · Field matchedExpected \"present\" · Actual \"array\""
+          },
+          {
+            "verdict": "FAIL",
+            "text": "FAIL · Values violated the relationExpected {\"relation\":\"eq\",\"value\":8} · Actual 12"
+          }
+        ]
+      }
+    ]
+  }
+]

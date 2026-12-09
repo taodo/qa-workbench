@@ -1,6 +1,10 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { CaptureCommand, CaptureEvent, CaptureReply } from '../shared/events.js';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { CaptureCommand, CaptureEvent, CaptureReply, NetworkEvent } from '../shared/events.js';
 import type { SessionMeta, StoredEvent } from '../store/index.js';
+import { bindSessionProfile, getSessionProfile, listProfiles, saveProfile } from '../store/index.js';
+import { captureFields } from '../profiles/index.js';
+import type { Profile } from '../profiles/index.js';
+import { fromSample, ProfileEditor, VerdictList } from './Profiles.js';
 import { clock, duration, hostOf, summarize } from './format.js';
 import { useSession } from './useSession.js';
 
@@ -12,8 +16,7 @@ interface Target { tabId: number; host: string | null }
 const pinned = Number(new URLSearchParams(location.search).get('tabId')) || null;
 
 /**
- * Harness hook until profiles (T03) supply field mappings: `?fields=a,b` retains those top-level
- * response keys. Without it nothing from response bodies is retained.
+ * The T02 extension-page harness can still request sample fields without a QA profile.
  */
 const responseFields = (new URLSearchParams(location.search).get('fields') ?? '')
   .split(',').filter(Boolean).map(name => [name]);
@@ -58,6 +61,7 @@ function useNow(active: boolean): number {
 async function send(message: CaptureCommand | { type: 'session.clear'; sessionId: string }) {
   const reply = await chrome.runtime.sendMessage(message) as CaptureReply | undefined;
   if (!reply?.ok) throw new Error(reply?.error ?? 'No reply from the capture worker');
+  return reply;
 }
 
 const STATE = {
@@ -73,25 +77,60 @@ export function App() {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
+  const [profiles, setProfiles] = useState<Profile[]>([]);
+  const [selected, setSelected] = useState('');
+  const [editor, setEditor] = useState<{ profile: Profile; sample?: NetworkEvent } | null>(null);
+  const [binding, setBinding] = useState<{ id: string; profile: Profile | null } | null>(null);
+  const sessionId = session?.sessionId;
+  const activeProfile = binding?.id === sessionId ? binding?.profile : null;
+  const allEvents = useMemo(() => rows.map(row => row.event), [rows]);
+  const samples = useMemo(() => allEvents.filter(event => event.kind === 'network'), [allEvents]);
+  const chosen = profiles.find(profile => profile.id === selected);
   const state = session?.state ?? 'idle';
   const now = useNow(state === 'recording');
 
-  const run = useCallback(async (message: Parameters<typeof send>[0]) => {
+  useEffect(() => {
+    void listProfiles().then(setProfiles, error => setError(String(error)));
+  }, []);
+  useEffect(() => {
+    let alive = true;
+    if (sessionId) void getSessionProfile(sessionId).then(profile => {
+      if (alive) setBinding(current => current?.id === sessionId ? current : { id: sessionId, profile });
+    }, error => { if (alive) setError(String(error)); });
+    return () => { alive = false; };
+  }, [sessionId]);
+
+  const run = useCallback(async (message: Parameters<typeof send>[0], profile?: Profile) => {
     setPending(true); setError(null);
-    try { await send(message); } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+    try {
+      const reply = await send(message);
+      if (message.type === 'capture.start') {
+        const id = reply.events.find(event => event.kind === 'capture-status' && event.status === 'started')?.sessionId;
+        if (id && profile) {
+          await bindSessionProfile(id, profile);
+          setBinding({ id, profile });
+        }
+      }
+    } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
     finally { setPending(false); }
   }, []);
 
   useEffect(() => { if (state === 'recording') setConfirmClear(false); }, [state]);
 
-  const start = () => target && run({ type: 'capture.start', tabId: target.tabId, options: { responseFields } });
+  const start = () => target && run({
+    type: 'capture.start', tabId: target.tabId,
+    options: { responseFields: chosen ? captureFields(chosen) : responseFields },
+  }, chosen);
+  const editFromSample = (sample: NetworkEvent) => setEditor({
+    profile: chosen ?? fromSample(sample), sample,
+  });
   const canStart = !!target?.host && !pending;
   const meta = STATE[state];
   const events = session ? session.network + session.console : 0;
   const elapsed = session ? (state === 'recording' ? now : session.endedAt ?? now) - session.startedAt : 0;
 
   return (
-    <main className="panel">
+    <main className={editor ? 'panel editing-profile' : 'panel'}>
       <header className="head">
         <h1>QA Workbench</h1>
         <p className={`state state-${state}`} role="status">
@@ -130,9 +169,26 @@ export function App() {
         {error && <p className="error" role="alert">⚠ {error}</p>}
       </header>
       {session && <Summary session={session} rows={rows} />}
+      {activeProfile && <VerdictList events={allEvents} profile={activeProfile} />}
       {session
-        ? <Timeline rows={rows} />
+        ? <Timeline rows={rows} onSample={editFromSample} />
         : loaded && <p className="empty">No session. Events appear here while recording.</p>}
+      <section className="profile-toolbar" aria-label="Profiles">
+        <label>Capture profile<select value={selected} onChange={event => {
+          setSelected(event.target.value); setEditor(null);
+        }} disabled={pending || state === 'recording'}>
+          <option value="">Sample capture</option>
+          {profiles.map(profile => <option key={profile.id} value={profile.id}>{profile.name}</option>)}
+        </select></label>
+        {chosen && <button type="button" onClick={() => setEditor({ profile: chosen })}>Edit selected profile</button>}
+      </section>
+      {editor && <ProfileEditor key={editor.profile.id + (editor.sample?.id ?? '')} initial={editor.profile}
+        sample={editor.sample} samples={samples} cancel={() => setEditor(null)} save={async profile => {
+          await saveProfile(profile);
+          setProfiles(await listProfiles());
+          setSelected(profile.id);
+          setEditor(null);
+        }} />}
     </main>
   );
 }
@@ -188,7 +244,7 @@ function Summary({ session, rows }: { session: SessionMeta; rows: StoredEvent[] 
   );
 }
 
-function Timeline({ rows }: { rows: StoredEvent[] }) {
+function Timeline({ rows, onSample }: { rows: StoredEvent[]; onSample: (event: NetworkEvent) => void }) {
   const box = useRef<HTMLDivElement>(null);
   const [following, setFollowing] = useState(true);
   const [seen, setSeen] = useState(0);
@@ -217,7 +273,7 @@ function Timeline({ rows }: { rows: StoredEvent[] }) {
       {rows.length > shown.length &&
         <p className="hint">Showing the latest {shown.length} of {rows.length}. All stay stored.</p>}
       <div className="timeline" ref={box} onScroll={onScroll} data-following={following}>
-        <ol>{shown.map(row => <Row key={row.seq} event={row.event} />)}</ol>
+        <ol>{shown.map(row => <Row key={row.seq} event={row.event} onSample={onSample} />)}</ol>
       </div>
       {!following &&
         <button type="button" className="jump" onClick={jump}>
@@ -227,7 +283,7 @@ function Timeline({ rows }: { rows: StoredEvent[] }) {
   );
 }
 
-function Row({ event }: { event: CaptureEvent }) {
+function Row({ event, onSample }: { event: CaptureEvent; onSample: (event: NetworkEvent) => void }) {
   if (event.kind === 'capture-status') {
     const text = event.status === 'interrupted'
       ? `Capture interrupted: ${event.reason}`
@@ -263,6 +319,8 @@ function Row({ event }: { event: CaptureEvent }) {
             <dd>{event.body.status === 'read'
               ? 'read (selected fields only)' : `unreadable: ${event.body.reason}`}</dd>
           </dl>
+          {event.body.status === 'read' && event.body.json &&
+            <button type="button" onClick={() => onSample(event)}>Map this request</button>}
           {event.body.status === 'read' && event.body.fields !== null && (
             <details className="json">
               <summary>Response fields (JSON)</summary>

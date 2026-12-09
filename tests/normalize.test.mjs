@@ -9,6 +9,8 @@ test('selection preserves array shape and masks requested sensitive keys', () =>
   );
   assert.deepEqual(result, {
     status: 'read', fields: { items: [{ label: 'one', sessionId: '[REDACTED]' }] },
+    json: { shape: [{ path: [], type: 'object' }, { path: ['items'], type: 'array' }],
+      selectedPaths: [['items', 'label'], ['items', 'sessionId']] },
   });
 });
 

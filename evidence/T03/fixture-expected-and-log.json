@@ -1,0 +1,382 @@
+{
+  "expected": [
+    {
+      "scenario": "correct",
+      "outcomes": [
+        "PASS",
+        "PASS",
+        "PASS"
+      ]
+    },
+    {
+      "scenario": "wrong type",
+      "outcomes": [
+        "FAIL",
+        "PASS",
+        "PASS"
+      ]
+    },
+    {
+      "scenario": "missing field",
+      "outcomes": [
+        "FAIL",
+        "FAIL",
+        "PASS"
+      ]
+    },
+    {
+      "scenario": "missing counterpart",
+      "outcomes": [
+        "PASS",
+        "PASS",
+        "INCONCLUSIVE"
+      ]
+    },
+    {
+      "scenario": "unreadable",
+      "outcomes": [
+        "INCONCLUSIVE",
+        "INCONCLUSIVE",
+        "INCONCLUSIVE"
+      ]
+    },
+    {
+      "scenario": "ambiguous counterpart",
+      "outcomes": [
+        "PASS",
+        "PASS",
+        "INCONCLUSIVE"
+      ]
+    },
+    {
+      "scenario": "comparison mismatch",
+      "outcomes": [
+        "PASS",
+        "PASS",
+        "FAIL"
+      ]
+    }
+  ],
+  "requests": [
+    {
+      "flow": "Fixture inventory",
+      "phase": null,
+      "route": "/favicon.ico",
+      "key": 0,
+      "scenario": "outside profile",
+      "status": 200
+    },
+    {
+      "flow": "Fixture inventory",
+      "phase": null,
+      "route": "/favicon.ico",
+      "key": 0,
+      "scenario": "outside profile",
+      "status": 200
+    },
+    {
+      "flow": "Fixture inventory",
+      "phase": "sample",
+      "route": "/catalog/:redacted/list",
+      "key": 1,
+      "scenario": "correct",
+      "status": 200
+    },
+    {
+      "flow": "Fixture inventory",
+      "phase": "sample",
+      "route": "/ledger/check",
+      "key": 1,
+      "scenario": "correct",
+      "status": 200
+    },
+    {
+      "flow": "Fixture reservations",
+      "phase": null,
+      "route": "/favicon.ico",
+      "key": 0,
+      "scenario": "outside profile",
+      "status": 200
+    },
+    {
+      "flow": "Fixture reservations",
+      "phase": "sample",
+      "route": "/reservations/32/manifest",
+      "key": 1,
+      "scenario": "correct",
+      "status": 200
+    },
+    {
+      "flow": "Fixture reservations",
+      "phase": "sample",
+      "route": "/allocations/summary",
+      "key": 1,
+      "scenario": "correct",
+      "status": 200
+    },
+    {
+      "flow": "Fixture inventory edited",
+      "phase": null,
+      "route": "/favicon.ico",
+      "key": 0,
+      "scenario": "outside profile",
+      "status": 200
+    },
+    {
+      "flow": "Fixture inventory edited",
+      "phase": null,
+      "route": "/favicon.ico",
+      "key": 0,
+      "scenario": "outside profile",
+      "status": 200
+    },
+    {
+      "flow": "Fixture inventory edited",
+      "phase": "active",
+      "route": "/catalog/:redacted/list",
+      "key": 1,
+      "scenario": "correct",
+      "status": 200
+    },
+    {
+      "flow": "Fixture inventory edited",
+      "phase": "active",
+      "route": "/ledger/check",
+      "key": 1,
+      "scenario": "correct",
+      "status": 200
+    },
+    {
+      "flow": "Fixture inventory edited",
+      "phase": "active",
+      "route": "/catalog/:redacted/list",
+      "key": 2,
+      "scenario": "wrong type",
+      "status": 200
+    },
+    {
+      "flow": "Fixture inventory edited",
+      "phase": "active",
+      "route": "/ledger/check",
+      "key": 2,
+      "scenario": "wrong type",
+      "status": 200
+    },
+    {
+      "flow": "Fixture inventory edited",
+      "phase": "active",
+      "route": "/catalog/:redacted/list",
+      "key": 3,
+      "scenario": "missing field",
+      "status": 200
+    },
+    {
+      "flow": "Fixture inventory edited",
+      "phase": "active",
+      "route": "/ledger/check",
+      "key": 3,
+      "scenario": "missing field",
+      "status": 200
+    },
+    {
+      "flow": "Fixture inventory edited",
+      "phase": "active",
+      "route": "/catalog/:redacted/list",
+      "key": 4,
+      "scenario": "missing counterpart",
+      "status": 200
+    },
+    {
+      "flow": "Fixture inventory edited",
+      "phase": "active",
+      "route": "/catalog/:redacted/list",
+      "key": 5,
+      "scenario": "unreadable",
+      "status": 200
+    },
+    {
+      "flow": "Fixture inventory edited",
+      "phase": "active",
+      "route": "/catalog/:redacted/list",
+      "key": 6,
+      "scenario": "ambiguous counterpart",
+      "status": 200
+    },
+    {
+      "flow": "Fixture inventory edited",
+      "phase": "active",
+      "route": "/ledger/check",
+      "key": 6,
+      "scenario": "ambiguous counterpart",
+      "status": 200
+    },
+    {
+      "flow": "Fixture inventory edited",
+      "phase": "active",
+      "route": "/ledger/check",
+      "key": 6,
+      "scenario": "ambiguous counterpart",
+      "status": 200
+    },
+    {
+      "flow": "Fixture inventory edited",
+      "phase": "active",
+      "route": "/catalog/:redacted/list",
+      "key": 7,
+      "scenario": "comparison mismatch",
+      "status": 200
+    },
+    {
+      "flow": "Fixture inventory edited",
+      "phase": "active",
+      "route": "/ledger/check",
+      "key": 7,
+      "scenario": "comparison mismatch",
+      "status": 200
+    },
+    {
+      "flow": "Fixture inventory edited",
+      "phase": "active",
+      "route": "/outside",
+      "key": 0,
+      "scenario": "outside profile",
+      "status": 200
+    },
+    {
+      "flow": "Fixture inventory edited",
+      "phase": "after-stop",
+      "route": "/catalog/:redacted/list",
+      "key": 1,
+      "scenario": "correct",
+      "status": 200
+    },
+    {
+      "flow": "Fixture reservations",
+      "phase": null,
+      "route": "/favicon.ico",
+      "key": 0,
+      "scenario": "outside profile",
+      "status": 200
+    },
+    {
+      "flow": "Fixture reservations",
+      "phase": "active",
+      "route": "/reservations/32/manifest",
+      "key": 1,
+      "scenario": "correct",
+      "status": 200
+    },
+    {
+      "flow": "Fixture reservations",
+      "phase": "active",
+      "route": "/allocations/summary",
+      "key": 1,
+      "scenario": "correct",
+      "status": 200
+    },
+    {
+      "flow": "Fixture reservations",
+      "phase": "active",
+      "route": "/reservations/32/manifest",
+      "key": 2,
+      "scenario": "wrong type",
+      "status": 200
+    },
+    {
+      "flow": "Fixture reservations",
+      "phase": "active",
+      "route": "/allocations/summary",
+      "key": 2,
+      "scenario": "wrong type",
+      "status": 200
+    },
+    {
+      "flow": "Fixture reservations",
+      "phase": "active",
+      "route": "/reservations/32/manifest",
+      "key": 3,
+      "scenario": "missing field",
+      "status": 200
+    },
+    {
+      "flow": "Fixture reservations",
+      "phase": "active",
+      "route": "/allocations/summary",
+      "key": 3,
+      "scenario": "missing field",
+      "status": 200
+    },
+    {
+      "flow": "Fixture reservations",
+      "phase": "active",
+      "route": "/reservations/32/manifest",
+      "key": 4,
+      "scenario": "missing counterpart",
+      "status": 200
+    },
+    {
+      "flow": "Fixture reservations",
+      "phase": "active",
+      "route": "/reservations/32/manifest",
+      "key": 5,
+      "scenario": "unreadable",
+      "status": 200
+    },
+    {
+      "flow": "Fixture reservations",
+      "phase": "active",
+      "route": "/reservations/32/manifest",
+      "key": 6,
+      "scenario": "ambiguous counterpart",
+      "status": 200
+    },
+    {
+      "flow": "Fixture reservations",
+      "phase": "active",
+      "route": "/allocations/summary",
+      "key": 6,
+      "scenario": "ambiguous counterpart",
+      "status": 200
+    },
+    {
+      "flow": "Fixture reservations",
+      "phase": "active",
+      "route": "/allocations/summary",
+      "key": 6,
+      "scenario": "ambiguous counterpart",
+      "status": 200
+    },
+    {
+      "flow": "Fixture reservations",
+      "phase": "active",
+      "route": "/reservations/32/manifest",
+      "key": 7,
+      "scenario": "comparison mismatch",
+      "status": 200
+    },
+    {
+      "flow": "Fixture reservations",
+      "phase": "active",
+      "route": "/allocations/summary",
+      "key": 7,
+      "scenario": "comparison mismatch",
+      "status": 200
+    },
+    {
+      "flow": "Fixture reservations",
+      "phase": "active",
+      "route": "/outside",
+      "key": 0,
+      "scenario": "outside profile",
+      "status": 200
+    },
+    {
+      "flow": "Fixture reservations",
+      "phase": "after-stop",
+      "route": "/reservations/32/manifest",
+      "key": 1,
+      "scenario": "correct",
+      "status": 200
+    }
+  ]
+}

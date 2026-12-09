@@ -1,4 +1,4 @@
-import type { Json, ResponseBody } from '../shared/events.js';
+import type { FieldShape, FieldType, Json, ResponseBody } from '../shared/events.js';
 
 const sensitiveKey = /token|pass(?:word|wd)|secret|session|auth|cookie|api[\s_-]*key|credential/i;
 const privateValue = /(?:\b(?:bearer|basic)\s+\S+|\b[^\s@]+@[^\s@]+\.[^\s@]+\b)/i;
@@ -54,9 +54,32 @@ export function isReadable(mime: string | null): boolean {
     mime.startsWith('text/'));
 }
 
+export function fieldType(value: Json): FieldType {
+  if (value === null) return 'null';
+  if (Array.isArray(value)) return 'array';
+  return typeof value as FieldType;
+}
+
+function describe(value: Json, path: string[] = []): FieldShape[] {
+  const shape: FieldShape[] = [{ path, type: fieldType(value) }];
+  if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
+    for (const [key, child] of Object.entries(value)) {
+      // Dynamic keys can be private identifiers. Expose ordinary field names and types only.
+      if (!/^[A-Za-z_][A-Za-z0-9_-]{0,63}$/.test(key) || sensitiveKey.test(key) ||
+          opaqueSegment.test(key)) continue;
+      for (const field of describe(child, [...path, key])) shape.push(field);
+    }
+  }
+  return shape;
+}
+
 export function normalizeBody(raw: string, mime: string, fields: string[][]): ResponseBody {
   try {
-    return { status: 'read', fields: project(JSON.parse(raw) as Json, fields) };
+    const value = JSON.parse(raw) as Json;
+    return {
+      status: 'read', fields: project(value, fields),
+      json: { shape: describe(value), selectedPaths: fields },
+    };
   } catch {
     return mime.includes('json')
       ? { status: 'unreadable', reason: 'invalid-json' }

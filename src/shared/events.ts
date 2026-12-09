@@ -1,4 +1,4 @@
-export const EVENT_VERSION = 1 as const;
+export const EVENT_VERSION = 2 as const;
 
 export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 
@@ -10,7 +10,7 @@ export interface CaptureOptions {
 }
 
 interface EventBase {
-  version: typeof EVENT_VERSION;
+  version: 1 | typeof EVENT_VERSION;
   sessionId: string;
   /** UTC Unix time in milliseconds. */
   timestamp: number;
@@ -24,8 +24,11 @@ interface TargetEvent extends EventBase {
   frameType: 'main' | 'iframe' | 'unknown';
 }
 
+export type FieldType = 'array' | 'object' | 'string' | 'number' | 'boolean' | 'null';
+export interface FieldShape { path: string[]; type: FieldType }
+
 export type ResponseBody =
-  | { status: 'read'; fields: Json }
+  | { status: 'read'; fields: Json; json?: { shape: FieldShape[]; selectedPaths: string[][] } }
   | { status: 'unreadable'; reason: 'unsupported-mime' | 'loading-failed' |
       'unavailable' | 'invalid-json' | 'redirect' | 'missing-response' };
 
