@@ -1,6 +1,9 @@
 import { Recorder } from '../capture/recorder.js';
 import type { CaptureCommand, CaptureNotification, CaptureReply } from '../shared/events.js';
-import { clearSession, closeOrphanedSession, listEvents, getCurrentSession, recordEvent } from '../store/index.js';
+import { clearSession, closeOrphanedSession, listEvents, getCurrentSession, recordEvent,
+  getRequestDetail, listSavedRequests, getSavedRequest, saveRequest, deleteSavedRequest } from '../store/index.js';
+import { getOriginInfo, sendRequest } from '../workspace/send.js';
+import type { WorkspaceCommand, WorkspaceReply } from '../workspace/types.js';
 import type { ScreenshotCommand, ScreenshotReply } from '../store/index.js';
 
 /** Panel-only command: delete a session's stored data. Not part of the frozen capture contract. */
@@ -79,9 +82,9 @@ async function command(message: CaptureCommand | ClearCommand): Promise<CaptureR
         return { ok: false, error: 'Select a valid tab' };
       }
       const previous = recorder;
-      recorder = new Recorder(message.tabId, message.options ?? {}, event => {
+      recorder = new Recorder(message.tabId, message.options ?? {}, (event, detail) => {
         if (event.kind === 'capture-status') recording = event.status === 'started';
-        persisted = persisted.then(() => recordEvent(event))
+        persisted = persisted.then(() => recordEvent(event, detail))
           .catch(error => console.error('Persisting event failed', error));
         const notification: CaptureNotification = { type: 'capture.event', event };
         void chrome.runtime.sendMessage(notification).catch(() => {});
@@ -102,7 +105,53 @@ async function command(message: CaptureCommand | ClearCommand): Promise<CaptureR
   }
 }
 
+const workspaceCommands = new Set<WorkspaceCommand['type']>([
+  'workspace.getDetail', 'workspace.originInfo', 'workspace.send', 'workspace.listSaved',
+  'workspace.getSaved', 'workspace.createSaved', 'workspace.updateSaved', 'workspace.deleteSaved',
+]);
+
+async function workspace(message: WorkspaceCommand): Promise<WorkspaceReply> {
+  try {
+    await ready;
+    switch (message.type) {
+      case 'workspace.getDetail':
+        await flush();
+        return { ok: true, detail: await getRequestDetail(message.eventId) };
+      case 'workspace.originInfo': {
+        try {
+          return { ok: true, info: await getOriginInfo(message.url) };
+        } catch {
+          return { ok: false, error: 'Enter a valid HTTP(S) URL and check origin access.' };
+        }
+      }
+      case 'workspace.send':
+        return { ok: true, result: await sendRequest(message) };
+      case 'workspace.listSaved':
+        return { ok: true, requests: await listSavedRequests() };
+      case 'workspace.getSaved':
+        return { ok: true, request: await getSavedRequest(message.id) };
+      case 'workspace.createSaved':
+      case 'workspace.updateSaved': {
+        if (!message.name.trim()) return { ok: false, error: 'Enter a name for the saved request.' };
+        if (message.type === 'workspace.updateSaved' && !message.id) {
+          return { ok: false, error: 'Select a saved request to update.' };
+        }
+        return { ok: true, request: await saveRequest(message.name, message.draft,
+          message.type === 'workspace.updateSaved' ? message.id : undefined) };
+      }
+      case 'workspace.deleteSaved':
+        return { ok: true, deleted: await deleteSavedRequest(message.id) };
+    }
+  } catch {
+    return { ok: false, error: 'The API Workspace command could not be completed.' };
+  }
+}
+
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
+  if (sender.id === chrome.runtime.id && workspaceCommands.has(message?.type)) {
+    void workspace(message).then(respond);
+    return true;
+  }
   if (sender.id === chrome.runtime.id && message?.type === 'screenshot.capture') {
     void ready.then(() => screenshot(message)).then(respond);
     return true;

@@ -1,7 +1,6 @@
 import type { FieldShape, FieldType, Json, ResponseBody } from '../shared/events.js';
 
-const sensitiveKey = /token|pass(?:word|wd)|secret|session|auth|cookie|api[\s_-]*key|credential/i;
-const privateValue = /(?:\b(?:bearer|basic)\s+\S+|\b[^\s@]+@[^\s@]+\.[^\s@]+\b)/i;
+import { privateValue, REDACTED, sensitiveKey } from '../shared/masking.js';
 
 export function project(value: Json, paths: string[][]): Json {
   if (Array.isArray(value)) return value.map(item => project(item, paths));
@@ -9,19 +8,19 @@ export function project(value: Json, paths: string[][]): Json {
     return Object.fromEntries(Object.entries(value).flatMap(([key, item]) => {
       const selected = paths.filter(path => path[0] === key);
       if (!selected.length) return [];
-      return [[key, sensitiveKey.test(key) ? '[REDACTED]' :
+      return [[key, sensitiveKey.test(key) ? REDACTED :
         project(item, selected.map(path => path.slice(1)))]];
     }));
   }
   if (!paths.some(path => path.length === 0)) return null;
-  return typeof value === 'string' && privateValue.test(value) ? '[REDACTED]' : value;
+  return typeof value === 'string' && privateValue.test(value) ? REDACTED : value;
 }
 
 const sensitiveSegment = /^(?:access[-_]?token|refresh[-_]?token|token|secret|password|passwd|session(?:[-_]?id)?|auth(?:orization)?|(?:api[-_]?)?key|credential|reset|bearer|basic)$/i;
 const jwtSegment = /^[\w-]+\.[\w-]+\.[\w-]+$/;
 const opaqueSegment = /^(?!\d+$)[A-Za-z0-9+_=-]{20,}$/;
 
-function redactPath(pathname: string): string {
+export function redactPath(pathname: string): string {
   let afterSensitiveName = false;
   return pathname.split('/').map(segment => {
     if (!segment) return segment;
