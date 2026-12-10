@@ -18,6 +18,8 @@ Sau mỗi task, ghi kết quả thực tế vào PROGRESS.md và bàn giao trư�
 
 | M5-C DONE | M5 / Sol 6.2 (worktree con, nhánh từ m5-performance-lab) | Architecture.md mục "M5 Performance Lab và M5-S" | Scenario model, validation, exporter JMX/k6, parser JTL CSV/k6 CSV, metrics, ngưỡng; summary/grouping và export JSON/Markdown; smoke JMeter 5.6.3 và k6 thật trên fixture local; đối chiếu metric với output engine. |
 | M5-U DONE (chờ UAT) | M5 / Sonnet 5.5 (m5-performance-lab) | Như trên, phần UI | UI chọn request → scenario → workload/ngưỡng → export → import → kết quả; summary sau Stop/import; Export JSON/Markdown; test native; UAT guide M4+M5. |
+| M5-UX1 IN PROGRESS | UAT feedback 2026-12-10 / Sonnet 5.5 (m5-performance-lab) | src/sidepanel (Timeline layout) | Nút Expand/Collapse cạnh tiêu đề Timeline; Expand dùng chiều cao còn lại, thanh recording + Stop vẫn dễ tiếp cận; giữ filter, request đang mở, vị trí đọc; recording không gián đoạn; kiểm tra native. |
+| M5-UX2 IN PROGRESS | UAT feedback 2026-12-10 / Sonnet 5.5 (m5-performance-lab) | src/sidepanel (API Workspace send flow) | Trước Send: thay đổi so với request gốc (vd limit: 1 → 2), nút "Send edited request"; thiếu masked value chỉ rõ cạnh Send và dẫn tới ô; sau Send: kết quả + so sánh trước headers, tóm tắt field/số lượng/giá trị, phân biệt gốc với lần gửi lại; giữ diff chi tiết; kiểm tra native + clip. |
 
 **Queue chưa mở:** M6 Regression Compare.
 
@@ -40,3 +42,4 @@ Release: M4-C (Sol, f6e709a, merged 9f93518) và M4-U + M4-T (Sonnet, e68f000) |
 Claim: M5-C + M5-S logic | holder: Sol 6.2 (codex, dispatch ctx_d1a60940a4b7) | child worktree m5-core | base 1456b8b | target m5-performance-lab | src/perf, src/summary, src/export, src/store (v5), src/background (only if needed), fixtures (minimal), scripts/tests (new), package.json scripts, evidence/M5/core | 2026-12-09
 Claim: M5-U + M5-S UI | holder: Sonnet 5.5 (claude, dispatch ctx_6aac10d7e681) | m5-performance-lab / D:\Project\qa-workbench | base 1456b8b | target main only with Tao's authorization | src/sidepanel, tests (UI/native), evidence/M5/ui, uat/, Design.md (as built) | 2026-12-09
 Release: M5-C + M5-S logic (Sol, 9e27ec7, merged 924ce5c) và M5-U (Sonnet, 396ee0f) | quyền ghi TASKS.md/PROGRESS.md ở lead | 2026-12-09
+Claim: M5-UX1 + M5-UX2 | holder: Sonnet 5.5 (claude) | m5-performance-lab / D:\Project\qa-workbench | base a49db92 | target m5-performance-lab (UAT build) | src/sidepanel (App.tsx Timeline layout, Workspace.tsx send flow, panel.css, new pure UI helpers), tests (UI/native), evidence/M5/ui, uat/UAT-guide.md (affected steps) | 2026-12-10
