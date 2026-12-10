@@ -1,0 +1,23 @@
+{
+  "title": "Next: Test performance",
+  "say": "Uses this request exactly as it was sent (language=VIE). Nothing is sent again here.",
+  "type": "split",
+  "panel": {
+    "w": 360,
+    "h": 740,
+    "scale": 2
+  },
+  "page": {
+    "width": 1154,
+    "height": 667
+  },
+  "hl": [
+    {
+      "x": 18.80000114440918,
+      "y": 342,
+      "w": 307.20001220703125,
+      "h": 161.65000915527344
+    }
+  ],
+  "pageHl": []
+}

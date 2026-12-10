@@ -1,0 +1,29 @@
+{
+  "title": "Check \"What will run\" before starting",
+  "say": "GET /api/courses?language=VIE on your site, JMeter, 2 users, 2 s ramp-up, 10 s, 500 ms pause, thresholds p95 ≤ 1000 ms and errors ≤ 5 %.",
+  "type": "split",
+  "panel": {
+    "w": 360,
+    "h": 740,
+    "scale": 2
+  },
+  "page": {
+    "width": 1154,
+    "height": 667
+  },
+  "hl": [
+    {
+      "x": 18.80000114440918,
+      "y": 297.0500183105469,
+      "w": 307.20001220703125,
+      "h": 235.10000610351562
+    },
+    {
+      "x": 18.80000114440918,
+      "y": 540.1500244140625,
+      "w": 89.9000015258789,
+      "h": 32.45000076293945
+    }
+  ],
+  "pageHl": []
+}

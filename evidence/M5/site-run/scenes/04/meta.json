@@ -1,0 +1,29 @@
+{
+  "title": "API Workspace: the captured request, ready to edit",
+  "say": "URL, query (language=ENG) and headers are copied from the real call. Sensitive values stay masked.",
+  "type": "split",
+  "panel": {
+    "w": 360,
+    "h": 740,
+    "scale": 2
+  },
+  "page": {
+    "width": 1154,
+    "height": 667
+  },
+  "hl": [
+    {
+      "x": 116.80000305175781,
+      "y": 401.0500183105469,
+      "w": 209.1999969482422,
+      "h": 28.450000762939453
+    },
+    {
+      "x": 18.80000114440918,
+      "y": 462.8999938964844,
+      "w": 307.20001220703125,
+      "h": 64.9000015258789
+    }
+  ],
+  "pageHl": []
+}

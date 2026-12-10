@@ -1,0 +1,29 @@
+{
+  "title": "Verdict: thresholds PASS",
+  "say": "Each threshold shows expected vs actual. \"Engine finished\" is separate: finishing is not a PASS.",
+  "type": "split",
+  "panel": {
+    "w": 360,
+    "h": 740,
+    "scale": 2
+  },
+  "page": {
+    "width": 1154,
+    "height": 667
+  },
+  "hl": [
+    {
+      "x": 18.80000114440918,
+      "y": 353.75,
+      "w": 307.20001220703125,
+      "h": 122.30000305175781
+    },
+    {
+      "x": 18.80000114440918,
+      "y": 278.5,
+      "w": 307.20001220703125,
+      "h": 69.25
+    }
+  ],
+  "pageHl": []
+}

@@ -1,0 +1,23 @@
+{
+  "title": "Report: the numbers",
+  "say": "Completed. 27 requests, 0 errors (0 %), p95 666 ms, 2.79 samples/s.",
+  "type": "split",
+  "panel": {
+    "w": 360,
+    "h": 740,
+    "scale": 2
+  },
+  "page": {
+    "width": 1154,
+    "height": 667
+  },
+  "hl": [
+    {
+      "x": 18.80000114440918,
+      "y": 363.6499938964844,
+      "w": 307.20001220703125,
+      "h": 102.25
+    }
+  ],
+  "pageHl": []
+}

@@ -1,0 +1,29 @@
+{
+  "title": "Inspect the captured request",
+  "say": "Expand the row to see method, URL, status and timing. Then click \"Open in API Workspace\".",
+  "type": "split",
+  "panel": {
+    "w": 360,
+    "h": 740,
+    "scale": 2
+  },
+  "page": {
+    "width": 1154,
+    "height": 667
+  },
+  "hl": [
+    {
+      "x": 16.80000114440918,
+      "y": 635.2999877929688,
+      "w": 160.3249969482422,
+      "h": 32.45000076293945
+    },
+    {
+      "x": 10.800000190734863,
+      "y": 174.4499969482422,
+      "w": 308,
+      "h": 534.5499877929688
+    }
+  ],
+  "pageHl": []
+}

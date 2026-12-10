@@ -1,0 +1,23 @@
+{
+  "title": "What the server returned differently",
+  "say": "Original (ENG) vs re-sent (VIE): same number of courses, translated fields differ. Expand \"Detailed differences\" for every field.",
+  "type": "split",
+  "panel": {
+    "w": 360,
+    "h": 740,
+    "scale": 2
+  },
+  "page": {
+    "width": 1154,
+    "height": 667
+  },
+  "hl": [
+    {
+      "x": 34.400001525878906,
+      "y": 384.1499938964844,
+      "w": 276,
+      "h": 62.400001525878906
+    }
+  ],
+  "pageHl": []
+}

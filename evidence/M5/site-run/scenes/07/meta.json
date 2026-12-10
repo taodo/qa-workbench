@@ -1,0 +1,29 @@
+{
+  "title": "Edit one value: language ENG → VIE",
+  "say": "Before sending, the panel lists exactly what changed. The button now says \"Send edited request\".",
+  "type": "split",
+  "panel": {
+    "w": 360,
+    "h": 740,
+    "scale": 2
+  },
+  "page": {
+    "width": 1154,
+    "height": 667
+  },
+  "hl": [
+    {
+      "x": 18.80000114440918,
+      "y": 389,
+      "w": 307.20001220703125,
+      "h": 52.400001525878906
+    },
+    {
+      "x": 18.80000114440918,
+      "y": 529,
+      "w": 307.20001220703125,
+      "h": 32.45000076293945
+    }
+  ],
+  "pageHl": []
+}

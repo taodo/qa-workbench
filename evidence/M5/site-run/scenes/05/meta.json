@@ -1,0 +1,29 @@
+{
+  "title": "Allow re-sending to this site",
+  "say": "The site is not authorized yet. Click \"Authorize data-qa-lab.store\" (one time per site).",
+  "type": "split",
+  "panel": {
+    "w": 360,
+    "h": 740,
+    "scale": 2
+  },
+  "page": {
+    "width": 1154,
+    "height": 667
+  },
+  "hl": [
+    {
+      "x": 18.80000114440918,
+      "y": 398.45001220703125,
+      "w": 307.20001220703125,
+      "h": 32.45000076293945
+    },
+    {
+      "x": 18.80000114440918,
+      "y": 357.6499938964844,
+      "w": 307.20001220703125,
+      "h": 34.79999923706055
+    }
+  ],
+  "pageHl": []
+}

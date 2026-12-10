@@ -1,0 +1,23 @@
+{
+  "title": "Open your website and the QA Workbench panel",
+  "say": "data-qa-lab.store in Chrome, QA Workbench open in the side panel. Nothing is recorded yet.",
+  "type": "split",
+  "panel": {
+    "w": 360,
+    "h": 740,
+    "scale": 2
+  },
+  "page": {
+    "width": 1154,
+    "height": 724
+  },
+  "hl": [
+    {
+      "x": 10,
+      "y": 165.375,
+      "w": 84.8499984741211,
+      "h": 18.850000381469727
+    }
+  ],
+  "pageHl": []
+}

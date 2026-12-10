@@ -1,0 +1,11 @@
+{
+  "title": "One time only: allow your own site",
+  "say": "Run this once in PowerShell, in the QA Workbench folder:",
+  "type": "card",
+  "card": {
+    "command": "npm run runner:allow -- https://data-qa-lab.store",
+    "output": [
+      "Allowed https://data-qa-lab.store"
+    ]
+  }
+}

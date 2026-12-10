@@ -1,0 +1,23 @@
+{
+  "title": "Safety check: load is blocked by default",
+  "say": "The runner only loads this computer until you allow a site. Sending one request does not allow load. The fix is shown.",
+  "type": "split",
+  "panel": {
+    "w": 360,
+    "h": 740,
+    "scale": 2
+  },
+  "page": {
+    "width": 1154,
+    "height": 667
+  },
+  "hl": [
+    {
+      "x": 18.80000114440918,
+      "y": 345.75,
+      "w": 307.20001220703125,
+      "h": 139.15000915527344
+    }
+  ],
+  "pageHl": []
+}

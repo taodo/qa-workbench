@@ -1,0 +1,29 @@
+{
+  "title": "Recording: every API call of the page is listed",
+  "say": "Recording this tab only. Reloading the home page shows its API calls in the Timeline, e.g. GET /api/courses.",
+  "type": "split",
+  "panel": {
+    "w": 360,
+    "h": 740,
+    "scale": 2
+  },
+  "page": {
+    "width": 1154,
+    "height": 667
+  },
+  "hl": [
+    {
+      "x": 10.800000190734863,
+      "y": 610.4500122070312,
+      "w": 308,
+      "h": 82.20000457763672
+    },
+    {
+      "x": 10,
+      "y": 135.375,
+      "w": 73.75,
+      "h": 18.850000381469727
+    }
+  ],
+  "pageHl": []
+}

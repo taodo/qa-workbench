@@ -1,0 +1,5 @@
+{
+  "title": "Chrome asks for permission",
+  "say": "Chrome's own prompt: allow QA Workbench to send requests to data-qa-lab.store. Click Allow.",
+  "type": "window"
+}

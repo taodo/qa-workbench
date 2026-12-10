@@ -1,0 +1,23 @@
+{
+  "title": "Result: the server answered HTTP 200",
+  "say": "Sent once from the extension. The result comes first, before headers.",
+  "type": "split",
+  "panel": {
+    "w": 360,
+    "h": 740,
+    "scale": 2
+  },
+  "page": {
+    "width": 1154,
+    "height": 667
+  },
+  "hl": [
+    {
+      "x": 25.600000381469727,
+      "y": 405.8999938964844,
+      "w": 293.6000061035156,
+      "h": 17.399999618530273
+    }
+  ],
+  "pageHl": []
+}
