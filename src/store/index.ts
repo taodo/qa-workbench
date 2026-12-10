@@ -4,7 +4,7 @@ import type { Profile } from '../profiles/index.js';
 import { EVENT_VERSION } from '../shared/events.js';
 import type { CaptureEvent, CaptureStatusEvent } from '../shared/events.js';
 import { redactText } from '../shared/masking.js';
-import type { Suite, SuiteRun } from '../suite/types.js';
+import type { BaselineRef, Suite, SuiteRun } from '../suite/types.js';
 import { sanitizeDraft } from '../workspace/privacy.js';
 import type { RequestDetail, RequestDraft, SavedRequest } from '../workspace/types.js';
 
@@ -517,6 +517,47 @@ export async function saveSuiteRun(run: SuiteRun): Promise<void> {
   runs.put(run);
   if (run.state !== 'running') pruneSuiteRuns(runs, await runsBySuite(runs, run.suiteId), suite.baseline?.runId);
   await done(tx);
+}
+
+export async function setSuiteBaseline(suiteId: string, runId: string): Promise<Suite> {
+  const db = await open();
+  const tx = db.transaction(['suites', 'suiteRuns'], 'readwrite');
+  const suites = tx.objectStore('suites');
+  const runs = tx.objectStore('suiteRuns');
+  const [suite, run] = await Promise.all([
+    wrap(suites.get(suiteId) as IDBRequest<Suite | undefined>),
+    wrap(runs.get(runId) as IDBRequest<SuiteRun | undefined>),
+  ]);
+  if (!suite) throw new Error('The suite no longer exists.');
+  if (!run || run.suiteId !== suite.id || run.state !== 'completed') {
+    throw new Error('Choose a completed run from this suite as the baseline.');
+  }
+  const now = Date.now();
+  const updated = { ...suite, baseline: { runId, setAt: now }, updatedAt: now };
+  suites.put(updated);
+  pruneSuiteRuns(runs, await runsBySuite(runs, suiteId), runId);
+  await done(tx);
+  return updated;
+}
+
+export async function getSuiteComparisonRuns(suiteId: string, runId: string):
+  Promise<{ ref: BaselineRef; baseline: SuiteRun; current: SuiteRun } | null> {
+  const db = await open();
+  const tx = db.transaction(['suites', 'suiteRuns']);
+  const runs = tx.objectStore('suiteRuns');
+  const [suite, current] = await Promise.all([
+    wrap(tx.objectStore('suites').get(suiteId) as IDBRequest<Suite | undefined>),
+    wrap(runs.get(runId) as IDBRequest<SuiteRun | undefined>),
+  ]);
+  if (!suite) throw new Error('The suite no longer exists.');
+  if (!current || current.suiteId !== suite.id) throw new Error('The run does not belong to this suite.');
+  const ref = suite.baseline;
+  if (!ref || ref.runId === runId) return null;
+  const baseline: SuiteRun | undefined = await wrap(runs.get(ref.runId));
+  if (!baseline || baseline.suiteId !== suite.id || baseline.state !== 'completed') {
+    throw new Error('The baseline run is unavailable.');
+  }
+  return { ref, baseline, current };
 }
 
 /** An interrupted worker cannot know whether its last request reached the server. Never replay it. */

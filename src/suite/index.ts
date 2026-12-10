@@ -1,3 +1,5 @@
+export { compareRuns } from './compare.js';
+
 import { fieldType } from '../normalize/index.js';
 import { evaluateRequest } from '../rules/index.js';
 import { EVENT_VERSION } from '../shared/events.js';

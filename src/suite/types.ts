@@ -101,6 +101,8 @@ export interface CheckComparison {
   stepName: string;
   checkId: string;
   checkLabel: string;
+  /** True for an event on a step with no individual checks. */
+  stepOnly?: true;
   label: CompareLabel;
   /** Plain reason, required for 'changed' and 'not-compared' (e.g. "Request changed since the baseline", "Not run: the run was stopped"). */
   reason?: string;

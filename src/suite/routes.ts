@@ -1,11 +1,13 @@
 import { redactText } from '../shared/masking.js';
-import { deleteSuite, getSuite, getSuiteRun, listSuiteRuns, listSuites, saveSuite } from '../store/index.js';
-import { stepFromDraft } from './index.js';
+import { deleteSuite, getSuite, getSuiteComparisonRuns, getSuiteRun, listSuiteRuns, listSuites, saveSuite,
+  setSuiteBaseline } from '../store/index.js';
+import { compareRuns, stepFromDraft } from './index.js';
 import { recoverSuiteRuns, runSuite, stopSuiteRun } from './runner.js';
 import type { Suite, SuiteCheck, SuiteCommand, SuiteReply } from './types.js';
 
 export const suiteCommands = new Set<SuiteCommand['type']>([
   'suite.list', 'suite.get', 'suite.save', 'suite.delete', 'suite.run', 'suite.stop', 'suite.getRun', 'suite.listRuns',
+  'suite.setBaseline', 'suite.compare',
 ]);
 
 const fieldTypes = ['array', 'object', 'string', 'number', 'boolean', 'null'];
@@ -58,7 +60,11 @@ export async function suiteRoute(message: SuiteCommand): Promise<SuiteReply> {
       case 'suite.stop': return { ok: true, run: await stopSuiteRun(message.runId) };
       case 'suite.getRun': return { ok: true, run: await getSuiteRun(message.runId) };
       case 'suite.listRuns': return { ok: true, runs: await listSuiteRuns(message.suiteId) };
-      default: return { ok: false, error: 'Unsupported suite command.' };
+      case 'suite.setBaseline': return { ok: true, suite: await setSuiteBaseline(message.suiteId, message.runId) };
+      case 'suite.compare': {
+        const runs = await getSuiteComparisonRuns(message.suiteId, message.runId);
+        return { ok: true, comparison: runs && compareRuns(runs.baseline, runs.current, { baselineAt: runs.ref.setAt }) };
+      }
     }
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : 'The suite command could not be completed.' };
