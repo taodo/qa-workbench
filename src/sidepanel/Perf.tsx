@@ -7,6 +7,9 @@ import { buildScenario, emptyScenario, moveStep, perf, removeStep, uniqueLabel, 
 import { download, ExportBar, IssueSummaryCard, useSummary } from './Summary.js';
 import type { Metrics, ThresholdVerdict } from '../perf/types.js';
 import { HelpButton } from './helpLink.js';
+import type { LocalPerfRun } from './runnerLib.js';
+import { thresholdVerdict } from './runnerLib.js';
+import { RunLocalCard } from './RunLocal.js';
 
 const msg = (e: unknown) => e instanceof Error ? e.message : String(e);
 const num = (n: number | null, digits = 0) => n === null ? 'n/a' : n.toLocaleString('en-US', { maximumFractionDigits: digits });
@@ -49,6 +52,38 @@ function Verdicts({ verdicts }: { verdicts: ThresholdVerdict[] }) {
 
 type Focus = { kind: 'run' } | { kind: 'sample'; index: number } | null;
 
+const OUTCOME = { completed: 'Completed', failed: 'Failed', canceled: 'Canceled (stopped by you)', 'timed-out': 'Timed out (hard stop)' } as const;
+
+/** Local runs: what the ENGINE did (LocalEngine) is kept apart from what the THRESHOLDS say about the data (LocalVerdict). */
+function LocalEngine({ run }: { run: LocalPerfRun }) {
+  const l = run.local; if (!l) return null;
+  return (
+    <div className="local-engine" data-testid="local-engine" data-outcome={l.outcome}>
+      <h4>Engine finished</h4>
+      <p><strong data-testid="local-outcome">{OUTCOME[l.outcome]}</strong> · exit code <span className="mono" data-testid="local-exit">{l.exitCode ?? 'n/a'}</span> · {Math.max(0, Math.round((l.endedAt - l.startedAt) / 1000))} s</p>
+      <p className="hint small mono wrap">{run.engine === 'jmeter' ? 'JMeter' : 'k6'} {l.engineVersion} · run {l.runId}</p>
+      {l.targets.length > 0 && <ul className="mono small" data-testid="local-targets">{l.targets.map((x, i) => <li key={i} className="wrap">{x}</li>)}</ul>}
+    </div>
+  );
+}
+function LocalPartial({ run }: { run: LocalPerfRun }) {
+  const l = run.local; if (!l?.partial) return null;
+  return (
+    <p className="notice" data-testid="local-partial" role="note">
+      <strong>Partial data.</strong> The run {l.outcome === 'canceled' ? 'was stopped' : l.outcome === 'timed-out' ? 'hit the hard time limit' : 'ended early'}, so these numbers cover only the part that ran
+      ({num(run.overall.samples)} samples{run.workload ? `, planned ${run.workload.virtualUsers} users for ${run.workload.durationSeconds} s` : ''}). Thresholds are judged on that part only.
+    </p>);
+}
+function LocalVerdict({ run }: { run: LocalPerfRun }) {
+  const verdict = thresholdVerdict(run);
+  const failed = run.verdicts.filter(v => v.status === 'FAIL').length;
+  return (
+    <div className={`local-verdict verdict-${verdict.replace(' ', '-')}`} data-testid="local-verdict" data-verdict={verdict}>
+      <p><strong>{verdict === 'PASS' ? '✓ Thresholds PASS' : verdict === 'FAIL' ? '✗ Thresholds FAIL' : '? Thresholds NOT EVALUATED'}</strong>{verdict === 'FAIL' ? ` · ${failed} of ${run.verdicts.length} exceeded` : ''}</p>
+      <p className="hint small">The engine finishing is not a PASS. This compares the measured numbers with your limits.</p>
+    </div>);
+}
+
 function RunResults({ run, focus }: { run: PerfRun; focus: Focus }) {
   const box = useRef<HTMLElement>(null);
   const sampleBox = useRef<HTMLLIElement>(null);
@@ -59,13 +94,16 @@ function RunResults({ run, focus }: { run: PerfRun; focus: Focus }) {
   const hit = focus?.kind === 'sample' ? run.errorSamples.find(s => s.index === focus.index) : undefined;
   return (
     <section className="ws-card run-results" aria-label="Run results" data-testid="run-results" ref={box} data-focused={focus?.kind === 'run' || undefined}>
-      <h3>Imported run · {run.engine === 'jmeter' ? 'JMeter' : 'k6'}</h3>
-      <p className="hint small wrap">{run.fileName}{run.scenarioName ? ` · scenario ${run.scenarioName}` : ''} · {RESULT_FORMAT_LABEL[run.resultFormat]}</p>
+      <h3>{(run as LocalPerfRun).local ? 'Local run result' : 'Imported run'} · {run.engine === 'jmeter' ? 'JMeter' : 'k6'}</h3>
+      <p className="hint small wrap">{(run as LocalPerfRun).local ? 'Run from this panel, no file imported' : run.fileName}{run.scenarioName ? ` · scenario ${run.scenarioName}` : ''} · {RESULT_FORMAT_LABEL[run.resultFormat]}</p>
+      <LocalPartial run={run as LocalPerfRun} />
       {run.workload && <p className="hint small mono" data-testid="run-workload">Planned: {run.workload.virtualUsers} virtual users · ramp-up {run.workload.rampUpSeconds} s · duration {run.workload.durationSeconds} s</p>}
       <h4>Overall</h4>
       <MetricList m={run.overall} id="metrics-overall" />
       <h4>Thresholds</h4>
+      {(run as LocalPerfRun).local && <LocalVerdict run={run as LocalPerfRun} />}
       <Verdicts verdicts={run.verdicts} />
+      <LocalEngine run={run as LocalPerfRun} />
       <h4>Per step</h4>
       {run.perStep.length === 0 && <p className="hint">No per-step data in this result.</p>}
       <ul className="steps-metrics" data-testid="metrics-steps">{run.perStep.map(s => (
@@ -88,6 +126,22 @@ function RunResults({ run, focus }: { run: PerfRun; focus: Focus }) {
 
 /* ---------- Import ---------- */
 
+/** Results of the current run (imported or local) with its issue summary and export. Local runs show it right under Run locally. */
+function RunOutput({ run, focus, setFocus }: { run: PerfRun; focus: Focus; setFocus: (f: Focus) => void }) {
+  const summaryState = useSummary(() => perf.runSummary(run.id), run.id);
+  return (
+    <>
+      <RunResults run={run} focus={focus} />
+      {summaryState.error && <p className="error" role="alert" data-testid="run-summary-error">Summary unavailable: {summaryState.error}</p>}
+      {summaryState.summary && (
+        <IssueSummaryCard summary={summaryState.summary} title="Issue summary for this run"
+          openLabel={(g, ref) => ref === 'run' ? 'Open run metrics' : `Open error sample #${ref}`}
+          onOpen={(_, ref) => setFocus(ref === 'run' ? { kind: 'run' } : { kind: 'sample', index: Number(ref) })} />)}
+      <ExportBar kind="performance-run" id={run.id} noun="run" />
+    </>
+  );
+}
+
 function ImportPanel({ scenarioId, run, setRun, focus, setFocus }: {
   scenarioId: string; run: PerfRun | null; setRun: (run: PerfRun | null) => void; focus: Focus; setFocus: (f: Focus) => void;
 }) {
@@ -106,12 +160,11 @@ function ImportPanel({ scenarioId, run, setRun, focus, setFocus }: {
     } catch (e) { setError(`Import failed: ${msg(e)}`); }
     finally { setBusy(false); setFileKey(k => k + 1); }
   };
-  const summaryState = useSummary(run ? () => perf.runSummary(run.id) : null, run?.id ?? '');
   return (
     <>
       <section className="ws-card" aria-label="Import result" data-testid="import-panel">
         <h3>Import result</h3>
-        <p className="hint small">Run the exported plan outside Chrome, then import the result file here. Metrics are computed by this extension from the samples, the same way for both engines.</p>
+        <p className="hint small">Manual path: run the exported plan outside Chrome, then import the result file here. Metrics are computed by this extension from the samples, the same way for both engines.</p>
         <label>Engine that produced the file
           <select data-testid="import-engine" value={engine} onChange={e => { setEngine(e.target.value as '' | Engine); setError(null); }}>
             <option value="">Choose engine…</option>
@@ -123,15 +176,7 @@ function ImportPanel({ scenarioId, run, setRun, focus, setFocus }: {
         {busy && <p role="status" data-testid="import-busy">Reading and computing metrics…</p>}
         {error && <p className="error" role="alert" data-testid="import-error">⚠ {error}</p>}
       </section>
-      {run && <>
-        <RunResults run={run} focus={focus} />
-        {summaryState.error && <p className="error" role="alert" data-testid="run-summary-error">Summary unavailable: {summaryState.error}</p>}
-        {summaryState.summary && (
-          <IssueSummaryCard summary={summaryState.summary} title="Issue summary for this run"
-            openLabel={(g, ref) => ref === 'run' ? 'Open run metrics' : `Open error sample #${ref}`}
-            onOpen={(_, ref) => setFocus(ref === 'run' ? { kind: 'run' } : { kind: 'sample', index: Number(ref) })} />)}
-        <ExportBar kind="performance-run" id={run.id} noun="run" />
-      </>}
+      {run && !(run as LocalPerfRun).local && <RunOutput run={run} focus={focus} setFocus={setFocus} />}
     </>
   );
 }
@@ -191,7 +236,7 @@ function StepCard({ step, index, last, scenario, update, onMove, onRemove }: {
   update: (patch: Partial<ScenarioStep>) => void; onMove: (delta: -1 | 1) => void; onRemove: () => void;
 }) {
   const declared = new Set(scenario.variables.map(v => v.name));
-  const src = step.source.kind === 'saved' ? 'copy of a saved request' : step.source.kind === 'captured' ? 'copy of a captured request' : 'manual';
+  const src = (step.source.kind as string) === 'sent' ? 'copy of the request as it was sent in API Workspace' : step.source.kind === 'saved' ? 'copy of a saved request' : step.source.kind === 'captured' ? 'copy of a captured request' : 'manual';
   return (
     <li className="step" data-testid="step" data-label={step.label}>
       <div className="step-head"><span className="badge mono">{index + 1}</span> <span className="mono wrap step-req">{step.draft.method} {step.draft.url}</span></div>
@@ -296,7 +341,7 @@ function Field({ label, unit, value, onChange, testid, optional, step }: {
   );
 }
 
-export function PerfLabView({ captured }: { captured: NetworkEvent[] }) {
+export function PerfLabView({ captured, notice, clearNotice }: { captured: NetworkEvent[]; notice?: string | null; clearNotice?: () => void }) {
   const [scenario, setScenario] = useState<Scenario | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saveNote, setSaveNote] = useState<string | null>(null);
@@ -338,12 +383,18 @@ export function PerfLabView({ captured }: { captured: NetworkEvent[] }) {
     });
   };
   const updateStep = (id: string, patch: Partial<ScenarioStep>) => set({ steps: scenario.steps.map(s => s.id === id ? { ...s, ...patch } : s) });
+  const flush = async () => { if (scenario) await perf.saveScenario({ ...scenario, updatedAt: Date.now() }); };
   const missing = [...new Set(issues.filter(i => i.code === 'missing-variable').map(i => /"([^"]+)"/.exec(i.message)?.[1] ?? ''))].filter(Boolean);
 
   return (
     <section className="workspace perf" aria-label="Performance Lab" data-testid="perf-lab">
       <div className="view-head"><h2>Performance Lab</h2><HelpButton section="performance-lab" label="How to use Performance Lab" /></div>
-      <p className="hint">Build a load scenario from your requests, export a plan, run it with JMeter or k6 outside Chrome, then import the result. Nothing runs inside the extension.</p>
+      <p className="hint">Build a load scenario from your requests. With the local runner set up, run it here and read the result in this panel. Without it, export a plan, run it with JMeter or k6 outside Chrome, then import the result. Nothing runs inside the extension itself.</p>
+      {notice && (
+        <div className="notice" role="status" data-testid="perf-opened-note">
+          <p className="wrap">{notice}</p>
+          {clearNotice && <button type="button" onClick={clearNotice}>Dismiss</button>}
+        </div>)}
       {loadError && <p className="error small" role="alert">Could not load the saved scenario: {loadError}</p>}
 
       <section className="ws-card" aria-label="Scenario" data-testid="scenario-card">
@@ -394,6 +445,8 @@ export function PerfLabView({ captured }: { captured: NetworkEvent[] }) {
           </>}
       </section>
 
+      <RunLocalCard scenario={scenario} flush={flush} onRun={r => { setRun(r); }} onShowResult={() => setFocus({ kind: 'run' })} />
+      {run && (run as LocalPerfRun).local && <RunOutput run={run} focus={focus} setFocus={setFocus} />}
       <PlanPanel scenario={scenario} issues={issues.map(i => i.message)} />
       <ImportPanel scenarioId={scenario.id} run={run} setRun={setRun} focus={focus} setFocus={setFocus} />
     </section>

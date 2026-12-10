@@ -300,3 +300,28 @@ button[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg)
 .help-link span[aria-hidden] { display: inline-block; width: 15px; height: 15px; line-height: 13px; text-align: center; border: 1px solid currentColor; border-radius: 50%; font-size: 11px; font-weight: 700; }
 .help-in-nav { margin-left: auto; }
 .tl-expanded .help-in-nav { min-height: 28px; font-size: 12px; }
+/* M5-R: Test performance (API Workspace) and Run locally (Performance Lab) */
+.ws-perf { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 6px; display: grid; gap: 6px; min-width: 0; }
+.ws-perf h4 { margin: 0; }
+.run-local { gap: 8px; }
+.run-local .engines, .prerun-steps, .stages, .blockers ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; min-width: 0; }
+.run-local .engines li, .prerun-steps li, .blockers li { border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; background: var(--bg); overflow-wrap: anywhere; }
+.blockers { border: 1px solid var(--bad); border-radius: 6px; padding: 6px 8px; display: grid; gap: 4px; }
+.prerun { display: grid; gap: 6px; min-width: 0; }
+.prerun h4 { margin: 0; }
+.run-progress { border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; display: grid; gap: 4px; background: var(--bg); min-width: 0; }
+.stages li { color: var(--muted); }
+.stages li[data-done] { color: var(--ok); }
+.stages li[data-current] { color: var(--fg); font-weight: 700; }
+.run-progress[data-state="completed"] [data-stage="end"] { color: var(--ok); }
+.run-progress[data-state="failed"] [data-stage="end"], .run-progress[data-state="timed-out"] [data-stage="end"] { color: var(--bad); }
+.run-progress[data-state="canceled"] [data-stage="end"] { color: var(--warn); }
+.local-engine, .local-verdict { border: 1px solid var(--line); border-left-width: 4px; border-radius: 6px; padding: 4px 8px; background: var(--bg); overflow-wrap: anywhere; }
+.local-engine h4 { margin: 0 0 2px; }
+.local-engine p, .local-verdict p { margin: 2px 0; }
+.local-engine[data-outcome="completed"] { border-left-color: var(--ok); }
+.local-engine[data-outcome="failed"], .local-engine[data-outcome="timed-out"] { border-left-color: var(--bad); }
+.local-engine[data-outcome="canceled"] { border-left-color: var(--warn); }
+.local-verdict[data-verdict="PASS"] { border-left-color: var(--ok); } .local-verdict[data-verdict="PASS"] strong { color: var(--ok); }
+.local-verdict[data-verdict="FAIL"] { border-left-color: var(--bad); } .local-verdict[data-verdict="FAIL"] strong { color: var(--bad); }
+.local-verdict[data-verdict="NOT EVALUATED"] { border-left-color: var(--warn); }

@@ -1,4 +1,4 @@
-import { createContext, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { NetworkEvent } from '../shared/events.js';
 import type {
   ComparisonResult, DetailPart, DraftIssue, NameValue, OriginInfo, RequestDetail, RequestDraft, ResponseDetail,
@@ -8,9 +8,13 @@ import { compareResponses, draftFromDetail, placeholderNames, toCurl, toPostmanC
 import { describeDraftChanges, describePlaceholders } from './draftChanges.js';
 import { summarizeResponses } from './responseSummary.js';
 import { HelpButton } from './helpLink.js';
+import { perf } from './perfLib.js';
+import { addSentRequest } from './runnerLib.js';
 
 export type WorkspaceTarget = { kind: 'home' } | { kind: 'event'; eventId: string } | { kind: 'saved'; id: string };
 export const WorkspaceOpenContext = createContext<((eventId: string) => void) | null>(null);
+/** Opens Performance Lab (set by App) with a short note shown at the top of the lab. */
+export const PerfOpenContext = createContext<((notice: string) => void) | null>(null);
 
 /** The only way the panel talks to the worker: one `workspace.*` message, one reply. */
 export async function ws<K extends WorkspaceCommand['type']>(command: Extract<WorkspaceCommand, { type: K }>): Promise<WorkspacePayloads[K]> {
@@ -22,6 +26,7 @@ export async function ws<K extends WorkspaceCommand['type']>(command: Extract<Wo
 const msg = (e: unknown) => e instanceof Error ? e.message : String(e);
 const SAFE_METHODS = ['GET', 'HEAD', 'OPTIONS'];
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'];
+const draftKey = (d: RequestDraft) => JSON.stringify([d.method.toUpperCase(), d.url, d.query, d.headers, d.body]);
 const hostOfUrl = (url: string) => { try { return new URL(url.replace(/\{\{redacted:[^}]+\}\}/g, 'x')).host; } catch { return null; } };
 
 /* ---------- Timeline entry ---------- */
@@ -236,10 +241,17 @@ function WorkspaceEditor({ target, onHome }: { target: Exclude<WorkspaceTarget, 
   const [replayed, setReplayed] = useState<ResponseDetail | null>(null);
   const [exported, setExported] = useState<{ label: string; text: string; file: string; type: string } | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  const [lastSent, setLastSent] = useState<{ draft: RequestDraft; result: SendResult } | null>(null);
+  const [perfAsk, setPerfAsk] = useState<number | null>(null);
+  const [perfBusy, setPerfBusy] = useState(false);
+  const [perfError, setPerfError] = useState<string | null>(null);
+  const [sendFirst, setSendFirst] = useState(false);
+  const openPerf = useContext(PerfOpenContext);
   const busy = useRef(false);
 
   useEffect(() => {
     let alive = true;
+    setLastSent(null); setPerfAsk(null); setPerfError(null); setSendFirst(false);
     setLoaded('loading'); setDetail(null); setDraft(null); setSaved(null); setResult(null); setReplayed(null);
     setReplacements({}); setConfirming(false); setExported(null); setNote(null); setSendError(null);
     (async () => {
@@ -320,6 +332,8 @@ function WorkspaceEditor({ target, onHome }: { target: Exclude<WorkspaceTarget, 
     try {
       const { result } = await ws<'workspace.send'>({ type: 'workspace.send', draft, replacements: used, ...(confirmed ? { confirmed: true } : {}) });
       setResult(result);
+      // Remember exactly what was sent: the draft with its placeholders (typed replacement values are NOT part of it).
+      if (result.kind === 'success') setLastSent({ draft: structuredClone(draft), result });
       setReplayed(result.kind === 'success' ? result.response : null);
       if (result.kind === 'blocked' && result.issues) setBlockedIssues(result.issues);
     } catch (e) { setSendError(msg(e)); setReplayed(null); }
@@ -359,6 +373,37 @@ function WorkspaceEditor({ target, onHome }: { target: Exclude<WorkspaceTarget, 
         : { label: 'Postman Collection v2.1', text: toPostmanCollection([draft], name.trim() || `${method} ${host}`), file: 'request.postman_collection.json', type: 'application/json' });
       setNote(null);
     } catch (e) { setNote(`Export failed: ${msg(e)}`); }
+  };
+
+  // Test performance: always the request as last sent (lastSent), never the current draft.
+  const sameAsSent = !!lastSent && draftKey(lastSent.draft) === draftKey(draft);
+  const startCheckSend = () => {
+    setSendFirst(true);
+    if (origin && !origin.granted) { authorize(); return; }
+    if (missing.length) { fillTarget(missing[0].name); return; }
+    if (needsConfirm) setConfirming(true); else void doSend(false);
+  };
+  const addToLab = async (mode: 'new' | 'append') => {
+    if (!lastSent || perfBusy) return;
+    setPerfBusy(true); setPerfError(null);
+    try {
+      await addSentRequest(lastSent.draft, mode, lastSent.draft.sourceEventId);
+      const sent = `${lastSent.draft.method.toUpperCase()} ${hostOfUrl(lastSent.draft.url) ?? ''}`;
+      setPerfAsk(null);
+      openPerf?.(`${mode === 'append' ? 'Added to the scenario' : 'New scenario'}: the request as it was sent (${sent}${new URL(lastSent.draft.url.replace(/\{\{redacted:[^}]+\}\}/g, 'x')).pathname}). Edits made in API Workspace after that send are not included. Your original capture, draft and saved requests were not changed.`);
+    } catch (e) { setPerfError(`Could not add the request to the scenario: ${msg(e)}`); }
+    finally { setPerfBusy(false); }
+  };
+  const testPerformance = async () => {
+    if (!lastSent || perfBusy) return;
+    setPerfBusy(true); setPerfError(null);
+    try {
+      const scenario = await perf.getScenario();
+      const n = scenario?.steps.length ?? 0;
+      if (n > 0) { setPerfAsk(n); setPerfBusy(false); return; }
+    } catch (e) { setPerfError(`Could not read the current scenario: ${msg(e)}`); setPerfBusy(false); return; }
+    setPerfBusy(false);
+    await addToLab('new');
   };
 
   const showAuthorize = origin && !origin.granted;
@@ -428,6 +473,25 @@ function WorkspaceEditor({ target, onHome }: { target: Exclude<WorkspaceTarget, 
             between={<Compare comparison={comparison} hasOriginal={!!detail} original={detail?.response ?? null} replay={replayed} />} />
           {result?.kind !== 'success' && <Compare comparison={comparison} hasOriginal={!!detail} original={detail?.response ?? null} replay={replayed} />}
         </div>
+        <section className="ws-perf" aria-label="Test performance" data-testid="test-perf">
+          <h4>Test performance</h4>
+          {lastSent ? <>
+            <p className="mono wrap small" data-testid="perf-sent-line">As sent: {lastSent.draft.method.toUpperCase()} {lastSent.draft.url.replace(/\{\{redacted:[^}]+\}\}/g, '…')} · HTTP {lastSent.result.kind === 'success' ? lastSent.result.response.status : ''}</p>
+            {!sameAsSent && <p className="notice" role="note" data-testid="perf-edited-note">You changed the draft after this send. Test performance uses the request <strong>as it was sent</strong>; later edits are not included. Send again to use them.</p>}
+            {sameAsSent && <p className="hint small" data-testid="perf-same-note">Uses this request exactly as sent. Later edits are not included. Nothing is sent again.</p>}
+          </> : <p className="hint small" data-testid="perf-nosend">Not sent yet. Send the request once first so you can see its response, then continue to Performance Lab.</p>}
+          {perfAsk === null
+            ? (lastSent
+              ? <button type="button" className="primary" data-testid="test-perf-button" disabled={perfBusy} onClick={() => void testPerformance()}>{perfBusy ? 'Opening…' : 'Test performance'}</button>
+              : <button type="button" className="primary" data-testid="test-perf-send-first" disabled={sending || confirming} onClick={startCheckSend}>Send once, then test performance</button>)
+            : <div className="confirm" role="group" aria-label="Scenario already has steps" data-testid="perf-append-ask">
+              <p>Your scenario already has <strong>{perfAsk} step{perfAsk === 1 ? '' : 's'}</strong>. Nothing is overwritten.</p>
+              <button type="button" className="primary" data-testid="perf-append" disabled={perfBusy} onClick={() => void addToLab('append')}>Add to current scenario ({perfAsk} step{perfAsk === 1 ? '' : 's'})</button>
+              <button type="button" data-testid="perf-append-cancel" onClick={() => setPerfAsk(null)}>Cancel</button>
+            </div>}
+          {sendFirst && lastSent && <p className="ok small" role="status" data-testid="perf-sent-ready">Request sent. Check the response above, then click Test performance.</p>}
+          {perfError && <p className="error small" role="alert" data-testid="perf-error">{perfError}</p>}
+        </section>
       </section>
 
       <section className="ws-card" aria-label="Save and export" data-testid="save-export">

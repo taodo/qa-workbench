@@ -18,7 +18,7 @@ import { bodyAvailability } from '../technical/index.js';
 import { TechnicalFindings, technicalKey } from './Findings.js';
 import { RequestId } from './RequestId.js';
 import { TabContext } from './TabContext.js';
-import { WorkspaceEntry, WorkspaceOpenContext, WorkspaceView } from './Workspace.js';
+import { PerfOpenContext, WorkspaceEntry, WorkspaceOpenContext, WorkspaceView } from './Workspace.js';
 import type { WorkspaceTarget } from './Workspace.js';
 import { PerfLabView } from './Perf.js';
 import { ExportBar, IssueSummaryCard, useSummary } from './Summary.js';
@@ -163,6 +163,8 @@ export function App() {
   const [view, setView] = useState<'timeline' | 'findings' | 'workspace' | 'perf'>('timeline');
   const [expanded, setExpanded] = useState(false);
   const [wsTarget, setWsTarget] = useState<WorkspaceTarget>({ kind: 'home' });
+  const [perfNotice, setPerfNotice] = useState<string | null>(null);
+  const openPerf = useCallback((notice: string) => { setPerfNotice(notice); setView('perf'); }, []);
   const openInWorkspace = useCallback((eventId: string) => { setWsTarget({ kind: 'event', eventId }); setView('workspace'); }, []);
   const [openEvidence, setOpenEvidence] = useState<{ id: string; n: number } | null>(null);
   const ended = !!session && state !== 'recording';
@@ -249,6 +251,7 @@ export function App() {
   return (
     <ExtrasProvider value={extras}>
     <WorkspaceOpenContext.Provider value={openInWorkspace}>
+    <PerfOpenContext.Provider value={openPerf}>
     <main className={['panel', editor && 'editing-profile', expanded && view === 'timeline' && 'tl-expanded'].filter(Boolean).join(' ')}>
       <header className="head">
         <h1>QA Workbench</h1>
@@ -342,7 +345,7 @@ export function App() {
           title="Opens the illustrated guide for this view in a new tab. Your recording, filters and drafts stay as they are." />
       </nav>
       {view === 'workspace' && <WorkspaceView target={wsTarget} setTarget={setWsTarget} />}
-      {view === 'perf' && <PerfLabView captured={samples.filter(e => e.resourceType === 'Fetch' || e.resourceType === 'XHR')} />}
+      {view === 'perf' && <PerfLabView captured={samples.filter(e => e.resourceType === 'Fetch' || e.resourceType === 'XHR')} notice={perfNotice} clearNotice={() => setPerfNotice(null)} />}
       {ended && session && (view === 'timeline' || view === 'findings') && (<>
         {webSummary.error && <p className="error" role="alert" data-testid="web-summary-error">Issue summary unavailable: {webSummary.error}</p>}
         {webSummary.summary && <IssueSummaryCard summary={webSummary.summary} title={state === 'interrupted' ? 'Issue summary (capture interrupted)' : 'Issue summary for this session'}
@@ -379,6 +382,7 @@ export function App() {
           setEditor(null);
         }} />}
     </main>
+    </PerfOpenContext.Provider>
     </WorkspaceOpenContext.Provider>
     </ExtrasProvider>
   );
