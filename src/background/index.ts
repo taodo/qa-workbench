@@ -1,6 +1,9 @@
 import { exportPerfRun, exportWebSession, toMarkdown } from '../export/index.js';
-import { importJmeterCsv, importK6Csv, scenarioFromRequests, toJmx, toK6 } from '../perf/index.js';
+import { addSentRequest, importJmeterCsv, importK6Csv, scenarioFromRequests, toJmx, toK6 } from '../perf/index.js';
 import type { Scenario } from '../perf/types.js';
+import { code } from '../report/index.js';
+import { runner, runnerCommands } from '../runner/routes.js';
+import type { LocalRunInfo } from '../runner/types.js';
 import { summarizePerfRun, summarizeWebSession } from '../summary/index.js';
 import type { ExportScope } from '../summary/types.js';
 import { getPerfRun, getScenario, getSessionProfile, listPerfRuns, savePerfRun, saveScenario } from '../store/index.js';
@@ -9,7 +12,7 @@ import type { CaptureCommand, CaptureNotification, CaptureReply } from '../share
 import { clearSession, closeOrphanedSession, listEvents, getCurrentSession, recordEvent,
   getRequestDetail, listSavedRequests, getSavedRequest, saveRequest, deleteSavedRequest } from '../store/index.js';
 import { getOriginInfo, sendRequest } from '../workspace/send.js';
-import type { WorkspaceCommand, WorkspaceReply } from '../workspace/types.js';
+import type { RequestDraft, WorkspaceCommand, WorkspaceReply } from '../workspace/types.js';
 import type { ScreenshotCommand, ScreenshotReply } from '../store/index.js';
 
 /** Panel-only command: delete a session's stored data. Not part of the frozen capture contract. */
@@ -157,6 +160,7 @@ type PerfCommand =
   | { type: 'perf.getScenario'; id?: string }
   | { type: 'perf.buildScenario'; requests: ({ kind: 'saved'; id: string } | { kind: 'captured'; id: string })[]; name?: string }
   | { type: 'perf.saveScenario'; scenario: Scenario }
+  | { type: 'perf.addSentRequest'; draft: RequestDraft; sourceEventId?: string; mode: 'new' | 'append' }
   | { type: 'perf.exportPlan'; scenario: Scenario; engine: 'jmeter' | 'k6' }
   | { type: 'perf.importResult'; engine: 'jmeter' | 'k6'; fileName: string; text: string; scenarioId?: string }
   | { type: 'perf.latestRun' }
@@ -166,7 +170,7 @@ type PerfCommand =
       format: 'json' | 'markdown'; scope?: ExportScope; visibleEventIds?: string[] };
 
 const perfCommands = new Set<PerfCommand['type']>([
-  'perf.getScenario', 'perf.buildScenario', 'perf.saveScenario', 'perf.exportPlan', 'perf.importResult',
+  'perf.getScenario', 'perf.buildScenario', 'perf.saveScenario', 'perf.addSentRequest', 'perf.exportPlan', 'perf.importResult',
   'perf.latestRun', 'summary.web', 'summary.run', 'export.document',
 ]);
 
@@ -185,6 +189,25 @@ async function importedRun(id: string) {
   return run;
 }
 
+function localRunMarkdown(local: LocalRunInfo): string {
+  return ['', '## Local execution', '', '- Engine version ' + code(local.engineVersion),
+    '- Outcome ' + code(local.outcome), '- Partial result ' + (local.partial ? 'yes' : 'no'),
+    '- Exit code ' + (local.exitCode ?? 'unavailable'),
+    '- Started ' + code(new Date(local.startedAt).toISOString()),
+    '- Ended ' + code(new Date(local.endedAt).toISOString()),
+    ...local.targets.map(target => '- Target ' + code(target)), ''].join('\n');
+}
+
+let sentEdits: Promise<unknown> = Promise.resolve();
+function saveSentRequest(message: Extract<PerfCommand, { type: 'perf.addSentRequest' }>) {
+  const operation = sentEdits.then(async () => {
+    const existing = await getScenario('default');
+    return saveScenario(addSentRequest(existing, message.draft, message.mode, message.sourceEventId));
+  });
+  sentEdits = operation.catch(() => {});
+  return operation;
+}
+
 async function perf(message: PerfCommand) {
   try {
     await ready;
@@ -198,6 +221,7 @@ async function perf(message: PerfCommand) {
         return { ok: true, scenario: scenarioFromRequests(requests.filter(request => request !== null), message.name) };
       }
       case 'perf.saveScenario': return { ok: true, scenario: await saveScenario(message.scenario) };
+      case 'perf.addSentRequest': return { ok: true, scenario: await saveSentRequest(message) };
       case 'perf.exportPlan': return { ok: true, plan: (message.engine === 'jmeter' ? toJmx : toK6)(message.scenario) };
       case 'perf.importResult': {
         const scenario = message.scenarioId ? await getScenario(message.scenarioId) : null;
@@ -220,12 +244,14 @@ async function perf(message: PerfCommand) {
       case 'summary.run': return { ok: true, summary: summarizePerfRun(await importedRun(message.runId)) };
       case 'export.document': {
         const options = { scope: message.scope, sessionId: message.id };
-        const doc = message.kind === 'web-session'
-          ? await webSession(message.id).then(({ events, profile }) => exportWebSession(events, profile, options))
-          : exportPerfRun(await importedRun(message.id), options);
+        const run = message.kind === 'performance-run' ? await importedRun(message.id) : null;
+        const doc = run ? exportPerfRun(run, options)
+          : await webSession(message.id).then(({ events, profile }) => exportWebSession(events, profile, options));
+        const local = run?.local;
+        if (local) doc.context.local = local;
         const markdown = message.format === 'markdown';
         const safeId = doc.id.replace(/[^a-zA-Z0-9-]/g, '').slice(0, 12);
-        return { ok: true, file: { text: markdown ? toMarkdown(doc) : JSON.stringify(doc, null, 2) + '\n',
+        return { ok: true, file: { text: markdown ? toMarkdown(doc) + (local ? localRunMarkdown(local) : '') : JSON.stringify(doc, null, 2) + '\n',
           fileName: doc.kind + '-' + safeId + (markdown ? '.md' : '.json'),
           mime: markdown ? 'text/markdown' : 'application/json' } };
       }
@@ -236,6 +262,10 @@ async function perf(message: PerfCommand) {
 }
 
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
+  if (sender.id === chrome.runtime.id && runnerCommands.has(message?.type)) {
+    void runner(message).then(respond);
+    return true;
+  }
   if (sender.id === chrome.runtime.id && perfCommands.has(message?.type)) {
     void perf(message).then(respond);
     return true;

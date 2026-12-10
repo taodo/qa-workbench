@@ -32,11 +32,13 @@ function jmeterPath(path: string[]) {
   return '$' + path.map(part => /^(?:0|[1-9]\d*)$/.test(part) ? '[' + part + ']' : "['" + part + "']").join('');
 }
 
-export function toJmx(input: Scenario): PlanExport {
+interface PlanOptions { local?: boolean }
+
+export function toJmx(input: Scenario, options: PlanOptions = {}): PlanExport {
   const { scenario, slug, secrets } = checked(input);
-  const secretNames = new Set(secrets);
+  const secretNames = new Map(secrets.map((name, index) => [name, options.local ? 'qaw.runtime.' + index : name]));
   const render = (text: string, encoded = false) => text.replace(variablePattern, (ref, name: string) => {
-    const variable = secretNames.has(name) ? '${__P(' + name + ')}' : ref;
+    const variable = secretNames.has(name) ? '${__P(' + secretNames.get(name) + ')}' : ref;
     return encoded ? '${__urlencode(' + variable + ')}' : variable;
   });
   const encode = (text: string) => text.split(/(\$\{[A-Za-z0-9_.~-]+\})/g)
@@ -88,7 +90,7 @@ export function toJmx(input: Scenario): PlanExport {
       prop('HTTPSampler.domain', url.hostname), prop('HTTPSampler.port', url.port),
       prop('HTTPSampler.protocol', url.protocol.slice(0, -1)),
       prop('HTTPSampler.path', render(rawPath, true) + (query ? '?' + query : '')),
-      prop('HTTPSampler.method', draft.method), prop('HTTPSampler.follow_redirects', true, 'boolProp'),
+      prop('HTTPSampler.method', draft.method), prop('HTTPSampler.follow_redirects', !options.local, 'boolProp'),
       prop('HTTPSampler.use_keepalive', true, 'boolProp'),
     ], children);
     if (!thinkTimeMs) return [sampler];
@@ -115,7 +117,7 @@ export function toJmx(input: Scenario): PlanExport {
     '</elementProp>',
   ], [group]);
   const fileName = slug + '.jmx';
-  return { engine: 'jmeter', fileName, resultFormat: 'jmeter-jtl-csv', secretVariables: secrets,
+  return { engine: 'jmeter', fileName, resultFormat: 'jmeter-jtl-csv', secretVariables: [...secretNames.values()],
     content: '<?xml version="1.0" encoding="UTF-8"?>\n<jmeterTestPlan version="1.2" properties="5.0" jmeter="5.6.3">\n' +
       '<hashTree>' + plan + '</hashTree>\n</jmeterTestPlan>\n',
     command: ['jmeter -n -t ' + fileName + ' -l result.jtl', ...secrets.map(name => '-J' + name + '="<value>"')].join(' '),
@@ -123,9 +125,10 @@ export function toJmx(input: Scenario): PlanExport {
 }
 
 const js = (item: unknown) => JSON.stringify(item);
-export function toK6(input: Scenario): PlanExport {
+export function toK6(input: Scenario, settings: PlanOptions = {}): PlanExport {
   const { scenario, slug, secrets } = checked(input);
   const envNames = new Map(secrets.filter(name => /^[A-Za-z_][A-Za-z0-9_]*$/.test(name)).map(name => [name, name]));
+  if (settings.local) secrets.forEach((name, index) => envNames.set(name, 'QAW_RUNTIME_' + index));
   const used = new Set(envNames.values());
   for (const name of secrets) {
     if (envNames.has(name)) continue;
@@ -145,7 +148,8 @@ export function toK6(input: Scenario): PlanExport {
         encode === 'json' ? 'JSON.stringify(' + expr + ').slice(1, -1)' : expr];
     }).join(' + ') || '""';
   const { virtualUsers, rampUpSeconds, durationSeconds } = scenario.workload;
-  const options = { scenarios: { workload: {
+  const options = { ...(settings.local ? { maxRedirects: 0, discardResponseBodies: !scenario.steps.some(step =>
+    step.extractions.length) } : {}), scenarios: { workload: {
     executor: 'ramping-vus', startVUs: rampUpSeconds ? 0 : virtualUsers,
     stages: [...(rampUpSeconds ? [{ duration: rampUpSeconds + 's', target: virtualUsers }] : []),
       ...(rampUpSeconds < durationSeconds ? [{ duration: durationSeconds - rampUpSeconds + 's', target: virtualUsers }] : [])],
