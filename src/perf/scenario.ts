@@ -97,6 +97,44 @@ export function scenarioFromRequests(requests: readonly (SavedRequest | RequestD
     workload: { virtualUsers: 2, rampUpSeconds: 2, durationSeconds: 10 }, thresholds: {}, createdAt: now, updatedAt: now });
 }
 
+/** Add the sanitized snapshot that produced the displayed API Workspace response. */
+export function addSentRequest(current: Scenario | null, draft: RequestDraft, mode: 'new' | 'append',
+  sourceEventId?: string): Scenario {
+  if ((mode !== 'new' && mode !== 'append') || (sourceEventId !== undefined && typeof sourceEventId !== 'string')) {
+    throw new Error('Choose how to add the sent request.');
+  }
+  if (mode === 'new' && current?.steps.length) throw new Error('Choose Append to add to the existing scenario.');
+  if (mode === 'append' && !current) throw new Error('There is no existing scenario to append to.');
+  const incoming = scenarioFromRequests([draft]);
+  const scenario = mode === 'new'
+    ? { ...incoming, id: 'default', steps: [], variables: [] }
+    : { ...current!, steps: [...current!.steps], variables: [...current!.variables] };
+  const [step] = incoming.steps;
+  if (!step.draft.url || !incoming.baseUrl) throw new Error('The sent request has no valid HTTP(S) URL.');
+  scenario.baseUrl ||= incoming.baseUrl;
+  if (scenario.baseUrl !== incoming.baseUrl) step.draft.url = incoming.baseUrl + step.draft.url;
+  const eventId = sourceEventId ?? step.draft.sourceEventId;
+  step.source = eventId ? { kind: 'sent', eventId } : { kind: 'sent' };
+  const baseLabel = step.label;
+  for (let suffix = 2; scenario.steps.some(existing => existing.label === step.label); suffix++) {
+    step.label = baseLabel + ' (' + suffix + ')';
+  }
+  for (const variable of incoming.variables) {
+    const existing = scenario.variables.find(item => item.name === variable.name);
+    if (!existing) {
+      scenario.variables.push(variable);
+    } else {
+      let name = variable.name + '-sent';
+      for (let suffix = 2; scenario.variables.some(item => item.name === name) ||
+        incoming.variables.some(item => item.name === name); suffix++) name = variable.name + '-sent-' + suffix;
+      step.draft = mapDraft(step.draft, value => value.replace(variablePattern, (ref, key: string) =>
+        key === variable.name ? reference(name) : ref));
+      scenario.variables.push({ ...variable, name });
+    }
+  }
+  return { ...scenario, steps: [...scenario.steps, step], updatedAt: Date.now() };
+}
+
 export function moveStep(scenario: Scenario, stepId: string, index: number): Scenario {
   const steps = [...scenario.steps];
   const from = steps.findIndex(step => step.id === stepId);

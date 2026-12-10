@@ -1,4 +1,5 @@
 // M5 Performance Lab contract (lead, 2026-12-09). Additive changes only; list them in worker_done.
+import type { LocalRunInfo } from '../runner/types.js';
 import type { RequestDraft } from '../workspace/types.js';
 
 /** A scenario step is a COPY of an M4 draft. Editing a step never changes the source saved request or capture. */
@@ -6,7 +7,7 @@ export interface ScenarioStep {
   id: string;
   /** Sampler label in JMeter and the `name` tag in k6. Unique within the scenario. Used for grouping results. */
   label: string;
-  source: { kind: 'saved'; savedId: string } | { kind: 'captured'; eventId: string } | { kind: 'manual' };
+  source: { kind: 'saved'; savedId: string } | { kind: 'captured'; eventId: string } | { kind: 'manual' } | { kind: 'sent'; eventId?: string };
   /** URL is relative to Scenario.baseUrl when it starts with "/", absolute otherwise. `${name}` references variables. */
   draft: RequestDraft;
   /** Pause after this step, milliseconds. */
@@ -111,6 +112,7 @@ export interface PerfRun {
   errorSamplesTotal: number;
   /** Complete counts by sampler and response code, independent of the evidence cap. */
   errorGroups?: { label: string; responseCode: string; count: number }[];
+  local?: LocalRunInfo;
 }
 
 export type ImportResult = { ok: true; run: PerfRun } | { ok: false; error: string; line?: number };

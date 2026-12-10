@@ -16,7 +16,13 @@
     "test:agent-uat": "npm run build && node tests/agent-uat.mjs",
     "uat:fixtures": "npm run build && node fixtures/uat-launch.mjs",
     "test:e2e:perf": "npm run build && node tests/perf-live.mjs",
-    "test:perf:engines": "npm run build && node tests/perf-live.mjs --engines"
+    "test:perf:engines": "npm run build && node tests/perf-live.mjs --engines",
+    "runner:setup": "npm run build && node runner/setup.mjs setup",
+    "runner:uninstall": "node runner/setup.mjs uninstall",
+    "runner:allow": "node runner/setup.mjs allow",
+    "runner:disallow": "node runner/setup.mjs disallow",
+    "test:runner": "npm run build && node --test tests/runner-integration.mjs",
+    "test:runner:chrome": "npm run build && node tests/runner-chrome.mjs"
   },
   "devDependencies": {
     "@types/chrome": "0.1.31",

@@ -7,6 +7,9 @@ import type { ImportResult, Metrics, PerfRun, SampleRef, Scenario, Thresholds, T
 
 export const ERROR_SAMPLE_LIMIT = 25;
 const jmeterHeader = 'timeStamp,elapsed,label,responseCode,responseMessage,threadName,dataType,success,failureMessage,bytes,sentBytes,grpThreads,allThreads,URL,Latency,IdleTime,Connect';
+const jmeterLocalHeader = jmeterHeader.split(',').filter(name =>
+  !['responseMessage', 'failureMessage', 'URL'].includes(name)).join(',');
+const k6LocalHeader = 'metric_name,timestamp,metric_value,check,error_code,expected_response,group,method,name,proto,scenario,service,status,subproto,tls_version,extra_tags,metadata';
 const k6Required = ['metric_name', 'timestamp', 'metric_value', 'name', 'status', 'url'];
 
 interface Sample {
@@ -21,6 +24,8 @@ export interface ImportOptions {
   fileName?: string;
   scenario?: Pick<Scenario, 'id' | 'name' | 'workload' | 'thresholds'>;
   thresholds?: Thresholds;
+  /** A terminated local engine may have written only one point of the final k6 sample. */
+  partial?: boolean;
 }
 
 const units = { p95Ms: 'ms', errorRatePct: '%' } as const;
@@ -97,28 +102,38 @@ function* checkedRows(rows: Generator<CsvRow>, width: number) {
 }
 
 function jmeter(rows: Generator<CsvRow>, header: string[]): Sample[] {
-  if (header.join(',') !== jmeterHeader) throw new CsvError('Expected the default JMeter JTL CSV header.', 1);
+  const signature = header.join(',');
+  if (signature !== jmeterHeader && signature !== jmeterLocalHeader) {
+    throw new CsvError('Expected the default or local JMeter JTL CSV header.', 1);
+  }
+  const at = new Map(header.map((name, index) => [name, index]));
+  const get = (row: string[], key: string) => row[at.get(key) ?? -1] ?? '';
   const samples: Sample[] = [];
   for (const { columns, line } of checkedRows(rows, header.length)) {
-    const [time, duration, rawLabel, code, message, , , success, failureMessage, , , , , url] = columns;
+    const [time, duration, rawLabel, code] = columns;
+    const success = get(columns, 'success');
     const start = readNumber(time, 'timeStamp', line, true);
     const elapsed = readNumber(duration, 'elapsed', line, true);
-    for (const column of [9, 10, 11, 12, 14, 15, 16]) readNumber(columns[column], header[column], line, true);
+    for (const name of ['bytes', 'sentBytes', 'grpThreads', 'allThreads', 'Latency', 'IdleTime', 'Connect']) {
+      readNumber(get(columns, name), name, line, true);
+    }
     if (!rawLabel || !code || !['true', 'false'].includes(success)) {
       throw new CsvError('Expected a label, responseCode and success=true or success=false.', line);
     }
     const label = sanitizeText(rawLabel, '');
     samples.push({ start, end: start + elapsed, elapsed, label,
-      ...(success === 'false' ? { error: errorRef(samples.length, start, label, code, failureMessage || message, url) } : {}) });
+      ...(success === 'false' ? { error: errorRef(samples.length, start, label, code,
+        get(columns, 'failureMessage') || get(columns, 'responseMessage') || (signature === jmeterLocalHeader ? (/^\d{3}$/.test(code) ? 'HTTP ' + code : 'HTTP request failed') : ''),
+        get(columns, 'URL')) } : {}) });
   }
   return samples;
 }
 
 interface K6Point { index: number; line: number; time: number; value: number; fields: string[] }
-function k6(rows: Generator<CsvRow>, header: string[]): Sample[] {
+function k6(rows: Generator<CsvRow>, header: string[], partial: boolean): Sample[] {
   const positions = new Map(header.map((name, index) => [name, index]));
-  if (header.slice(0, 3).join(',') !== k6Required.slice(0, 3).join(',') ||
-      positions.size !== header.length || k6Required.some(name => !positions.has(name))) {
+  if (header.join(',') !== k6LocalHeader && (header.slice(0, 3).join(',') !== k6Required.slice(0, 3).join(',') ||
+      positions.size !== header.length || k6Required.some(name => !positions.has(name)))) {
     throw new CsvError('Expected k6 CSV columns metric_name, timestamp, metric_value, name, status and url.', 1);
   }
   const col = (row: string[], name: string) => row[positions.get(name) ?? -1] ?? '';
@@ -143,11 +158,14 @@ function k6(rows: Generator<CsvRow>, header: string[]): Sample[] {
       else flags.set(key, { used: 0, points: [point] });
     }
   }
-  const samples = durations.map(({ key, point }) => {
+  const samples = durations.flatMap(({ key, point }) => {
     const { index, line, time, value: elapsed, fields } = point;
     const flag = flags.get(key);
     const failed = flag?.points[flag.used++];
-    if (!failed) throw new CsvError('No matching http_req_failed for http_req_duration.', line);
+    if (!failed) {
+      if (partial) return [];
+      throw new CsvError('No matching http_req_failed for http_req_duration.', line);
+    }
     const url = col(fields, 'url');
     const label = sanitizeText(col(fields, 'name') || url || '(unlabeled)', '');
     const code = col(fields, 'status');
@@ -157,7 +175,7 @@ function k6(rows: Generator<CsvRow>, header: string[]): Sample[] {
     } : {}) };
   });
   for (const { used, points } of flags.values()) {
-    if (used !== points.length) throw new CsvError('No matching http_req_duration for http_req_failed.', points[used].line);
+    if (!partial && used !== points.length) throw new CsvError('No matching http_req_duration for http_req_failed.', points[used].line);
   }
   return samples;
 }
@@ -167,7 +185,7 @@ function importCsv(text: string, engine: PerfRun['engine'], options: ImportOptio
     const rows = csvRows(text);
     const header = rows.next().value;
     if (!header) throw new CsvError('Expected a CSV header.', 1);
-    const samples = engine === 'jmeter' ? jmeter(rows, header.columns) : k6(rows, header.columns);
+    const samples = engine === 'jmeter' ? jmeter(rows, header.columns) : k6(rows, header.columns, options.partial === true);
     const grouped = new Map<string, Sample[]>();
     const errorGroups = new Map<string, { label: string; responseCode: string; count: number }>();
     const capped: SampleRef[] = [];
