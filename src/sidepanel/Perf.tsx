@@ -95,7 +95,7 @@ function RunResults({ run, focus }: { run: PerfRun; focus: Focus }) {
   return (
     <section className="ws-card run-results" aria-label="Run results" data-testid="run-results" ref={box} data-focused={focus?.kind === 'run' || undefined}>
       <h3>{(run as LocalPerfRun).local ? 'Local run result' : 'Imported run'} · {run.engine === 'jmeter' ? 'JMeter' : 'k6'}</h3>
-      <p className="hint small wrap">{(run as LocalPerfRun).local ? 'Run from this panel, no file imported' : run.fileName}{run.scenarioName ? ` · scenario ${run.scenarioName}` : ''} · {RESULT_FORMAT_LABEL[run.resultFormat]}</p>
+      <p className="hint small wrap">{(run as LocalPerfRun).local ? 'Run from this panel, no file imported' : run.fileName}{run.scenarioName ? ` · scenario ${run.scenarioName}` : ''} · {(run as LocalPerfRun).local ? `${run.engine === 'jmeter' ? 'JTL CSV' : 'k6 CSV'} written by the local runner (no URL column)` : RESULT_FORMAT_LABEL[run.resultFormat]}</p>
       <LocalPartial run={run as LocalPerfRun} />
       {run.workload && <p className="hint small mono" data-testid="run-workload">Planned: {run.workload.virtualUsers} virtual users · ramp-up {run.workload.rampUpSeconds} s · duration {run.workload.durationSeconds} s</p>}
       <h4>Overall</h4>
