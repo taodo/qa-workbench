@@ -65,6 +65,8 @@ export type RunnerRequest =
       secrets: Record<string, string>;
     }
   | { type: 'status'; protocol: number; runId: string }
+  /** Recovery (amendment 1): look a run up by the client requestId when the SW died before the run reply arrived. */
+  | { type: 'status'; protocol: number; requestId: string }
   | { type: 'stop'; protocol: number; runId: string }
   /** Result file in chunks (native host -> Chrome messages are capped at 1 MB). */
   | { type: 'result'; protocol: number; runId: string; offset: number };
@@ -101,7 +103,8 @@ export interface RunStatus {
   /** Short, redacted engine output tail for failed/timed-out runs. */
   messageTail?: string[];
 }
-export type StatusReply = { ok: true; status: RunStatus };
+/** `start` (amendment 1) repeats the run acknowledgement so a recovering SW gets runId, targets and engine version. */
+export type StatusReply = { ok: true; status: RunStatus; start?: RunStartReply };
 export type ResultChunkReply = {
   ok: true; runId: string;
   resultFormat: 'jmeter-jtl-csv' | 'k6-csv';
@@ -120,6 +123,27 @@ export type RunnerCommand =
   | { type: 'runner.collect'; runId: string }
   /** The active or most recent local run, so a reopened panel can resume showing it. */
   | { type: 'runner.current' };
+
+// ---------- Route replies (amendment 1, 2026-12-10; agreed with Sol and Sonnet) ----------
+// The companion does NOT rewrite hosts: RunStartReply.targets are the step URLs resolved against baseUrl
+// ("METHOD origin/path?query", secret query values masked). The panel may pre-compute the same origins before Run;
+// the companion stays authoritative (target-not-allowed with details = offending origins).
+// runner.hello -> HelloReply | RunnerFailure   (SW itself returns not-installed / permission-missing failures)
+// runner.start -> RunStartReply | RunnerFailure (missing-secret: details = variable names)
+// runner.status, runner.stop -> StatusReply | RunnerFailure
+// runner.collect -> CollectReply | RunnerFailure ('busy' while the run is not terminal)
+// runner.current -> CurrentReply
+// perf.addSentRequest { draft, sourceEventId?, mode: 'new' | 'append' } -> { ok: true; scenario } (the route SAVES it)
+/** `run` is null when the result has no samples (e.g. engine died first); the panel then shows status + messageTail. */
+export type CollectReply = { ok: true; status: RunStatus; run: LocalPerfRun | null };
+export interface CurrentRun {
+  start: RunStartReply;
+  status: RunStatus;
+  scenarioId: string;
+  /** PerfRun id once the worker imported the result, so a reopened panel shows it without a second collect. */
+  collectedRunId?: string;
+}
+export type CurrentReply = { ok: true; current: CurrentRun | null };
 
 /** Additive on PerfRun: set for runs produced by the local runner; absent for manual imports. */
 export interface LocalRunInfo {
