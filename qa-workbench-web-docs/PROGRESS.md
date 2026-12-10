@@ -384,3 +384,10 @@ Giữ lịch sử theo thứ tự thời gian. Khi sửa kết luận cũ, thêm
 - Tao duyệt merge M4 và M5. Trước merge: ancestry tuyến tính main 42151e4 ≤ m4-api-workspace 9f3437e ≤ m5-performance-lab; working tree sạch. Full native-runner regression sau fix 64527e3: 15/15 trên Chrome thật + runner thật + fixture local (evidence/M5/runner/lead-rerun-native-runner-64527e3.log, dist 6772b884…).
 - main fast-forward: 42151e4 → 9f3437e (M4) → d8bada6 (M5). SHA tích hợp M4: 9f3437e; M4+M5: d8bada6. Quyết định: "owner approved merge". Human UAT từng bước M4/M5 chưa có kết quả ghi riêng → DEFERRED, không ghi UAT_APPROVED. Chưa push.
 - Mở API Regression Automation + M6 Suite Run Compare (phạm vi M6 mới: so sánh run với baseline của suite). Contract ở Architecture.md; nhánh m6-suite-regression từ main.
+
+## 2026-12-10 — API Regression Automation + M6 Suite Run Compare: READY FOR HUMAN UAT
+- Nhánh m6-suite-regression (từ main 9dc10ce). Contract b04d4b4. Core (Sol): AR 0bfa4fa, M6 5f45aa6, merge 29dd2cb. UX (Sonnet): AR a1c8d95 + 3a69193, M6 c1270f2, native/guide/UAT 4acdd04, review fix 68f3722 (lỗi mới + lý do ngay dưới headline; This run trước Baseline; evidence gập). Lead b10abdd.
+- Tested code 68f3722. dist sha256 ad72cf4e441d37e67d310ffdba6728f7f0d3f166ff749a69042a8118c188fd72.
+- Test: npm test 77/77, test:suite 15/15 (migration v6, chạy tuần tự, double-click, Stop, blocked, fake secret, câu chuyện Good/Changed/Reset, Fixed, Changed), suite-ui 19/19 (360 px, stub), native-suite 12/12 trên Chrome thật (evidence/M6/ui/native-suite.md), help-ui/workspace-ui/runner-ui/ux-ui/perf-ui/e-ui xanh.
+- Clip: evidence/M6/ui/qa-workbench-suite-regression.mp4 (55 s, không commit; dựng lại bằng node tests/native/render-suite-clip.mjs). Cảnh cuối chỉ ghi "Matches baseline" ở chú thích; ảnh m6-n5-matches-baseline.png cho thấy trên panel.
+- Giới hạn: headline core là "1 new failure", tên bước nằm ở dòng ngay dưới; cần Authorize origin một lần trước Run (quyền host của Chrome); sửa bước gồm tên, query, expected status, bỏ check, chưa thêm check mới vào bước có sẵn; suite không theo redirect; Stop để bước đang chạy hoàn tất; run bị Stop thì mọi check là not compared; chỉ GET.
