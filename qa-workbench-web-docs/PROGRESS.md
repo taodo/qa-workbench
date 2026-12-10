@@ -357,3 +357,11 @@ Giữ lịch sử theo thứ tự thời gian. Khi sửa kết luận cũ, thêm
 - Tested code c599a26 (chỉ src/sidepanel), evidence f0974c1. dist sha256 (27 file, sắp theo path, nối nội dung) d79f4b13f00451f125d0d8355adf6a393a48a067aefcce686ff8b797b938fea8, lead đã tính lại và khớp.
 - Test: npm test 56/56, ux-ui 6, workspace-ui 15 (lead đã chạy lại), panel 13, e-ui 5, perf-ui 23, tab-context-ui 7, workspace-e2e 26, perf-e2e 14, native-ux 9, native-m4m5 11. Clip: evidence/M5/ui/ux2-send-flow.gif. Chi tiết: evidence/M5/ui/uat-feedback-ux.md.
 - Giới hạn: khi Expanded, header/summary và các select filter bị ẩn (filter vẫn áp dụng, dòng đếm "X of Y" vẫn hiện); clip là chuỗi 5 khung hình, không phải video liền.
+
+## 2026-12-10 — M5-H hướng dẫn minh hoạ trong ứng dụng: sẵn sàng UAT
+- Phạm vi: trang help offline đóng gói trong extension (dist/help, 8 mục, 26 ảnh native thật có chú thích đánh số), nút How to use ở thanh điều hướng panel (mở mục theo view hiện tại), trong API Workspace và Performance Lab. Guide mở ở tab riêng (openerTabId); panel không bị unmount nên recording, tab ghi, filter, draft và scenario giữ nguyên.
+- Kiểm chứng kỹ thuật: Sol viết facts.md (641ab18) và review.md (bd35cc1): 65 OK, 10 WRONG, 28 IMPRECISE. Sonnet sửa đủ 10 WRONG và 25 IMPRECISE, giữ 3 hàng chỉ thêm chi tiết tuỳ chọn (lý do trong evidence/M5/help/ui/help-ui.md).
+- Lead sửa UAT-guide (02386b2): run 0 lỗi vẫn PASS ngưỡng error rate 0%; dùng p95 = 1 ms để thấy FAIL.
+- Tested code e487aa0. dist sha256 (56 file, sắp theo path, nối nội dung) 86b4d936b43087df9fcf8f9c7a13db9541dfb743c3d994df8a0fd4ba266a56cf, lead đã tính lại và khớp.
+- Test: npm test 56, help-ui 15 (lead chạy lại), native-help 11 (solo), panel 13, e-ui 5, workspace-ui 15, ux-ui 6, perf-ui 23.
+- Chưa kiểm chứng (guide ghi rõ): mở JMX bằng JMeter GUI, Cancel trên thanh debugger, câu chữ chính xác của hộp thoại quyền Chrome; địa chỉ k6 [::1] chỉ đúng với máy này. Nút How to use xuất hiện hai lần trong API Workspace/Performance Lab (nav + tiêu đề), giữ lại.
