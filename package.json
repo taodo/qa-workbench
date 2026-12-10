@@ -23,7 +23,10 @@
     "runner:allow": "node runner/setup.mjs allow",
     "runner:disallow": "node runner/setup.mjs disallow",
     "test:runner": "npm run build && node --test tests/runner-integration.mjs",
-    "test:runner:chrome": "npm run build && node tests/runner-chrome.mjs"
+    "test:runner:chrome": "npm run build && node tests/runner-chrome.mjs",
+    "test:suite-ui": "node tests/suite-ui.mjs",
+    "test:suite-native": "node tests/native-suite.mjs",
+    "uat:suite": "node tests/suite-uat-launch.mjs"
   },
   "devDependencies": {
     "@types/chrome": "0.1.31",

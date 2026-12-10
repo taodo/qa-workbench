@@ -85,7 +85,7 @@ Không cần DevTools. Một terminal giữ chạy: `npm run build` rồi `node 
 
 **Mỗi lần chạy lại (tạo đúng một New failure, rồi quay về)**
 5. Trên trang fixture bấm **Changed**. (Không cần Start/Add lại gì; suite và baseline nằm sẵn trong panel, kể cả sau khi đóng và mở lại panel.)
-6. Panel → **Suites** → **Course API** → **Run suite**. Đầu kết quả phải ghi đúng **1 new failure** và dưới đó **New failure in: GET /courses**. Mở mục đó: *Baseline*: PASS, expected `array`, actual `array`. *This run*: FAIL, expected `array`, actual `object`, *Expected a list, received an object. HTTP 200.* Mở **evidence** của cả hai bên (body `[{"id":1}]` so với `{"items":[]}`). Bước **GET /profile** vẫn PASS (nằm trong *1 unchanged*). Bước đầu của danh sách kết quả hiện **First failure: GET /courses**: HTTP 200 không bao giờ được hiện là PASS.
+6. Panel → **Suites** → **Course API** → **Run suite**. Đầu kết quả phải ghi đúng **1 new failure** và ngay dưới đó dòng **GET /courses · Expected a list, received an object. HTTP 200.** (tên bước là tên bạn đặt khi Add to suite). Mở mục đó: *This run* hiện trước: FAIL, expected `array`, actual `object`, *Expected a list, received an object. HTTP 200.*; sau đó *Baseline*: PASS, expected `array`, actual `array`. Evidence của mỗi bên gập sẵn: bấm để mở **evidence** của cả hai bên (body `[{"id":1}]` so với `{"items":[]}`). Bước **GET /profile** vẫn PASS (nằm trong *1 unchanged*). Bước đầu của danh sách kết quả hiện **First failure: GET /courses**: HTTP 200 không bao giờ được hiện là PASS.
 7. Bấm **Reset** trên trang fixture → **Run suite** → **Matches baseline · No new failures** (không có nhóm *Fixed*).
 
 **Tuỳ chọn (kiểm nhãn khác)**
