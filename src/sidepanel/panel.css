@@ -371,3 +371,5 @@ button[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg)
 .cmp-items > li { border: 1px solid var(--line); border-radius: 6px; background: var(--card); padding: 4px 6px; min-width: 0; }
 .cmp-sides { display: grid; gap: 6px; }
 .cmp-side { border-left: 3px solid var(--line); padding-left: 6px; }
+.suite-origins { display: grid; gap: 4px; }
+.suite-origins p { margin: 0; }

@@ -1,7 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { RequestDraft, NameValue } from '../workspace/types.js';
 import type { StepEvidence } from '../suite/types.js';
+import type { OriginInfo } from '../workspace/types.js';
 import { HelpButton } from './helpLink.js';
+import { ws } from './Workspace.js';
 import {
   errText, failureSentence, firstProblem, hostOfDraft, maskedLine, maskText, newId, runCounts, show, stamp, stepFromDraft, stepPath,
   STATE_ICON, STATE_LABEL, suggestChecks, suiteCall, suitePlaceholders, VERDICT_ICON,
@@ -207,6 +209,8 @@ function SuiteDetail({ id, onBack }: { id: string; onBack: () => void }) {
   const [run, setRun] = useState<SuiteRun | null>(null);
   const [runs, setRuns] = useState<SuiteRun[]>([]);
   const [runError, setRunError] = useState<string | null>(null);
+  const [origins, setOrigins] = useState<OriginInfo[] | null>(null);
+  const [originError, setOriginError] = useState<string | null>(null);
   const busy = useRef(false);
   const requestRef = useRef<string>('');
 
@@ -238,6 +242,25 @@ function SuiteDetail({ id, onBack }: { id: string; onBack: () => void }) {
   };
 
   const names = useMemo(() => suite ? suitePlaceholders(suite) : [], [suite]);
+  // Run needs host access for every origin it sends to. Authorizing is one click per origin, made here, never at run time.
+  const urlKey = suite ? JSON.stringify([...new Set(suite.steps.map(s => s.draft.url))]) : '';
+  useEffect(() => {
+    if (!urlKey) return;
+    let alive = true;
+    const byOrigin = new Map<string, string>();
+    for (const url of JSON.parse(urlKey) as string[]) { try { byOrigin.set(new URL(url.replace(/\{\{redacted:[^}]+\}\}/g, 'x')).origin, url); } catch { /* an invalid URL is reported by the run */ } }
+    Promise.all([...byOrigin.values()].map(url => ws<'workspace.originInfo'>({ type: 'workspace.originInfo', url }).then(r => r.info)))
+      .then(list => { if (alive) setOrigins(list); }, e => { if (alive) setOriginError(errText(e)); });
+    return () => { alive = false; };
+  }, [urlKey]);
+  const authorize = (info: OriginInfo) => {
+    // Must be the first call in the click handler so Chrome sees the user gesture.
+    chrome.permissions.request({ origins: [info.permissionPattern] }).then(granted => {
+      setOrigins(list => list && list.map(o => o.origin === info.origin ? { ...o, granted } : o));
+      setOriginError(granted ? null : `Chrome did not grant access to ${info.origin}. Run cannot send to it.`);
+    }, e => setOriginError(errText(e)));
+  };
+  const unauthorized = (origins ?? []).filter(o => !o.granted);
   const missing = names.filter(n => !values[n]);
 
   const startRun = async () => {
@@ -318,6 +341,13 @@ function SuiteDetail({ id, onBack }: { id: string; onBack: () => void }) {
 
       <section className="ws-card" aria-label="Run suite" data-testid="suite-run-card">
         <h3>Run</h3>
+        {origins && origins.length > 0 && (
+          <div className="suite-origins" data-testid="run-origins">
+            {origins.map(o => <p key={o.origin} className="mono wrap small" data-testid="run-origin" data-granted={o.granted}>
+              {o.origin} · {o.granted ? 'authorized' : 'not authorized'}
+              {!o.granted && <> <button type="button" className="primary" data-testid="authorize-run" onClick={() => authorize(o)}>Authorize {o.origin}</button></>}</p>)}
+          </div>)}
+        {originError && <p className="error small" role="alert" data-testid="origin-error">{originError}</p>}
         {names.length > 0 && (
           <fieldset className="ws-placeholders" data-testid="run-values">
             <legend>Values to fill (masked in the saved steps)</legend>
@@ -326,7 +356,7 @@ function SuiteDetail({ id, onBack }: { id: string; onBack: () => void }) {
               onChange={e => setValues(v => ({ ...v, [n]: e.target.value }))} /></label>)}
           </fieldset>)}
         <div className="actions">
-          <button type="button" className="primary" data-testid="run-suite" disabled={running || steps.length === 0 || missing.length > 0} onClick={() => void startRun()}>{running ? 'Running…' : 'Run suite'}</button>
+          <button type="button" className="primary" data-testid="run-suite" disabled={running || steps.length === 0 || missing.length > 0 || unauthorized.length > 0 || !origins} onClick={() => void startRun()}>{running ? 'Running…' : 'Run suite'}</button>
           {running && <button type="button" className="danger" data-testid="stop-run" disabled={!run || stopping} onClick={() => void stop()}>{stopping ? 'Stopping…' : 'Stop'}</button>}
         </div>
         {missing.length > 0 && !running && <p className="hint small" data-testid="run-missing">Fill in {missing.join(', ')} to run.</p>}
