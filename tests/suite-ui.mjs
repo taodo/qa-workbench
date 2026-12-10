@@ -226,6 +226,22 @@ try {
     assert.ok(saved.steps.every(s => s.id));
     return 'renamed, edited, removed; ids unchanged';
   });
+  await check('C Run needs host access: the origin is listed, Authorize is one click, Run is disabled until then', async () => {
+    await setStub(() => { window.__stub.granted = false; window.__stub.perm = []; });
+    await reopen();
+    await panel.locator('[data-testid=authorize-run]').first().waitFor();
+    assert.equal(await T('run-suite').isDisabled(), true);
+    assert.match(await panel.locator('[data-testid=run-origin]').first().innerText(), /not authorized/);
+    await T('run-origins').scrollIntoViewIfNeeded();
+    await shotEl(T('suite-run-card'), 'ar-5b-authorize-origin.png');
+    await panel.locator('[data-testid=authorize-run]').first().click();
+    await panel.locator('[data-testid=run-origin][data-granted=true]').first().waitFor();
+    const perm = await stubGet('perm'); assert.equal(perm.length, 1); assert.match(perm[0].origins[0], /^http:\/\/127\.0\.0\.1:\d+\/\*$/);
+    assert.equal(await T('run-suite').isDisabled(), true, 'still waiting for the masked value');
+    await T('run-value-authorization').fill('x');
+    assert.equal(await T('run-suite').isDisabled(), false);
+    return 'permissions.request(' + JSON.stringify(perm[0]) + ') then Run enabled';
+  });
   await check('C Run: one click is one run (double click), Stop shows done vs remaining, results are distinct states', async () => {
     await setStub(() => { const s = window.__stub.suites[0]; s.steps[0].draft.headers = []; window.__stub.stepDelay = 700; window.__stub.outcomes = { 'Course list': 'fail' }; });
     await reopen();
@@ -295,5 +311,103 @@ await writeFile(path.join(evidence, 'suite-ui.md'), report);
 console.log(report);
 if (failures.length) { console.error('suite UI failed'); process.exit(1); }
 
-// M6 checks are appended below in the M6 commit.
-async function runBaselineChecks() {}
+
+async function runBaselineChecks() {
+  const shotM6 = (name) => shot(name, evidenceM6);
+  const runNow = async () => { await T('run-suite').click(); await panel.locator('[data-testid=run-result][data-run-state=completed]').first().waitFor(); await T('run-suite').waitFor(); await panel.waitForFunction(() => !document.querySelector('[data-testid=stop-run]')); };
+  const outcomes = o => setStub(x => { window.__stub.outcomes = x; window.__stub.stepDelay = 0; }, o);
+  await check('M6 setup: a fresh two-step suite, first Good run has no comparison and offers Set as baseline', async () => {
+    await setStub(() => {
+      const mk = (id, name, url, checks) => ({ id, name, draft: { method: 'GET', url, query: [], headers: [], body: null }, checks, source: { kind: 'sent' } });
+      window.__stub.suites = [{ id: 'su-m6', name: 'Course API', baseline: null, createdAt: 1, updatedAt: 1, steps: [
+        mk('st-courses', 'Course list', 'http://127.0.0.1/courses', [{ id: 'k-s', label: 'Expect HTTP 200', kind: 'status', values: [200] }, { id: 'k-l', label: 'Response is a list', kind: 'type', path: [], type: 'array' }]),
+        mk('st-profile', 'Profile', 'http://127.0.0.1/profile', [{ id: 'k-p', label: 'Expect HTTP 200', kind: 'status', values: [200] }]),
+      ] }];
+      window.__stub.runs = []; window.__stub.calls = [];
+    });
+    await openSuite('Course API');
+    assert.match(await T('baseline-line').innerText(), /No baseline yet/);
+    await outcomes({});
+    await runNow();
+    assert.equal(await T('comparison').count(), 0);
+    assert.match(await T('run-headline').innerText(), /^All 2 steps passed their checks$/);
+    await T('set-baseline').scrollIntoViewIfNeeded();
+    await shotEl(T('run-result'), 'm6-1-good-run-set-baseline.png', evidenceM6);
+    return 'Good run: 2 PASS, "Set as baseline" offered, no comparison';
+  });
+  await check('M6 D: Set as baseline is explicit; header shows "Baseline: <time>"; the run says it is the baseline', async () => {
+    assert.equal((await calls('suite.setBaseline')).length, 0, 'nothing set automatically');
+    await T('set-baseline').click();
+    await T('is-baseline').waitFor();
+    assert.match(await T('baseline-line').innerText(), /^Baseline: \d{1,2} [A-Z][a-z]{2} \d\d:\d\d:\d\d$/);
+    assert.equal((await calls('suite.setBaseline')).length, 1);
+    await T('suite-header').scrollIntoViewIfNeeded();
+    await shotM6('m6-2-baseline-set.png');
+    return 'baseline set on the click only';
+  });
+  await check('M6 E: Changed run shows exactly one New failure first, with baseline vs current expected/actual and both evidence', async () => {
+    await outcomes({ 'Course list': 'fail' });
+    await runNow();
+    assert.equal(await T('cmp-headline').innerText(), '1 new failure · Course list');
+    const groups = await panel.locator('[data-testid=cmp-group]').evaluateAll(els => els.map(e => e.dataset.label));
+    assert.deepEqual(groups, ['new-failure']);
+    assert.match(await T('cmp-unchanged').innerText(), /2 unchanged/);
+    const item = panel.locator('[data-testid=cmp-item]').first();
+    await item.locator('summary').first().click();
+    const base = await item.getByTestId('cmp-baseline').innerText(), cur = await item.getByTestId('cmp-current').innerText();
+    assert.match(base, /PASS.*Response is a list.*Expected\s+array.*Actual\s+array/s);
+    assert.match(cur, /FAIL.*Response is a list.*Expected\s+array.*Actual\s+object.*Expected a list, received an object\. HTTP 200\./s);
+    await item.getByTestId('cmp-baseline').getByTestId('evidence').locator('summary').click();
+    await item.getByTestId('cmp-current').getByTestId('evidence').locator('summary').click();
+    assert.match(await item.getByTestId('cmp-baseline').innerText(), /"id":1/);
+    assert.match(await item.getByTestId('cmp-current').innerText(), /"error":"not a list"/);
+    await T('comparison').scrollIntoViewIfNeeded();
+    await shotEl(T('run-result'), 'm6-3-new-failure.png', evidenceM6);
+    return 'headline "1 new failure · Course list"; Profile step stays PASS (unchanged)';
+  });
+  await check('M6 E: Reset run shows "Matches baseline · No new failures" and no Fixed group', async () => {
+    await outcomes({});
+    await runNow();
+    assert.equal(await T('cmp-headline').innerText(), 'Matches baseline · No new failures');
+    assert.equal(await panel.locator('[data-testid=cmp-group]').count(), 0);
+    assert.ok(!(await T('comparison').innerText()).includes('Fixed'));
+    await shotEl(T('comparison'), 'm6-4-matches-baseline.png', evidenceM6);
+    return 'matches baseline, nothing marked Fixed';
+  });
+  await check('M6 D: replacing an existing baseline asks once; Fixed is shown when a failing baseline turns passing', async () => {
+    await outcomes({ 'Course list': 'fail' });
+    await runNow();
+    await T('set-baseline').click();
+    await T('baseline-confirm').waitFor();
+    assert.match(await T('baseline-confirm').innerText(), /Replace the baseline from .* with this run\?/);
+    assert.equal((await calls('suite.setBaseline')).length, 1, 'not replaced before the QA confirms');
+    await shotEl(T('baseline-confirm'), 'm6-5-replace-baseline-ask.png', evidenceM6);
+    await T('baseline-confirm-yes').click(); await T('is-baseline').waitFor();
+    assert.equal((await calls('suite.setBaseline')).length, 2);
+    await outcomes({});
+    await runNow();
+    assert.equal(await T('cmp-headline').innerText(), '1 fixed');
+    assert.deepEqual(await panel.locator('[data-testid=cmp-group]').evaluateAll(els => els.map(e => e.dataset.label)), ['fixed']);
+    await shotEl(T('comparison'), 'm6-6-fixed.png', evidenceM6);
+    return 'one confirm to replace; Good after a failing baseline = "1 fixed"';
+  });
+  await check('M6 E: editing a step\'s expected check shows Changed for that step on the next run', async () => {
+    await panel.locator('[data-testid=suite-step]').first().getByTestId('step-edit').click();
+    await T('edit-status').fill('201'); await T('edit-save').click();
+    await panel.locator('[data-testid=suite-step]').first().getByTestId('step-checks').getByText('Expect HTTP 201').waitFor();
+    await runNow();
+    const groups = await panel.locator('[data-testid=cmp-group]').evaluateAll(els => els.map(e => e.dataset.label));
+    assert.deepEqual(groups, ['fixed', 'changed'], 'the list check is Fixed (baseline was failing); the edited status check is Changed');
+    const item = panel.locator('[data-testid=cmp-item][data-label=changed]');
+    assert.match(await item.locator('summary').first().innerText(), /Course list · Expect HTTP 201 · Check changed since the baseline/);
+    await T('comparison').scrollIntoViewIfNeeded();
+    await shotEl(T('comparison'), 'm6-7-changed.png', evidenceM6);
+    return 'Changed with the reason, not a failure';
+  });
+  await check('M6: after leaving and reopening the suite, the baseline is still shown', async () => {
+    await reopen();
+    assert.match(await T('baseline-line').innerText(), /^Baseline: /);
+    assert.equal(await panel.locator('[data-testid=run-result]').count(), 1, 'latest run is shown again');
+    return 'baseline line and latest run restored from the stored suite and runs';
+  });
+}
