@@ -1,7 +1,7 @@
 // M6-U: Set as baseline, the comparison with the baseline at the top of a run result, and the item detail (baseline vs current).
 import { useEffect, useState } from 'react';
 import { CheckLine, Evidence } from './Suites.js';
-import { COMPARE_ORDER, COMPARE_TITLE, errText, stamp, suiteCall } from './suiteLib.js';
+import { COMPARE_ORDER, COMPARE_TITLE, errText, failureSentence, stamp, suiteCall } from './suiteLib.js';
 import type { CheckComparison, RunComparison, Suite, SuiteRun } from './suiteLib.js';
 
 export interface ComparisonState { cmp: RunComparison | null; error: string | null }
@@ -67,14 +67,17 @@ function ComparisonCard({ cmp, run }: { cmp: RunComparison; run: SuiteRun }) {
     suiteCall<'suite.getRun'>({ type: 'suite.getRun', runId: cmp.baselineRunId }).then(r => { if (alive) setBaselineRun(r.run); }, () => { if (alive) setLoadFailed(true); });
     return () => { alive = false; };
   }, [cmp.baselineRunId, wantsBaseline]);
-  const newSteps = [...new Set(cmp.items.filter(i => i.label === 'new-failure').map(i => i.stepName))];
+  const failing = cmp.items.filter(i => i.label === 'new-failure' || i.label === 'still-failing');
   const bad = cmp.counts['new-failure'] > 0;
   const good = !bad && cmp.headline.startsWith('Matches baseline');
   return (
     <section className={`suite-compare ${bad ? 'cmp-bad' : good ? 'cmp-ok' : ''}`} aria-label="Comparison with baseline" data-testid="comparison">
       <h4>Compared with baseline · {stamp(cmp.baselineAt)}</h4>
       <p className="cmp-headline" role="status" data-testid="cmp-headline">{cmp.headline}</p>
-      {newSteps.length > 0 && <p className="bad small" data-testid="cmp-new-steps">New failure in: {newSteps.join(', ')}</p>}
+      {failing.length > 0 && <ul className="cmp-failing" data-testid="cmp-failing">{failing.map(i => {
+        const step = run.steps.find(x => x.stepId === i.stepId);
+        return <li key={i.stepId + i.checkId} className="bad" data-testid="cmp-failing-line" data-label={i.label}><strong>{i.stepName}</strong>{' · '}{i.current && step ? failureSentence(step, i.current) : i.checkLabel}</li>;
+      })}</ul>}
       {COMPARE_ORDER.map(label => {
         const items = cmp.items.filter(i => i.label === label);
         if (!items.length) return null;
@@ -98,15 +101,15 @@ function ItemDetail({ item, run, baselineRun, loadFailed }: { item: CheckCompari
     <details data-testid="cmp-item" data-label={item.label}>
       <summary><strong>{title}</strong>{item.reason ? <span className="hint small"> · {item.reason}</span> : null}</summary>
       <div className="cmp-sides">
-        <div className="cmp-side" data-testid="cmp-baseline">
-          <p><strong>Baseline</strong></p>
-          {item.baseline ? <ul className="suite-check-results"><CheckLine check={item.baseline} step={baselineStep} /></ul> : <p className="hint small">Not in the baseline run.</p>}
-          {item.baseline && (baselineStep ? <Evidence evidence={baselineStep.evidence} label="Baseline evidence" /> : <p className="hint small">{loadFailed ? 'The baseline run could not be loaded.' : 'Loading baseline evidence…'}</p>)}
-        </div>
         <div className="cmp-side" data-testid="cmp-current">
           <p><strong>This run</strong></p>
           {item.current ? <ul className="suite-check-results"><CheckLine check={item.current} step={currentStep} /></ul> : <p className="hint small">Not in this run.</p>}
           {item.current && currentStep && <Evidence evidence={currentStep.evidence} label="This run evidence" />}
+        </div>
+        <div className="cmp-side" data-testid="cmp-baseline">
+          <p><strong>Baseline</strong></p>
+          {item.baseline ? <ul className="suite-check-results"><CheckLine check={item.baseline} step={baselineStep} /></ul> : <p className="hint small">Not in the baseline run.</p>}
+          {item.baseline && (baselineStep ? <Evidence evidence={baselineStep.evidence} label="Baseline evidence" /> : <p className="hint small">{loadFailed ? 'The baseline run could not be loaded.' : 'Loading baseline evidence…'}</p>)}
         </div>
       </div>
     </details>

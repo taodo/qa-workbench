@@ -159,6 +159,7 @@ try {
     const labels = (await panel.eval(`[...document.querySelectorAll('[data-testid=suggested-checks] label')].map(l => l.innerText.trim())`));
     assert.deepEqual(labels, ['Expect HTTP 200', 'Response is a list']);
     assert.deepEqual(await panel.eval(`[...document.querySelectorAll('[data-testid=suggested-checks] input[type=checkbox]')].map(e => e.checked)`), [true, true]);
+    await panel.fill('[data-testid=step-name]', 'Course list');
     await panel.fill('[data-testid=new-suite-name]', 'Course API');
     await helpShot('su-1-add-to-suite', { region: '[data-testid=suite-sheet]', pad: 6, unclip: ['.timeline', '.timeline-host'],
       marks: ['[data-testid=step-name]', '[data-testid=will-send]', '[data-testid=suggested-checks]', '[data-testid=suite-picker], [data-testid=new-suite-name]', '[data-testid=sheet-save]'] });
@@ -174,6 +175,7 @@ try {
     await until('sheet', async () => panel.count('[data-testid=suite-sheet]'));
     await until('suites loaded', async () => panel.count('[data-testid=suite-picker]'));
     assert.notEqual(await panel.eval(`document.querySelector('[data-testid=suite-picker]').value`), '__new');
+    await panel.fill('[data-testid=step-name]', 'Profile');
     await panel.clickSel('[data-testid=sheet-save]');
     const suite = await until('suite has 2 steps', async () => { const x = await suiteNamed('Course API'); return x?.steps.length === 2 ? x : null; });
     facts.suiteId = suite.id;
@@ -221,12 +223,14 @@ try {
     await runSuite();
     assert.deepEqual(await states(), ['failed', 'passed']);
     assert.equal((await panel.text('[data-testid=cmp-headline]')).trim(), '1 new failure');
-    assert.equal((await panel.text('[data-testid=cmp-new-steps]')).trim(), 'New failure in: GET /courses');
+    assert.equal((await panel.text('[data-testid=cmp-failing-line]')).trim(), 'Course list · Expected a list, received an object. HTTP 200.');
     assert.deepEqual(await compareLabels(), ['new-failure']);
     assert.equal(await panel.count('[data-testid=cmp-item]'), 1);
-    assert.match(await panel.text('[data-testid=first-failure]'), /First failure: GET \/courses/);
+    assert.match(await panel.text('[data-testid=first-failure]'), /First failure: Course list/);
     assert.match(await panel.text('[data-testid=first-failure-reason]'), /Expected a list, received an object\. HTTP 200\./);
     await panel.clickSel('[data-testid=cmp-item] > summary');
+    assert.deepEqual(await panel.eval(`[...document.querySelectorAll('[data-testid=cmp-item] .cmp-side > p > strong')].map(e => e.textContent)`), ['This run', 'Baseline'], 'current first');
+    assert.equal(await panel.eval(`[...document.querySelectorAll('[data-testid=cmp-item] [data-testid=evidence]')].some(e => e.open)`), false, 'evidence collapsed by default');
     const base = await panel.text('[data-testid=cmp-baseline]'), cur = await panel.text('[data-testid=cmp-current]');
     assert.match(base, /PASS.*Response is a list.*Expected\s+array.*Actual\s+array/s);
     assert.match(cur, /FAIL.*Response is a list.*Expected\s+array.*Actual\s+object/s);
@@ -236,7 +240,7 @@ try {
     await helpShot('su-5-new-failure', { region: '[data-testid=comparison]', pad: 6, marks: ['[data-testid=cmp-headline]', '[data-testid=cmp-group]', '[data-testid=cmp-baseline]', '[data-testid=cmp-current]'] });
     await fullPanel('m6-n4-new-failure.png');
     frame('new-failure', 'Server changed: exactly one new failure', '/courses now returns an object but still answers HTTP 200. The check Response is a list fails; /profile still passes.');
-    return 'headline "1 new failure" + "New failure in: GET /courses"; baseline array vs current object; evidence of both runs; GET /profile PASS';
+    return 'headline "1 new failure" + "Course list · Expected a list, received an object. HTTP 200."; baseline array vs current object; evidence of both runs; GET /profile PASS';
   });
 
   /* ====== 4. Reset -> matches baseline ====== */
@@ -263,7 +267,7 @@ try {
     await runSuite();
     assert.deepEqual(await compareLabels(), ['changed']);
     const items = await panel.eval(`[...document.querySelectorAll('[data-testid=cmp-item] > summary')].map(e => e.innerText)`);
-    assert.ok(items.every(t => /GET \/profile/.test(t) && /changed since the baseline/i.test(t)), items.join('|'));
+    assert.ok(items.every(t => /Profile/.test(t) && /changed since the baseline/i.test(t)), items.join('|'));
     await fullPanel('m6-n6-changed.png');
     frame('changed-step');
     return 'Changed for ' + items.join(' ; ');
@@ -390,9 +394,9 @@ finally {
 }
 facts.fixtureRequests = fixture.received.length;
 writeFileSync(path.join(scenesDir, 'facts.json'), JSON.stringify({ site: origin, summary: [
-  'Suite "Course API": GET /courses (Expect HTTP 200, Response is a list) + GET /profile',
+  'Suite "Course API": Course list = GET /courses (Expect HTTP 200, Response is a list) + GET /profile',
   'Good run: 2 PASS, set as baseline',
-  'Changed run: 1 new failure, /courses returned an object with HTTP 200',
+  'Changed run: 1 new failure (Course list), /courses returned an object with HTTP 200',
   'Reset run: Matches baseline · No new failures',
   'Real Chrome, real side panel, real suite core, local synthetic fixture'] }));
 lines.push('', '## Facts', '', '```json', JSON.stringify(facts, null, 2), '```');
