@@ -9,9 +9,9 @@
 - PASS every image in the packaged guide loads (naturalWidth > 0), with no network request outside the extension: 26 images, all decoded (562-720 px wide), alt text present
 - PASS narrow window (360 px): no horizontal overflow in any section; navigation reachable: 8 sections fit 360 px
 - PASS screenshots of the guide pages for the evidence folder: 7 guide screenshots
-- PASS header "How to use" (no session) opens Getting Started in a new tab, next to the opener tab: new tab, openerTabId 1143609394 (= the tab the panel is pinned to / the current tab), active true
+- PASS header "How to use" (no session) opens Getting Started in a new tab, next to the opener tab: new tab, openerTabId 963733764 (= the tab the panel is pinned to / the current tab), active true
 - PASS opening again reuses the same guide tab (no second tab) and moves it to the new section: Workspace entry (In-view button) → #api-workspace in the same tab
 - PASS Performance Lab entry opens #performance-lab: Perf entry → #performance-lab
 - PASS view-aware header button: Workspace view → api-workspace, Performance Lab → performance-lab: nav button data-testid follows the view
-- PASS recording on tab A, then the guide opens: capture stays on A, the panel says another tab is viewed, no event comes from the guide: Currently viewing: 5. API Workspace · QA Workbench guide. Recording remains attached to the original tab.; session tab 1143609394 == A, state recording; hosts in the session: 127.0.0.1:56514 (events before 1)
-- PASS closing the guide: previous tab is active again, recording continues, a new request is captured: guide closed; session still recording on tab 1143609394; 2 network events (active-before false)
+- PASS recording on tab A, then the guide opens: capture stays on A, the panel says another tab is viewed, no event comes from the guide: Currently viewing: 5. API Workspace · QA Workbench guide. Recording remains attached to the original tab.; session tab 963733764 == A, state recording; hosts in the session: 127.0.0.1:65339 (events before 1)
+- PASS closing the guide: previous tab is active again, recording continues, a new request is captured: guide closed; session still recording on tab 963733764; 2 network events (active-before false)
