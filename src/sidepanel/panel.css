@@ -259,3 +259,37 @@ button[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg)
 .scope legend { font-weight: 600; }
 .pick li { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; }
 .chip.mono { margin-right: 4px; }
+/* M5-UX1: Timeline Expand / Collapse. Layout only: the same elements stay mounted, so filters, open rows and scroll position are kept. */
+.timeline-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.timeline-head h2 { margin: 0; flex: 1 1 0; min-width: 0; }
+.tl-toggle { flex: none; min-height: 26px; padding: 2px 10px; }
+/* Expanded: the request list takes the remaining height. The sticky status / Start-Stop strip and the view switch stay visible;
+   the header, summaries, tips and the filter controls fold away (active filters stay listed and removable, search stays). */
+.tl-expanded > .head, .tl-expanded > .summary, .tl-expanded > .issue-summary, .tl-expanded > .export-bar,
+.tl-expanded > .no-match, .tl-expanded > .verdicts, .tl-expanded > .strip-notes .hint,
+.tl-expanded .filter-bar .hint, .tl-expanded .filter-bar > .actions, .tl-expanded .filter-bar .filter-selects,
+.tl-expanded .filter-bar .more-filters:not([open]), .tl-expanded .filter-bar .hidden-reasons { display: none; }
+.tl-expanded { overflow-y: hidden; gap: 6px; }
+.tl-expanded .strip { padding-top: 2px; top: 0; }
+.tl-expanded .views { gap: 4px; }
+.tl-expanded .views button { min-height: 28px; padding: 2px 8px; font-size: 12px; }
+.tl-expanded .filter-bar { padding: 3px 6px; margin-bottom: 4px; gap: 2px; }
+.tl-expanded .filter-bar > label { font-size: 0; gap: 0; }
+.tl-expanded .filter-bar > label input { font-size: 13px; padding: 2px 4px; }
+.tl-expanded .timeline-wrap, .tl-expanded .timeline-host { min-height: 0; }
+.tl-expanded .timeline li { padding: 2px 6px; }
+/* Row action buttons only appear on an opened row, so every closed row costs two lines. */
+.tl-expanded .timeline li:not(:has(details[open])) button.map { display: none; }
+/* M5-UX2: API Workspace send flow clarity */
+.ws-changes { border: 1px solid var(--line); border-radius: 6px; background: var(--bg); padding: 6px 8px; display: grid; gap: 4px; min-width: 0; }
+.ws-changes h4 { margin: 0; }
+.ws-change-list { list-style: none; padding: 0; display: grid; gap: 2px; }
+.ws-change-list li::before { content: '• '; }
+.ws-fill { border: 1px solid var(--warn); border-radius: 6px; padding: 6px 8px; overflow-wrap: anywhere; }
+.ws-outcome { display: grid; gap: 6px; min-width: 0; }
+.ws-outcome:focus { outline: none; }
+.ws-outcome:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ws-compare { border: 1px solid var(--line); border-radius: 6px; background: var(--bg); padding: 6px 8px; display: grid; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
+.ws-compare h3 { margin: 0; font-size: 13px; }
+.ws-compare p, .ws-compare ul { margin: 0; }
+.cmp-summary { list-style: none; padding: 0; display: grid; gap: 3px; }

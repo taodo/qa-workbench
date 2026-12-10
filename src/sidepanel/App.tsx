@@ -159,6 +159,7 @@ export function App() {
   const state = session?.state ?? 'idle';
   const now = useNow(state === 'recording');
   const [view, setView] = useState<'timeline' | 'findings' | 'workspace' | 'perf'>('timeline');
+  const [expanded, setExpanded] = useState(false);
   const [wsTarget, setWsTarget] = useState<WorkspaceTarget>({ kind: 'home' });
   const openInWorkspace = useCallback((eventId: string) => { setWsTarget({ kind: 'event', eventId }); setView('workspace'); }, []);
   const [openEvidence, setOpenEvidence] = useState<{ id: string; n: number } | null>(null);
@@ -244,7 +245,7 @@ export function App() {
   return (
     <ExtrasProvider value={extras}>
     <WorkspaceOpenContext.Provider value={openInWorkspace}>
-    <main className={editor ? 'panel editing-profile' : 'panel'}>
+    <main className={['panel', editor && 'editing-profile', expanded && view === 'timeline' && 'tl-expanded'].filter(Boolean).join(' ')}>
       <header className="head">
         <h1>QA Workbench</h1>
         {loaded && <Detail session={session} target={target} elapsed={elapsed} events={events} />}
@@ -361,7 +362,8 @@ export function App() {
       {session
         ? <div className="timeline-host" hidden={view !== 'timeline'}>
           <FilterBar rows={rows} filters={filters} setFilters={setFilters} ctx={filterCtx} ignored={ignoredHosts} addIgnored={addIgnored} removeIgnored={removeIgnored} />
-          <Timeline rows={visibleRows} total={rows} filtering={isFiltering(filters, filterCtx)} onSample={editFromSample} /></div>
+          <Timeline rows={visibleRows} total={rows} filtering={isFiltering(filters, filterCtx)} onSample={editFromSample}
+            expanded={expanded} onToggleExpanded={() => setExpanded(open => !open)} /></div>
         : loaded && view !== 'workspace' && view !== 'perf' && <p className="empty">No session. Events appear here while recording. To validate responses, record once, then use Create profile to pick a JSON request to map.</p>}
       {editor && <ProfileEditor key={editor.profile.id + (editor.sample?.id ?? '')} initial={editor.profile}
         sample={editor.sample} samples={samples} cancel={() => setEditor(null)} save={async profile => {
@@ -463,8 +465,9 @@ function Summary({ session, rows, assertions }: { session: SessionMeta; rows: St
   );
 }
 
-function Timeline({ rows, total, filtering, onSample }: {
+function Timeline({ rows, total, filtering, onSample, expanded, onToggleExpanded }: {
   rows: StoredEvent[]; total: StoredEvent[]; filtering: boolean; onSample: (event: NetworkEvent) => void;
+  expanded: boolean; onToggleExpanded: () => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [following, setFollowing] = useState(true);
@@ -488,14 +491,59 @@ function Timeline({ rows, total, filtering, onSample }: {
     setFollowing(true);
   };
   const unseen = Math.max(0, rows.length - seen);
+  const toggle = useRef<HTMLButtonElement>(null);
+
+  // Expand / Collapse only resizes the list. Keep the reading position: a follower stays on the newest row,
+  // a reader keeps the same scrollTop (the row at the top of the list stays put).
+  useEffect(() => {
+    const el = box.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    let height = el.clientHeight;
+    const observer = new ResizeObserver(() => {
+      if (el.clientHeight === height) return;
+      height = el.clientHeight;
+      if (el.dataset.following === 'true') el.scrollTop = el.scrollHeight;
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  // A reader keeps their place by anchoring on the row at the top of the list: row heights differ between the two layouts,
+  // so keeping the same scrollTop would show a different row.
+  const anchor = useRef<{ el: HTMLElement; offset: number } | null>(null);
+  const toggleExpanded = () => {
+    const el = box.current;
+    if (el) {
+      const top = el.getBoundingClientRect().top;
+      const first = [...el.querySelectorAll<HTMLElement>('ol > li')].find(li => li.getBoundingClientRect().bottom > top + 1);
+      anchor.current = first ? { el: first, offset: first.getBoundingClientRect().top - top } : null;
+    }
+    onToggleExpanded();
+  };
+  useLayoutEffect(() => {
+    const el = box.current, kept = anchor.current;
+    anchor.current = null;
+    if (el && following) el.scrollTop = el.scrollHeight;
+    else if (el && kept?.el.isConnected) {
+      // Same row at the same place; if the row got shorter, keep at least a few pixels of it visible so it stays the top row.
+      const offset = Math.max(kept.offset, 6 - kept.el.offsetHeight);
+      el.scrollTop += kept.el.getBoundingClientRect().top - el.getBoundingClientRect().top - offset;
+    }
+    // The header can move after a toggle; keep the toggle itself on screen (focus stays on it).
+    toggle.current?.scrollIntoView({ block: 'nearest' });
+  }, [expanded]);
 
   return (
     <section className="timeline-wrap" aria-label="Timeline">
+      <div className="timeline-head">
       <h2 data-testid="timeline-count">Timeline:{' '}
         {filtering
           ? <><span className="mono" data-testid="visible-count">{rows.length} of {requestCount}</span> requests shown</>
           : <><span className="mono" data-testid="visible-count">{requestCount}</span> requests</>}
         {' '}<span className="count-note">({total.length} events incl. console/status)</span></h2>
+        <button type="button" ref={toggle} className="tl-toggle" data-testid="timeline-expand" aria-expanded={expanded}
+          title={expanded ? 'Restore the normal layout' : 'Give the request list more room'} onClick={toggleExpanded}>
+          {expanded ? 'Collapse' : 'Expand'}</button>
+      </div>
       {filtering && !rows.length && <p className="hint" data-testid="no-visible">No request matches the active filters. Stored evidence is unchanged.</p>}
       {rows.length > shown.length &&
         <p className="hint">Showing the latest {shown.length} of {rows.length}. All stay stored.</p>}

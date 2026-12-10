@@ -220,6 +220,9 @@ try {
       const kinds = await panel.locator('[data-testid=cmp-list] li').evaluateAll(els => els.map(e => `${e.dataset.kind}:${e.querySelector('.mono')?.textContent}`));
       assert.ok(kinds.some(k => k.startsWith('added:') && k.includes(`${flow.collection}.1`)), kinds.join());
       assert.ok(kinds.some(k => k.startsWith('not-comparable:') && /apitoken/i.test(k)), kinds.join());
+      const plain = await panel.locator('[data-testid=cmp-summary] li').allInnerTexts();
+      assert.ok(plain.includes(`${flow.collection}: 1 → 2 elements`) && plain.includes('HTTP status: 200 → 200 (same)'), plain.join(' | '));
+      await T(panel, 'cmp-details').locator('summary').click();
       assert.match(await T(panel, 'cmp-duration').innerText(), /→/);
       assert.match(await T(panel, 'compare').innerText(), /not a verdict/);
       noSecrets('result and compare', await bodyText(panel));

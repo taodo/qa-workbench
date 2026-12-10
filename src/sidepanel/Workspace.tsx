@@ -5,6 +5,8 @@ import type {
   SavedRequest, SendResult, WorkspaceCommand, WorkspacePayloads, WorkspaceReply,
 } from '../workspace/types.js';
 import { compareResponses, draftFromDetail, placeholderNames, toCurl, toPostmanCollection, validateDraft } from './workspaceLib.js';
+import { describeDraftChanges, describePlaceholders } from './draftChanges.js';
+import { summarizeResponses } from './responseSummary.js';
 
 export type WorkspaceTarget = { kind: 'home' } | { kind: 'event'; eventId: string } | { kind: 'saved'; id: string };
 export const WorkspaceOpenContext = createContext<((eventId: string) => void) | null>(null);
@@ -122,7 +124,7 @@ function Rows({ rows, set, label, field }: { rows: NameValue[]; set: (rows: Name
 
 /* ---------- Result and compare ---------- */
 
-function ResultView({ result, sendError }: { result: SendResult | null; sendError: string | null }) {
+function ResultView({ result, sendError, between }: { result: SendResult | null; sendError: string | null; between?: React.ReactNode }) {
   if (sendError) return <p className="error" role="alert" data-testid="send-error">Workspace worker error (nothing was sent): {sendError}</p>;
   if (!result) return null;
   if (result.kind === 'success') {
@@ -133,6 +135,7 @@ function ResultView({ result, sendError }: { result: SendResult | null; sendErro
         <p className="mono" data-testid="result-line">HTTP {r.status} · {Math.round(r.durationMs)} ms</p>
         <p className="hint small">A response arrived from the server. The HTTP status is not a test verdict.</p>
         {result.hint && <p className="notice" data-testid="result-hint">{result.hint}</p>}
+        {between}
         <Part id="replay-headers" label="Response headers" part={r.headers}>{v => <Pairs rows={v} />}</Part>
         {bodyOf(r.body, 'replay-body', 'Response body')}
       </div>
@@ -162,30 +165,46 @@ const show = (v: unknown) => v === undefined ? '—' : JSON.stringify(v);
 const KIND_LABEL = { added: 'Added', removed: 'Removed', changed: 'Changed', 'type-changed': 'Type changed', 'not-comparable': 'Not comparable' } as const;
 const num = (n: number | null) => n === null ? 'n/a' : String(Math.round(n));
 
-function Compare({ comparison, hasOriginal }: { comparison: ComparisonResult | null; hasOriginal: boolean }) {
+function Compare({ comparison, hasOriginal, original, replay }: {
+  comparison: ComparisonResult | null; hasOriginal: boolean; original: ResponseDetail | null; replay: ResponseDetail | null;
+}) {
+  const summary = comparison && original && replay ? summarizeResponses(comparison, original, replay) : null;
+  const side = (r: ResponseDetail) => `${r.status === null ? 'No response' : `HTTP ${r.status}`} · ${Math.round(r.durationMs)} ms`;
   return (
-    <section className="ws-card" aria-label="Comparison" data-testid="compare">
-      <h3>Compare original and replay</h3>
+    <section className="ws-compare" aria-label="Comparison" data-testid="compare">
+      <h3>What the server returned differently</h3>
       <p className="hint small">Observations — not a verdict; assertions remain the source of verdicts.</p>
       {!hasOriginal && <p className="hint" data-testid="compare-none">No original response to compare with (opened without a captured request).</p>}
-      {hasOriginal && !comparison && <p className="hint" data-testid="compare-wait">Send the draft to compare its response with the original.</p>}
-      {comparison && <>
-        <dl className="facts">
-          <dt>Status</dt><dd className="mono" data-testid="cmp-status">{num(comparison.status.original)} → {num(comparison.status.replay)}</dd>
-          <dt>Duration</dt><dd className="mono" data-testid="cmp-duration">{num(comparison.durationMs.original)} → {num(comparison.durationMs.replay)} ms</dd>
+      {hasOriginal && !comparison && <p className="hint" data-testid="compare-wait">Send the request to see what the server returns this time compared with the original.</p>}
+      {comparison && original && replay && <>
+        <dl className="facts" data-testid="cmp-sides">
+          <dt>Original (captured in the browser)</dt><dd className="mono" data-testid="cmp-original">{side(original)}</dd>
+          <dt>Re-sent from Workbench (this send)</dt><dd className="mono" data-testid="cmp-replay">{side(replay)}</dd>
         </dl>
-        {comparison.json.length === 0
-          ? <p data-testid="cmp-none">No JSON differences observed.</p>
-          : <ul className="cmp-list" data-testid="cmp-list">{comparison.json.map((o, i) => (
-            <li key={i} data-kind={o.kind}>
-              <span className={`ws-badge cmp-${o.kind}`}>{KIND_LABEL[o.kind]}</span>{' '}
-              <span className="mono wrap">{o.path.length ? o.path.join('.') : '(whole body)'}</span>
-              {o.kind === 'changed' && <span className="mono wrap"> {show(o.original)} → {show(o.replay)}</span>}
-              {o.kind === 'type-changed' && <span className="mono"> {o.originalType} → {o.replayType}</span>}
-              {o.kind === 'added' && <span className="mono wrap"> {show(o.replay)}</span>}
-              {o.kind === 'removed' && <span className="mono wrap"> was {show(o.original)}</span>}
-              {o.kind === 'not-comparable' && <span className="hint small"> masked or unavailable on one side</span>}
-            </li>))}</ul>}
+        {summary && (
+          <ul className="cmp-summary" data-testid="cmp-summary">
+            {summary.lines.map((line, i) => <li key={i}><strong>{line.label}:</strong> <span className="mono wrap">{line.text}</span></li>)}
+            {summary.hidden > 0 && <li className="hint" data-testid="cmp-more">+{summary.hidden} more (see Detailed differences)</li>}
+          </ul>)}
+        <details className="ws-body" data-testid="cmp-details">
+          <summary>Detailed differences ({comparison.json.length})</summary>
+          <dl className="facts">
+            <dt>Status</dt><dd className="mono" data-testid="cmp-status">{num(comparison.status.original)} → {num(comparison.status.replay)}</dd>
+            <dt>Duration</dt><dd className="mono" data-testid="cmp-duration">{num(comparison.durationMs.original)} → {num(comparison.durationMs.replay)} ms</dd>
+          </dl>
+          {comparison.json.length === 0
+            ? <p data-testid="cmp-none">No JSON differences observed.</p>
+            : <ul className="cmp-list" data-testid="cmp-list">{comparison.json.map((o, i) => (
+              <li key={i} data-kind={o.kind}>
+                <span className={`ws-badge cmp-${o.kind}`}>{KIND_LABEL[o.kind]}</span>{' '}
+                <span className="mono wrap">{o.path.length ? o.path.join('.') : '(whole body)'}</span>
+                {o.kind === 'changed' && <span className="mono wrap"> {show(o.original)} → {show(o.replay)}</span>}
+                {o.kind === 'type-changed' && <span className="mono"> {o.originalType} → {o.replayType}</span>}
+                {o.kind === 'added' && <span className="mono wrap"> {show(o.replay)}</span>}
+                {o.kind === 'removed' && <span className="mono wrap"> was {show(o.original)}</span>}
+                {o.kind === 'not-comparable' && <span className="hint small"> masked or unavailable on one side</span>}
+              </li>))}</ul>}
+        </details>
       </>}
     </section>
   );
@@ -265,6 +284,16 @@ function WorkspaceEditor({ target, onHome }: { target: Exclude<WorkspaceTarget, 
     return v.valid ? [] : v.issues;
   }, [draft, used]);
   const issues = useMemo(() => [...live, ...blockedIssues.filter(b => !live.some(l => l.code === b.code && l.field === b.field && l.message === b.message))], [live, blockedIssues]);
+  // Baseline for "what changed": the captured original when there is one, else the saved request as stored.
+  const baseline = useMemo<{ draft: RequestDraft; kind: 'captured' | 'saved' } | null>(() => {
+    if (detail) return { draft: draftFromDetail(detail), kind: 'captured' };
+    return saved ? { draft: saved.draft, kind: 'saved' } : null;
+  }, [detail, saved]);
+  const changes = useMemo(() => baseline && draft ? describeDraftChanges(baseline.draft, draft) : [], [baseline, draft]);
+  const missingAll = useMemo(() => draft ? describePlaceholders(draft) : [], [draft]);
+  const resultBox = useRef<HTMLDivElement>(null);
+  // After a Send, bring the outcome into view and tell assistive tech where it is.
+  useEffect(() => { if (result || sendError) resultBox.current?.focus(); }, [result, sendError]);
   const comparison = useMemo<ComparisonResult | null>(() => {
     if (!detail || !replayed) return null;
     try { return compareResponses(detail.response, replayed); } catch { return null; }
@@ -281,6 +310,8 @@ function WorkspaceEditor({ target, onHome }: { target: Exclude<WorkspaceTarget, 
   const needsConfirm = !SAFE_METHODS.includes(method);
   const host = hostOfUrl(draft.url) ?? 'this host';
   const unfilled = names.filter(n => !replacements[n]);
+  const missing = missingAll.filter(m => unfilled.includes(m.name));
+  const sendLabel = changes.length > 0 ? 'Send edited request' : 'Send request again';
 
   const doSend = async (confirmed: boolean) => {
     if (busy.current) return;
@@ -292,6 +323,12 @@ function WorkspaceEditor({ target, onHome }: { target: Exclude<WorkspaceTarget, 
       if (result.kind === 'blocked' && result.issues) setBlockedIssues(result.issues);
     } catch (e) { setSendError(msg(e)); setReplayed(null); }
     finally { busy.current = false; setSending(false); }
+  };
+  const fillTarget = (name: string) => {
+    const input = document.querySelector<HTMLInputElement>(`[data-testid="placeholder-${CSS.escape(name)}"]`);
+    if (!input) return;
+    input.scrollIntoView({ block: 'center' });
+    input.focus();
   };
   const authorize = () => {
     if (!origin) return;
@@ -347,7 +384,7 @@ function WorkspaceEditor({ target, onHome }: { target: Exclude<WorkspaceTarget, 
         <Issues issues={issues} field="body" />
         {names.length > 0 && (
           <fieldset className="ws-placeholders" data-testid="placeholders"><legend>Masked values to fill in</legend>
-            <p className="hint small">Sensitive values were masked when captured and are never restored. Send is blocked until each one is filled.</p>
+            <p className="hint small">Sensitive values were masked when captured and are never restored. They are used for this send only, never saved or exported. Send is blocked until each one is filled.</p>
             {names.map(n => (
               <label key={n}>Value for {n} (used for this Send only, never saved)
                 <input type="password" autoComplete="off" data-testid={`placeholder-${n}`} value={replacements[n] ?? ''}
@@ -357,14 +394,27 @@ function WorkspaceEditor({ target, onHome }: { target: Exclude<WorkspaceTarget, 
 
       <section className="ws-card" aria-label="Send" data-testid="send">
         <h3>Send</h3>
+        <section className="ws-changes" aria-label="Changes from the original request" data-testid="draft-changes">
+          <h4>{baseline?.kind === 'saved' ? 'Changes from the saved request' : 'Changes from the original request'}</h4>
+          {baseline?.kind === 'saved' && <p className="hint small" data-testid="changes-baseline">No captured original is available, so this compares with the request as saved.</p>}
+          {!baseline && <p className="hint small" data-testid="changes-baseline">No original to compare with.</p>}
+          {baseline && (changes.length === 0
+            ? <p data-testid="changes-none">Same as the {baseline.kind === 'saved' ? 'saved' : 'original'} request.</p>
+            : <ul className="ws-change-list" data-testid="changes-list">{changes.map((c, i) => <li key={i} data-area={c.area} data-action={c.action} className="mono wrap">{c.text}</li>)}</ul>)}
+        </section>
         <p className="hint small">Sends one request from the extension without page cookies. Nothing is sent until you click.</p>
         {origin && <p className="mono wrap" data-testid="origin-line">Origin: {origin.origin} · {origin.granted ? 'authorized' : 'not authorized'}</p>}
         {originError && <p className="error small" role="alert" data-testid="origin-error">{originError}</p>}
-        {unfilled.length > 0 && <p className="hint small" data-testid="unfilled-note">Fill in: {unfilled.join(', ')}.</p>}
+        {missing.length > 0 && (
+          <div className="ws-fill" data-testid="unfilled-note">
+            <strong>Fill in before sending:</strong>{' '}
+            {missing.map((m, i) => <span key={m.name}>{i > 0 && ', '}
+              <button type="button" className="link" data-testid={`fill-${m.name}`} aria-label={`Go to the value field for ${m.label}`} onClick={() => fillTarget(m.name)}>{m.label}</button></span>)}
+          </div>)}
         {showAuthorize && <button type="button" className="primary" data-testid="authorize" onClick={authorize}>Authorize {origin.origin} for sending</button>}
         {!showAuthorize && !confirming && (
           <button type="button" className="primary" data-testid="send-button" disabled={sending || !origin} onClick={() => needsConfirm ? setConfirming(true) : void doSend(false)}>
-            {sending ? 'Sending…' : 'Send'}</button>)}
+            {sending ? 'Sending…' : sendLabel}</button>)}
         {!showAuthorize && confirming && (
           <div className="confirm" role="group" aria-label="Confirm send" data-testid="confirm-send">
             <p><strong>This may change data on {host}.</strong> {method} requests are not read-only. Send it once?</p>
@@ -372,10 +422,12 @@ function WorkspaceEditor({ target, onHome }: { target: Exclude<WorkspaceTarget, 
             <button type="button" onClick={() => setConfirming(false)}>Cancel</button>
           </div>)}
         {sending && <p role="status" data-testid="sending">Sending…</p>}
-        <ResultView result={result} sendError={sendError} />
+        <div className="ws-outcome" ref={resultBox} tabIndex={-1} data-testid="outcome">
+          <ResultView result={result} sendError={sendError}
+            between={<Compare comparison={comparison} hasOriginal={!!detail} original={detail?.response ?? null} replay={replayed} />} />
+          {result?.kind !== 'success' && <Compare comparison={comparison} hasOriginal={!!detail} original={detail?.response ?? null} replay={replayed} />}
+        </div>
       </section>
-
-      <Compare comparison={comparison} hasOriginal={!!detail} />
 
       <section className="ws-card" aria-label="Save and export" data-testid="save-export">
         <h3>Save and export</h3>

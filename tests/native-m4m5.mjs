@@ -199,6 +199,10 @@ try {
     await until('result', async () => panel.count('[data-testid=send-result][data-kind=success]'));
     assert.equal(fixture.requests.length, before + 1, 'exactly one request sent');
     assert.deepEqual(fixture.requests.at(-1).query.find(([k]) => k === 'limit'), ['limit', '2']);
+    // M5-UX2: the plain summary comes first; the detailed list sits in a "Detailed differences" disclosure.
+    const plain = (await panel.text('[data-testid=cmp-summary]')).replace(/\s+/g, ' ');
+    assert.match(plain, /items: 1 → 2 elements/); assert.match(plain, /HTTP status: 200 → 200 \(same\)/);
+    await panel.clickWhere(`el => el.tagName === 'SUMMARY' && el.textContent.startsWith('Detailed differences')`);
     const cmp = (await panel.text('[data-testid=compare]')).replace(/\s+/g, ' ');
     assert.match(cmp, /Status 200 → 200/); assert.match(cmp, /Added/); assert.match(cmp, /items\.1/);
     assert.ok(!/PASS|FAIL/.test(await panel.text('[data-testid=compare]')), 'comparison is not a verdict');

@@ -75,6 +75,8 @@ const shot = async name => {
   const w = await panel.evaluate(() => [document.documentElement.scrollWidth, document.querySelector('.panel').scrollWidth, document.querySelector('.panel').clientWidth]);
   assert.ok(w[0] <= 360 && w[1] <= w[2], `horizontal overflow ${w}`);
 };
+// M5-UX2 screenshots live with the M5 UX evidence.
+const shotUx = async name => { await mkdir('evidence/M5/ui', { recursive: true }); await panel.screenshot({ path: path.join('evidence/M5/ui', name) }); };
 const noOverflowAt = async (selector) => {
   const bad = await panel.evaluate(sel => [...document.querySelectorAll(`${sel} input, ${sel} select, ${sel} textarea, ${sel} button`)]
     .filter(el => el.getBoundingClientRect().right > 360.5 || el.getBoundingClientRect().left < -0.5).map(el => el.outerHTML.slice(0, 80)), selector);
@@ -170,6 +172,46 @@ try {
     return `permissions.request(${JSON.stringify(perm[0])})`;
   });
 
+  await check('UX2 before send: what differs from the original, in plain words; no typed value ever shown', async () => {
+    assert.match(await T('draft-changes').innerText(), /Changes from the original request/);
+    assert.match(await T('changes-none').innerText(), /^Same as the original request\.$/);
+    assert.match(await T('send-button').innerText(), /^Send request again$/);
+    await panel.locator('[data-testid=rows-query] .ws-row input').nth(1).fill('2');
+    await T('changes-list').waitFor();
+    assert.deepEqual(await panel.locator('[data-testid=changes-list] li').allInnerTexts(), ['Query page: 1 → 2']);
+    assert.match(await T('send-button').innerText(), /^Send edited request$/);
+    await panel.getByRole('button', { name: 'Add header' }).click();
+    await panel.getByLabel('Header name 3').fill('X-Foo'); await panel.getByLabel('Header value 3').fill(SECRET);
+    await panel.getByRole('button', { name: 'Add query parameter' }).click();
+    await panel.getByLabel('Query parameter name 2').fill('api_key'); await panel.getByLabel('Query parameter value 2').fill(SECRET);
+    await T('draft-method').selectOption('POST');
+    await T('draft-body').fill('{"a":1}');
+    const list = await panel.locator('[data-testid=changes-list] li').allInnerTexts();
+    assert.deepEqual(list, ['Method: GET → POST', 'Query page: 1 → 2', 'Query api_key: added', 'Header X-Foo: added', 'Body: added']);
+    assert.ok(!(await T('draft-changes').innerText()).includes(SECRET), 'typed value is not shown in the change list');
+    await T('draft-changes').scrollIntoViewIfNeeded();
+    await shotUx('ux2-1-before-send-changes.png');
+    // restore the original draft exactly
+    await T('draft-method').selectOption('GET'); await T('draft-body').fill('');
+    await panel.getByRole('button', { name: 'Remove Header 3' }).click(); await panel.getByRole('button', { name: 'Remove Query parameter 2' }).click();
+    await panel.locator('[data-testid=rows-query] .ws-row input').nth(1).fill('1');
+    await T('changes-none').waitFor();
+    return 'unchanged: "Same as the original request." + "Send request again"; edited: ' + list.join(' | ') + ' + "Send edited request"; typed value absent';
+  });
+
+  await check('UX2 missing masked value: named next to Send, link moves focus to the exact input, disappears once filled', async () => {
+    const note = T('unfilled-note');
+    assert.match(await note.innerText(), /^Fill in before sending: authorization header$/);
+    await T('send').scrollIntoViewIfNeeded();
+    await T('fill-authorization').click();
+    assert.equal(await panel.evaluate(() => document.activeElement?.dataset.testid), 'placeholder-authorization');
+    assert.equal(await panel.evaluate(() => document.activeElement.type), 'password');
+    const box = await T('placeholder-authorization').boundingBox();
+    assert.ok(box && box.y >= 0 && box.y + box.height <= 900, JSON.stringify(box));
+    await shotUx('ux2-2-fill-link-focus.png');
+    return 'link "authorization header" focused the password input, scrolled into view';
+  });
+
   await check('blocked: unfilled placeholder is explained; worker blocked reply shown, never as success', async () => {
     await sendNext({ kind: 'blocked', reason: 'validation', message: 'Fill in every masked value first.', issues: [{ code: 'unfilled-placeholder', field: 'headers', message: 'Placeholder authorization has no value.' }] });
     assert.match(await T('unfilled-note').innerText(), /authorization/);
@@ -189,21 +231,34 @@ try {
     await T('send-button').click();
     await panel.locator('[data-testid=send-result][data-kind=success]').waitFor();
     assert.match(await T('result-line').innerText(), /^HTTP 200 · 55 ms$/);
+    assert.equal(await panel.evaluate(() => document.activeElement?.dataset.testid), 'outcome', 'focus moved to the outcome region');
     assert.match(await T('result-hint').innerText(), /Hint/);
     const sends = await calls('workspace.send');
     const last = sends.at(-1);
     assert.deepEqual(last.replacements, { authorization: SECRET });
     assert.ok(!JSON.stringify(last.draft).includes(SECRET), 'draft keeps only the placeholder');
     assert.equal(last.confirmed, undefined);
+    await T('cmp-details').locator('summary').click();
     assert.equal(await T('cmp-status').innerText(), '200 → 200');
     assert.equal(await T('cmp-duration').innerText(), '42 → 55 ms');
     const kinds = await panel.locator('[data-testid=cmp-list] li').evaluateAll(els => els.map(e => e.dataset.kind + ':' + e.textContent));
     assert.ok(kinds.some(k => k.startsWith('changed:') && k.includes('orders.0.total') === false || true));
     for (const kind of ['added', 'removed', 'type-changed']) assert.ok(kinds.some(k => k.startsWith(kind + ':')), `${kind} in ${kinds}`);
     assert.match(await T('compare').innerText(), /Observations — not a verdict; assertions remain the source of verdicts/);
+    // UX2: the plain summary and the two labelled sides come BEFORE response headers/body.
+    assert.match(await T('cmp-original').innerText(), /^HTTP 200 · 42 ms$/);
+    assert.match(await T('cmp-replay').innerText(), /^HTTP 200 · 55 ms$/);
+    assert.match(await T('cmp-sides').innerText(), /Original \(captured in the browser\)[\s\S]*Re-sent from Workbench \(this send\)/);
+    const summary = await panel.locator('[data-testid=cmp-summary] li').allInnerTexts();
+    assert.deepEqual(summary, ['HTTP status: 200 → 200 (same)', 'orders: 1 element, same count; 1 of them differ', 'Response body: removed key: “gone”', 'Response body: added key: “extra”']);
+    const order = await panel.evaluate(() => ['result-line', 'compare', 'cmp-summary', 'part-replay-headers', 'part-replay-body']
+      .map(id => document.querySelector('[data-testid="' + id + '"]').getBoundingClientRect().top));
+    assert.deepEqual(order, [...order].sort((a, b) => a - b), 'result, comparison, summary, then headers/body: ' + order);
+    await T('result-line').scrollIntoViewIfNeeded();
+    await shotUx('ux2-3-after-send-summary.png');
     await T('compare').scrollIntoViewIfNeeded();
     await shot('m4-6-success-compare.png');
-    return `kinds: ${kinds.join(' | ')}`;
+    return `summary: ${summary.join(' | ')}; kinds: ${kinds.join(' | ')}`;
   });
 
   await check('comparison shows "not comparable" and changed values', async () => {
@@ -212,6 +267,7 @@ try {
     await T('send-button').click();
     await panel.locator('[data-testid=send-result][data-kind=success]').waitFor();
     await sleep(100);
+    await T('cmp-details').locator('summary').click();
     const kinds = await panel.locator('[data-testid=cmp-list] li').evaluateAll(els => els.map(e => e.dataset.kind));
     assert.ok(kinds.includes('changed'), kinds.join());
     return `kinds: ${kinds.join(', ')}`;
