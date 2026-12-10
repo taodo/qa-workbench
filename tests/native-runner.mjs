@@ -396,6 +396,9 @@ try {
   });
   await step('5c Engine missing: JMeter unavailable shows the fix; the engine selection moves to k6', async () => {
     restoreConfig.patch(c => { c.paths.java = path.join(LOCAL, 'no-java'); });
+    // Check again is disabled while a check is in flight; wait for it (race seen in the lead's re-run).
+    const recheckReady = () => until('Check again enabled', async () => await panel.eval(`!!document.querySelector('[data-testid=runner-recheck]') && !document.querySelector('[data-testid=runner-recheck]').disabled`));
+    await recheckReady();
     await panel.clickSel('[data-testid=runner-recheck]');
     await until('jmeter unavailable', async () => /JMeter not available/.test((await panel.text('[data-testid=runner-engines]')).replace(/\s+/g, ' ')));
     const text = (await panel.text('[data-testid=runner-engines]')).replace(/\s+/g, ' ');
@@ -403,6 +406,7 @@ try {
     assert.equal(await panel.eval(`document.querySelector('[data-testid=run-engine-jmeter]').disabled`), true);
     shotNative('nr-11-engine-missing.png');
     restoreConfig.restore();
+    await recheckReady();
     await panel.clickSel('[data-testid=runner-recheck]');
     await until('jmeter back', async () => /JMeter 5\.6\.3/.test((await panel.text('[data-testid=runner-engines]')).replace(/\s+/g, ' ')));
     return text;
