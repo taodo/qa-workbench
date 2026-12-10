@@ -206,6 +206,8 @@ try {
     assert.equal(await T('run-progress').getAttribute('data-state'), 'preparing', 'until the first status reply');
     await panel.waitForFunction(() => document.querySelector('[data-testid=run-progress]')?.dataset.state === 'running');
     assert.match(await T('run-elapsed').innerText(), /Elapsed \d+ s of about 12 s/);
+    // The clock must actually tick (it stayed at 0 s when the parent re-rendered every second and reset the poll).
+    await panel.waitForFunction(() => Number(document.querySelector('[data-testid=run-elapsed]')?.textContent.match(/Elapsed (\d+) s/)?.[1]) >= 2, null, { timeout: 8000 });
     assert.match(await T('run-targets').innerText(), /\[::1\]:4713\/inventory\?limit=2/);
     assert.ok((await stubGet('order')).indexOf('perf.saveScenario') < (await stubGet('order')).indexOf('runner.start'), 'scenario saved before start');
     await panelShot(T('run-progress'), 'rl-4-running.png');

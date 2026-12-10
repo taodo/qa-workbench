@@ -37,6 +37,10 @@ export function RunLocalCard({ scenario, flush, onRun, onShowResult }: {
   const [lost, setLost] = useState(false);
   const busy = useRef(false);   // one click = one run, even if the click handler runs twice
   const alive = useRef(true);
+  // The parent passes new callbacks on every render (the panel re-renders every second while recording). Keep `finish` stable, or the
+  // status poll below is torn down and restarted each render and its 1 s tick never fires (elapsed stuck at 0 s).
+  const callbacks = useRef({ onRun, onShowResult });
+  callbacks.current = { onRun, onShowResult };
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
 
   const refresh = useCallback(async () => {
@@ -55,9 +59,9 @@ export function RunLocalCard({ scenario, flush, onRun, onShowResult }: {
     if (!reply.ok) { setFinal({ status: last, run: null, error: reply.message }); setPhase('done'); return; }
     setFinal({ status: reply.status, run: reply.run });
     setStatus(reply.status);
-    if (reply.run) { onRun(reply.run); onShowResult(); }
+    if (reply.run) { callbacks.current.onRun(reply.run); callbacks.current.onShowResult(); }
     setPhase('done');
-  }, [onRun, onShowResult]);
+  }, []);
 
   // First look, and resume when the panel is reopened while a run is active or just finished.
   useEffect(() => {
