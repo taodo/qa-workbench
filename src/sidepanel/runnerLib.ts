@@ -50,10 +50,6 @@ export const extensionId = (): string => chrome.runtime.id;
 export const setupCommand = (id: string = extensionId()): string => `npm run runner:setup -- --extension-id ${id}`;
 export const uninstallCommand = 'npm run runner:uninstall';
 
-/** Must be the FIRST call in the click handler so Chrome sees the user gesture. */
-export const requestRunnerPermission = (): Promise<boolean> => chrome.permissions.request({ permissions: ['nativeMessaging'] });
-export const hasRunnerPermission = (): Promise<boolean> => chrome.permissions.contains({ permissions: ['nativeMessaging'] }).catch(() => false);
-
 /* ---------- Pre-run summary: what exactly will be hit ---------- */
 
 export interface ResolvedStep {
@@ -104,19 +100,20 @@ export const secretNames = (scenario: Scenario): string[] => scenario.variables.
 
 export const REASON_FIX: Record<string, string> = {
   'not-installed': 'Run the setup command below once on this computer, then click “Check again”.',
-  'permission-missing': 'Click “Connect runner” and allow native messaging for this extension.',
+  'permission-missing': 'Reload QA Workbench on chrome://extensions so Chrome gives it native messaging, then click “Check again”.',
 };
 
 /** Every blocker with its fix, before Run. `hello` is null/failure when the runner is not reachable. */
 export function computeReadiness(opts: {
-  scenario: Scenario; hello: HelloReply | RunnerFailure | null; permission: boolean; engine: Engine; secrets: Record<string, string>;
+  scenario: Scenario; hello: HelloReply | RunnerFailure | null; engine: Engine; secrets: Record<string, string>;
 }): RunReadiness {
-  const { scenario, hello, permission, engine, secrets } = opts;
+  const { scenario, hello, engine, secrets } = opts;
   const blockers: RunReadiness['blockers'] = [];
   const ok = hello && hello.ok ? hello : null;
   if (!ok) {
-    const code: RunnerErrorCode = !permission ? 'permission-missing' : hello && !hello.ok ? hello.code : 'not-installed';
-    blockers.push({ code, message: !permission ? 'Native messaging permission is not granted.' : (hello && !hello.ok ? hello.message : 'The local runner is not reachable.'), fix: REASON_FIX[code] ?? 'See the message above, then click “Check again”.' });
+    const code: RunnerErrorCode = hello && !hello.ok ? hello.code : 'not-installed';
+    blockers.push({ code, message: hello && !hello.ok ? hello.message : 'The local runner is not reachable.',
+      fix: REASON_FIX[code] ?? 'See the message above, then click “Check again”.' });
   }
   if (scenario.steps.length === 0) blockers.push({ code: 'no-steps', message: 'The scenario has no steps.', fix: 'Add a step from API Workspace (Test performance) or the picker above.' });
   else for (const issue of validateScenario(scenario)) {

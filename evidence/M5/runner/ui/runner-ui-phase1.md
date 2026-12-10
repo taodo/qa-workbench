@@ -1,6 +1,7 @@
 # M5-R UI phase 1 (Playwright, 360 px, stubbed worker)
 
-- PASS runner missing: exact fix with extension ID, full setup command, Connect runner asks permission first; Run blocked: ext id + setup command shown; permission requested first; Run disabled with fix
+- PASS runner not installed: exact fix with extension ID and the full setup command; Run blocked; no permission button: ext id + setup command shown; Run disabled with fix
+- PASS permission-missing fallback (extension not reloaded): shows the reload hint, Run blocked: reload hint shown
 - PASS connected: engines/versions, allowed targets and limits; pre-run lists method, host, route, actual target [::1], VU/ramp/duration/think/thresholds: actual target http://[::1]:4713 shown; JMeter default; Run enabled
 - PASS k6 selectable only when available: k6 disabled with its fix
 - PASS blockers with fixes: target not allowed (+ runner:allow command), over limit, missing secret, engine missing, no steps: every blocker listed with its fix; Run disabled

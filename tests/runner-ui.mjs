@@ -67,8 +67,6 @@ const stubScript = `(() => {
   };
   const real = chrome.runtime.sendMessage.bind(chrome.runtime);
   chrome.runtime.sendMessage = (mm, ...rest) => mm && typeof mm.type === 'string' && /^(workspace|perf|summary|export|runner)\\./.test(mm.type) ? handle(mm) : real(mm, ...rest);
-  chrome.permissions.contains = async () => stub.perm;
-  chrome.permissions.request = async req => { stub.order.push('permissions.request'); stub.permRequest = req; stub.perm = stub.granted; return stub.granted; };
 })();`;
 
 const userData = await mkdtemp(path.join(await realpath(tmpdir()), 'qaw-runner-'));
@@ -116,31 +114,31 @@ try {
   const notInstalled = { ok: false, code: 'not-installed', message: 'Specified native messaging host not found.' };
 
   /* ---------- Performance Lab: runner not installed ---------- */
-  await check('runner missing: exact fix with extension ID, full setup command, Connect runner asks permission first; Run blocked', async () => {
-    await init({ hello: notInstalled, perm: false, scenario: await panel.evaluate(`${scenarioJson}`) });
+  await check('runner not installed: exact fix with extension ID and the full setup command; Run blocked; no permission button', async () => {
+    await init({ hello: notInstalled, scenario: await panel.evaluate(`${scenarioJson}`) });
     await openLab();
     assert.equal(await T('runner-status').getAttribute('data-connected'), 'false');
     assert.equal(await T('runner-ext-id').innerText(), extId);
     assert.equal(await T('runner-setup-command').innerText(), `npm run runner:setup -- --extension-id ${extId}`);
     assert.equal(await T('run-local-button').isDisabled(), true);
-    assert.match(await T('blockers').innerText(), /Native messaging permission is not granted/);
-    assert.match(await T('blockers').innerText(), /Connect runner/);
-    await panelShot(T('run-local'), 'rl-1-runner-missing.png');
-    await panel.evaluate(() => { window.__stub.order = []; });
-    await T('runner-connect').click();
-    await panel.waitForFunction(() => window.__stub.order.includes('runner.hello'));
-    const order = await stubGet('order');
-    assert.equal(order[0], 'permissions.request', 'chrome.permissions.request is the first call in the click handler');
-    assert.deepEqual(await stubGet('permRequest'), { permissions: ['nativeMessaging'] });
-    // permission granted but host still missing: blocker changes to the setup step
     assert.match(await T('blockers').innerText(), /Specified native messaging host not found/);
-    assert.equal(await T('runner-connect').count(), 0, 'Connect hidden once permission is granted');
-    return 'ext id + setup command shown; permission requested first; Run disabled with fix';
+    assert.match(await T('blockers').innerText(), /Check again/);
+    assert.equal(await T('runner-connect').count(), 0, 'nativeMessaging is a required permission: no Connect button');
+    await panelShot(T('run-local'), 'rl-1-runner-missing.png');
+    return 'ext id + setup command shown; Run disabled with fix';
+  });
+
+  await check('permission-missing fallback (extension not reloaded): shows the reload hint, Run blocked', async () => {
+    await init({ hello: { ok: false, code: 'permission-missing', message: 'Native Messaging is not available to the extension. Reload QA Workbench in chrome://extensions, then Check again.' }, scenario: await panel.evaluate(`${scenarioJson}`) });
+    await openLab();
+    assert.match(await T('blockers').innerText(), /Reload QA Workbench in chrome:\/\/extensions/);
+    assert.equal(await T('run-local-button').isDisabled(), true);
+    return 'reload hint shown';
   });
 
   /* ---------- connected, pre-run confirmation ---------- */
   await check('connected: engines/versions, allowed targets and limits; pre-run lists method, host, route, actual target [::1], VU/ramp/duration/think/thresholds', async () => {
-    await init({ perm: true, scenario: await panel.evaluate(`${scenarioJson}`) });
+    await init({ scenario: await panel.evaluate(`${scenarioJson}`) });
     await openLab();
     assert.equal(await T('runner-status').getAttribute('data-connected'), 'true');
     assert.match(await T('runner-engines').innerText(), /JMeter\s+5\.6\.3[\s\S]*k6\s+v2\.4\.0/);
@@ -161,7 +159,7 @@ try {
   });
 
   await check('k6 selectable only when available', async () => {
-    await init({ perm: true, scenario: await panel.evaluate(`${scenarioJson}`), hello: await panel.evaluate(`window.__connected({ engines: [{ engine: 'jmeter', available: true, version: '5.6.3' }, { engine: 'k6', available: false, problem: 'k6 not found: run npm run runner:setup -- --k6 <exe>' }] })`) });
+    await init({ scenario: await panel.evaluate(`${scenarioJson}`), hello: await panel.evaluate(`window.__connected({ engines: [{ engine: 'jmeter', available: true, version: '5.6.3' }, { engine: 'k6', available: false, problem: 'k6 not found: run npm run runner:setup -- --k6 <exe>' }] })`) });
     await openLab();
     assert.equal(await T('run-engine-k6').isDisabled(), true);
     assert.match(await T('runner-engines').innerText(), /k6 not available[\s\S]*--k6/);
@@ -171,7 +169,7 @@ try {
   await check('blockers with fixes: target not allowed (+ runner:allow command), over limit, missing secret, engine missing, no steps', async () => {
     const sc = await panel.evaluate(`(window.__scenario({ baseUrl: 'https://staging.example.test', variables: [{ name: 'api_token', secret: true }],
       workload: { virtualUsers: 50, rampUpSeconds: 2, durationSeconds: 10 } }))`);
-    await init({ perm: true, scenario: sc, hello: await panel.evaluate(`window.__connected({ engines: [{ engine: 'jmeter', available: false, problem: 'Java not found: run npm run runner:setup -- --java <dir>' }, { engine: 'k6', available: false, problem: 'k6 not found' }] })`) });
+    await init({ scenario: sc, hello: await panel.evaluate(`window.__connected({ engines: [{ engine: 'jmeter', available: false, problem: 'Java not found: run npm run runner:setup -- --java <dir>' }, { engine: 'k6', available: false, problem: 'k6 not found' }] })`) });
     await openLab();
     const text = await T('blockers').innerText();
     assert.match(text, /JMeter is not available[\s\S]*--java/);
@@ -184,7 +182,7 @@ try {
     assert.equal(await T('run-secret-api_token').getAttribute('type'), 'password');
     await panelShot(T('blockers'), 'rl-3-blockers.png');
     // empty scenario
-    await init({ perm: true, scenario: await panel.evaluate(`(window.__scenario({ steps: [] }))`) });
+    await init({ scenario: await panel.evaluate(`(window.__scenario({ steps: [] }))`) });
     await openLab();
     assert.match(await T('blockers').innerText(), /The scenario has no steps/);
     return 'every blocker listed with its fix; Run disabled';
@@ -194,7 +192,7 @@ try {
   await check('Run locally: double click makes ONE job; Preparing → Running (Stop, elapsed) → Analyzing → Completed; result first; secret cleared', async () => {
     const sc = await panel.evaluate(`(window.__scenario({ variables: [{ name: 'api_token', secret: true }] }))`);
     const running = await panel.evaluate(`window.__st('running')`);
-    await init({ perm: true, scenario: sc, statuses: [running], startReply: null });
+    await init({ scenario: sc, statuses: [running], startReply: null });
     await openLab();
     await T('run-secret-api_token').fill(SECRET);
     assert.equal(await T('run-local-button').isDisabled(), false);
@@ -239,7 +237,7 @@ try {
       verdicts: [{ metric: 'p95Ms', status: 'PASS', expected: '≤ 800 ms', actual: '30 ms', samples: 40 }, { metric: 'errorRatePct', status: 'FAIL', expected: '≤ 0 %', actual: '12.5 %', samples: 40 }],
       errorSamples: [{ index: 3, timestamp: 1, label: 'GET /inventory', responseCode: '500', message: 'Internal Server Error' }], errorSamplesTotal: 5 })`);
     const sc = await panel.evaluate(`${scenarioJson}`);
-    await init({ perm: true, scenario: sc, statuses: [await panel.evaluate(`window.__st('completed', { endedAt: Date.now(), resultBytes: 900 })`)], collectReply: { ok: true, status: await panel.evaluate(`window.__st('completed', { endedAt: Date.now(), resultBytes: 900 })`), run } });
+    await init({ scenario: sc, statuses: [await panel.evaluate(`window.__st('completed', { endedAt: Date.now(), resultBytes: 900 })`)], collectReply: { ok: true, status: await panel.evaluate(`window.__st('completed', { endedAt: Date.now(), resultBytes: 900 })`), run } });
     await openLab();
     await T('run-local-button').click();
     await T('run-results').waitFor();
@@ -255,7 +253,7 @@ try {
     const running = await panel.evaluate(`window.__st('running')`);
     const partial = await panel.evaluate(`window.__localRun({ overall: { samples: 12, errors: 0, errorRatePct: 0, p95Ms: 9, throughputPerSec: 4 },
       local: { runId: 'run-1', engineVersion: '5.6.3', outcome: 'canceled', exitCode: null, partial: true, targets: ['GET http://[::1]:4713/inventory?limit=2'], startedAt: 1000, endedAt: 4000 } })`);
-    await init({ perm: true, scenario: await panel.evaluate(`${scenarioJson}`), statuses: [running],
+    await init({ scenario: await panel.evaluate(`${scenarioJson}`), statuses: [running],
       collectReply: { ok: true, status: await panel.evaluate(`window.__st('canceled', { partial: true, endedAt: Date.now(), resultBytes: 500 })`), run: partial } });
     await openLab();
     await T('run-local-button').click();
@@ -271,7 +269,7 @@ try {
 
   await check('engine fails with no samples: Failed, exit code and redacted tail, no run shown', async () => {
     const failed = await panel.evaluate(`window.__st('failed', { endedAt: Date.now(), exitCode: 1, partial: true, resultBytes: 0, messageTail: ['Error: Java heap space', 'Non-zero exit code 1'] })`);
-    await init({ perm: true, scenario: await panel.evaluate(`${scenarioJson}`), statuses: [failed], collectReply: { ok: true, status: failed, run: null } });
+    await init({ scenario: await panel.evaluate(`${scenarioJson}`), statuses: [failed], collectReply: { ok: true, status: failed, run: null } });
     await openLab();
     await T('run-local-button').click();
     await T('run-no-data').waitFor();
@@ -284,7 +282,7 @@ try {
   });
 
   await check('start refused by the runner (target-not-allowed, busy, missing-secret) is explained with the fix; Run is enabled again', async () => {
-    await init({ perm: true, scenario: await panel.evaluate(`${scenarioJson}`), startReply: { ok: false, code: 'target-not-allowed', message: 'Target not allowed.', details: ['http://[::1]:4713'] } });
+    await init({ scenario: await panel.evaluate(`${scenarioJson}`), startReply: { ok: false, code: 'target-not-allowed', message: 'Target not allowed.', details: ['http://[::1]:4713'] } });
     await openLab();
     await T('run-local-button').click();
     const e = await T('run-start-error').innerText();
@@ -299,7 +297,7 @@ try {
   await check('panel reopened mid-run resumes via runner.current; a finished run that was already collected shows its result', async () => {
     const running = await panel.evaluate(`window.__st('running')`);
     const start = { ok: true, runId: 'run-1', requestId: 'r', targets: ['GET http://[::1]:4713/inventory?limit=2'], engine: 'jmeter', engineVersion: '5.6.3' };
-    await init({ perm: true, scenario: await panel.evaluate(`${scenarioJson}`), statuses: [running], current: { ok: true, current: { start, status: running, scenarioId: 'default' } } });
+    await init({ scenario: await panel.evaluate(`${scenarioJson}`), statuses: [running], current: { ok: true, current: { start, status: running, scenarioId: 'default' } } });
     await openLab();
     await T('run-stop').waitFor();
     assert.equal(await T('run-progress').getAttribute('data-state'), 'running');
@@ -308,7 +306,7 @@ try {
     // finished + collected earlier: the stored run is shown
     const done = await panel.evaluate(`window.__st('completed', { endedAt: Date.now(), resultBytes: 900 })`);
     const run = await panel.evaluate(`window.__localRun()`);
-    await init({ perm: true, scenario: await panel.evaluate(`${scenarioJson}`), run, current: { ok: true, current: { start, status: done, scenarioId: 'default', collectedRunId: 'local-1' } } });
+    await init({ scenario: await panel.evaluate(`${scenarioJson}`), run, current: { ok: true, current: { start, status: done, scenarioId: 'default', collectedRunId: 'local-1' } } });
     await openLab();
     await T('run-results').waitFor();
     assert.equal((await calls('runner.collect')).length, 0, 'no second collect');

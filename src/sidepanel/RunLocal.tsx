@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Scenario } from '../perf/types.js';
 import type { Engine, HelloReply, LocalPerfRun, RunnerFailure, RunStartReply, RunStatus } from './runnerLib.js';
 import {
-  computeReadiness, describeFailure, extensionId, hasRunnerPermission, requestRunnerPermission, resolveSteps, runner,
+  computeReadiness, describeFailure, extensionId, resolveSteps, runner,
   secretNames, setupCommand, uninstallCommand,
 } from './runnerLib.js';
 
@@ -23,7 +23,6 @@ export function RunLocalCard({ scenario, flush, onRun, onShowResult }: {
   onShowResult: () => void;
 }) {
   const [hello, setHello] = useState<HelloReply | RunnerFailure | null>(null);
-  const [perm, setPerm] = useState<boolean | null>(null);
   const [checking, setChecking] = useState(true);
   const [engine, setEngine] = useState<Engine>('jmeter');
   const [secrets, setSecrets] = useState<Record<string, string>>({});
@@ -42,9 +41,9 @@ export function RunLocalCard({ scenario, flush, onRun, onShowResult }: {
 
   const refresh = useCallback(async () => {
     setChecking(true);
-    const [p, h] = await Promise.all([hasRunnerPermission(), runner.hello()]);
+    const h = await runner.hello();
     if (!alive.current) return;
-    setPerm(p); setHello(h); setChecking(false);
+    setHello(h); setChecking(false);
     if (h.ok) setEngine(cur => h.engines.find(e => e.engine === cur)?.available ? cur : h.engines.find(e => e.available)?.engine ?? cur);
   }, []);
 
@@ -67,8 +66,8 @@ export function RunLocalCard({ scenario, flush, onRun, onShowResult }: {
       const cur = await runner.current();
       if (!alive.current || !cur.ok || !cur.current) return;
       const c = cur.current;
-      setStart(c.start); setStatus(c.status); setEngine(c.start.engine);
-      if (!TERMINAL.has(c.status.state)) setPhase('active');
+      setStart(c.start); setStatus(c.status);
+      if (!TERMINAL.has(c.status.state)) { setEngine(c.start.engine); setPhase('active'); }
       else if (c.collectedRunId) { setFinal({ status: c.status, run: null }); setPhase('done'); }
       else void finish(c.start.runId, c.status);
     })();
@@ -89,19 +88,11 @@ export function RunLocalCard({ scenario, flush, onRun, onShowResult }: {
     return () => clearInterval(timer);
   }, [phase, start, finish]);
 
-  const readiness = useMemo(() => computeReadiness({ scenario, hello, permission: perm ?? false, engine, secrets }), [scenario, hello, perm, engine, secrets]);
+  const readiness = useMemo(() => computeReadiness({ scenario, hello, engine, secrets }), [scenario, hello, engine, secrets]);
   const ok = hello && hello.ok ? hello : null;
   const steps = useMemo(() => resolveSteps(scenario), [scenario]);
   const names = useMemo(() => secretNames(scenario), [scenario]);
   const running = phase === 'starting' || phase === 'active' || phase === 'analyzing';
-
-  const connect = () => {
-    // Must be the first call in the click handler so Chrome sees the user gesture.
-    requestRunnerPermission().then(granted => {
-      setNote(granted ? null : 'Chrome did not grant native messaging. The runner cannot be reached without it.');
-      void refresh();
-    }, e => setNote(`Permission request failed: ${msg(e)}`));
-  };
 
   const run = async () => {
     if (busy.current || running || readiness.blockers.length) return;
@@ -145,17 +136,16 @@ export function RunLocalCard({ scenario, flush, onRun, onShowResult }: {
       {hello && !ok && (
         <div className="runner-setup" data-testid="runner-setup">
           <p className="error small" role="status" data-testid="runner-status" data-connected="false">✗ Runner not connected: {readiness.blockers[0]?.message}</p>
-          <p className="small">First time only: run this once on this computer (Windows), then click “Check again”.</p>
+          <p className="small">First time only: reload QA Workbench once on chrome://extensions (so Chrome gives it native messaging), run this command once on this computer (Windows), then click “Check again”.</p>
           <dl className="facts">
             <dt>Extension ID</dt><dd className="mono wrap" data-testid="runner-ext-id">{extensionId()}</dd>
           </dl>
           <pre className="mono cmd" data-testid="runner-setup-command">{setupCommand()}</pre>
           <div className="actions">
             <button type="button" data-testid="runner-copy-setup" onClick={() => navigator.clipboard.writeText(setupCommand()).then(() => setNote('Setup command copied.'), e => setNote(`Copy was blocked (${msg(e)}).`))}>Copy command</button>
-            {!perm && <button type="button" className="primary" data-testid="runner-connect" onClick={connect}>Connect runner</button>}
-            <button type="button" data-testid="runner-recheck" onClick={() => void refresh()} disabled={checking}>Check again</button>
+            <button type="button" className="primary" data-testid="runner-recheck" onClick={() => void refresh()} disabled={checking}>Check again</button>
           </div>
-          <p className="hint small">“Connect runner” asks Chrome for the native messaging permission (needed once). The setup command registers the runner for this extension only. Remove it later with <span className="mono">{uninstallCommand}</span>.</p>
+          <p className="hint small">The setup command registers the runner for this extension only. Remove it later with <span className="mono">{uninstallCommand}</span>.</p>
         </div>)}
       {ok && (
         <div data-testid="runner-ready">
@@ -165,6 +155,7 @@ export function RunLocalCard({ scenario, flush, onRun, onShowResult }: {
               {e.available ? <>✓ <strong>{ENGINE_NAME[e.engine]}</strong> <span className="mono">{e.version}</span></> : <>✗ <strong>{ENGINE_NAME[e.engine]}</strong> not available{e.problem ? <span className="hint small wrap"> — {e.problem}</span> : null}</>}
             </li>))}</ul>
           <p className="hint small" data-testid="runner-targets">Allowed targets: {(ok.allowedTargets as string[]).map(a => a === 'loopback' ? 'this computer only (localhost, 127.0.0.0/8, [::1])' : a).join(', ')}. Limits: {ok.limits.maxVirtualUsers} users, ramp-up ≤ {ok.limits.maxRampUpSeconds} s, duration ≤ {ok.limits.maxDurationSeconds} s, hard stop after {ok.limits.runTimeoutSeconds} s.</p>
+          <div className="actions"><button type="button" data-testid="runner-recheck" onClick={() => void refresh()} disabled={checking}>Check again</button></div>
         </div>)}
       {note && <p className="hint small" role="status" data-testid="runner-note">{note}</p>}
 

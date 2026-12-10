@@ -476,7 +476,7 @@ function WorkspaceEditor({ target, onHome }: { target: Exclude<WorkspaceTarget, 
         <section className="ws-perf" aria-label="Test performance" data-testid="test-perf">
           <h4>Test performance</h4>
           {lastSent ? <>
-            <p className="mono wrap small" data-testid="perf-sent-line">As sent: {lastSent.draft.method.toUpperCase()} {lastSent.draft.url.replace(/\{\{redacted:[^}]+\}\}/g, '…')} · HTTP {lastSent.result.kind === 'success' ? lastSent.result.response.status : ''}</p>
+            <p className="mono wrap small" data-testid="perf-sent-line">As sent: {lastSent.draft.method.toUpperCase()} {lastSent.draft.url.replace(/\{\{redacted:[^}]+\}\}/g, '…')}{lastSent.draft.query.some(q => q.name) ? '?' + lastSent.draft.query.filter(q => q.name).map(q => `${q.name}=${q.value.replace(/\{\{redacted:[^}]+\}\}/g, '…')}`).join('&') : ''} · HTTP {lastSent.result.kind === 'success' ? lastSent.result.response.status : ''}</p>
             {!sameAsSent && <p className="notice" role="note" data-testid="perf-edited-note">You changed the draft after this send. Test performance uses the request <strong>as it was sent</strong>; later edits are not included. Send again to use them.</p>}
             {sameAsSent && <p className="hint small" data-testid="perf-same-note">Uses this request exactly as sent. Later edits are not included. Nothing is sent again.</p>}
           </> : <p className="hint small" data-testid="perf-nosend">Not sent yet. Send the request once first so you can see its response, then continue to Performance Lab.</p>}

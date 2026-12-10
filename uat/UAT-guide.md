@@ -53,6 +53,24 @@ $env:K6_NO_USAGE_REPORT = 'true'
 ### E. How to use (hướng dẫn minh hoạ trong ứng dụng, M5-H)
 15. Đang **Recording** trên Flow D, mở bản nháp trong **API Workspace** (limit 2) rồi bấm **How to use API Workspace**: một tab mới (`help/index.html`) mở đúng mục *5. API Workspace*; dòng ngữ cảnh trong panel ghi *Currently viewing: … Recording remains attached to the original tab.*; không có request nào từ trang hướng dẫn. Bấm **Close guide**: quay lại tab Flow D; bộ lọc Timeline, bản nháp (limit 2) và scenario Performance Lab vẫn nguyên, bấm thêm một nút trên trang thì request mới vẫn hiện. Tương tự **How to use Performance Lab** → mục *6. Performance Lab*. Đọc mục 5 (11 bước, bảng xác thực) và mục 6 (8 bước + k6): ảnh hiện đủ, nhãn nút khớp giao diện. Lưu ý: chuyển giữa các view *trong* panel (vd. Timeline → API Workspace) vẫn nạp lại bản nháp; mở/đóng guide thì không.
 
+### F. M5-R: từ kết quả API → Test performance → Run locally (không tải plan, không import)
+
+**Chỉ làm lần đầu (một lần cho mỗi máy / mỗi extension ID):**
+16a. Chrome → `chrome://extensions` → bấm **Reload** (mũi tên tròn) trên thẻ *QA Workbench* với bản build này (bản này khai báo quyền native messaging; không có hộp thoại xin quyền). Chép **Extension ID** của thẻ đó (cũng hiện trong panel).
+16b. Mở **Performance Lab**: thẻ **Run locally** báo *Runner not connected* và hiện đúng Extension ID cùng lệnh setup. Trong terminal ở thư mục Workbench chạy lệnh đó (JMeter/Java/k6 trong `D:\DevTools\perf` được tự tìm; chỗ khác thì thêm `--jmeter <thư mục> --java <thư mục> --k6 <đường dẫn k6.exe>`):
+`npm run runner:setup -- --extension-id <ID>`
+16c. Quay lại panel, bấm **Check again**: *Runner connected*, JMeter **5.6.3**, k6 **v2.4.0**, *Allowed targets: this computer only*. (Gỡ runner: `npm run runner:uninstall`. Cho phép thêm môi trường khác: `npm run runner:allow -- <origin>`; panel hiện đúng lệnh khi đích bị chặn.)
+
+**Mỗi lần chạy (QA làm):**
+17. Flow D (`http://localhost:4713/`), Start recording, **GET list (limit 1)** → mở request trong **API Workspace** → đổi **limit** 1 → **2**, điền các giá trị bị che (giá trị giả), **Authorize** nếu được hỏi, **Send**. Sau khi có kết quả, đổi limit thành **3** *nhưng không Send*: ngay dưới kết quả có **Test performance** và ghi chú *later edits are not included*.
+18. Bấm **Test performance**: mở Performance Lab với ghi chú *the request as it was sent*; scenario có **đúng một step `limit=2`** (không phải 3), preset 2 users / ramp-up 2 s / duration 10 s, **không cần Save request**. Đặt thresholds: p95 = 1000 ms, error rate = 0 %. (Preset demo không có think time; để run ổn định nên nhập think time 250 ms.) Nếu scenario đã có step, panel hỏi **Add to current scenario (N steps)** hoặc **Cancel**, không bao giờ ghi đè.
+19. Thẻ **Run locally** hiện *What will run*: method, host, route, **target thực tế** (vd. `http://localhost:4713`), engine (JMeter mặc định), users / ramp-up / duration / think time / thresholds có đơn vị, và ô password theo đúng tên biến bí mật. Gõ giá trị giả vào đó (chỉ nằm trong bộ nhớ). Nếu còn lý do chặn (thiếu runner/engine, đích không được phép, vượt giới hạn, thiếu giá trị) panel liệt kê kèm cách sửa và **Run locally** bị khoá.
+20. Bấm **Run locally một lần** (bấm đúp vẫn chỉ tạo một run). Trạng thái *Preparing → Running (có Stop, thời gian đã chạy) → Analyzing → Completed*. Windows có thể hỏi về OpenJDK/Java: bấm **Cancel**.
+21. Kết quả hiện ngay dưới thẻ, không tải/import gì: samples, errors, error rate, p95, throughput; **Thresholds PASS/FAIL** với expected/actual tách khỏi **Engine finished** (outcome, exit code). Run sạch: error rate **0 %** → PASS với ngưỡng ≤ 0 %. **Export JSON/Markdown** vẫn có.
+22. k6: đổi **Base URL** của scenario thành `http://[::1]:4713`, chọn **k6** → màn hình xác nhận ghi đúng target `http://[::1]:4713` trước khi Run.
+23. Run có lỗi biết trước: thêm step từ request **GET error (500)** (Test performance → *Add to current scenario*) → Run: error rate ~50 %, **Thresholds FAIL** (expected ≤ 0 % / actual …) và *Issue summary* có nhóm lỗi 500. **Stop** giữa chừng: *Canceled* + ghi chú *Partial data* với số samples đã thu.
+24. Đường thủ công (Export plan → chạy ngoài → Import result) vẫn dùng được khi chưa cài runner.
+
 Ghi kết quả vào `uat/UAT-result.md`: phần M4 và phần M5 có quyết định riêng.
 
 ---
