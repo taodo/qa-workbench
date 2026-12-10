@@ -293,3 +293,10 @@ button[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg)
 .ws-compare h3 { margin: 0; font-size: 13px; }
 .ws-compare p, .ws-compare ul { margin: 0; }
 .cmp-summary { list-style: none; padding: 0; display: grid; gap: 3px; }
+/* M5-H: "How to use" entry points. The guide opens in its own tab; the panel stays mounted. */
+.view-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.view-head h2 { margin: 0; }
+.help-link { min-height: 26px; padding: 2px 10px; }
+.help-link span[aria-hidden] { display: inline-block; width: 15px; height: 15px; line-height: 13px; text-align: center; border: 1px solid currentColor; border-radius: 50%; font-size: 11px; font-weight: 700; }
+.help-nav { margin-left: auto; }
+.tl-expanded .help-nav { min-height: 28px; font-size: 12px; }

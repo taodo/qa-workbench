@@ -7,6 +7,7 @@ import type {
 import { compareResponses, draftFromDetail, placeholderNames, toCurl, toPostmanCollection, validateDraft } from './workspaceLib.js';
 import { describeDraftChanges, describePlaceholders } from './draftChanges.js';
 import { summarizeResponses } from './responseSummary.js';
+import { HelpButton } from './helpLink.js';
 
 export type WorkspaceTarget = { kind: 'home' } | { kind: 'event'; eventId: string } | { kind: 'saved'; id: string };
 export const WorkspaceOpenContext = createContext<((eventId: string) => void) | null>(null);
@@ -486,7 +487,7 @@ function SavedList({ onOpen }: { onOpen: (id: string) => void }) {
 export function WorkspaceView({ target, setTarget }: { target: WorkspaceTarget; setTarget: (target: WorkspaceTarget) => void }) {
   return (
     <section className="workspace" aria-label="API Workspace" data-testid="workspace">
-      <h2>API Workspace</h2>
+      <div className="view-head"><h2>API Workspace</h2><HelpButton section="api-workspace" label="How to use API Workspace" /></div>
       {target.kind === 'home'
         ? <><p className="hint">Open a Fetch/XHR request from the Timeline to inspect, edit and replay it. Nothing is sent without your click.</p>
           <SavedList onOpen={id => setTarget({ kind: 'saved', id })} /></>

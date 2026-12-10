@@ -23,6 +23,8 @@ import type { WorkspaceTarget } from './Workspace.js';
 import { PerfLabView } from './Perf.js';
 import { ExportBar, IssueSummaryCard, useSummary } from './Summary.js';
 import { perf } from './perfLib.js';
+import { HelpButton } from './helpLink.js';
+import type { HelpSection } from './helpLink.js';
 import type { IssueGroup } from '../summary/types.js';
 
 const RENDER_LIMIT = 1000;
@@ -164,6 +166,8 @@ export function App() {
   const openInWorkspace = useCallback((eventId: string) => { setWsTarget({ kind: 'event', eventId }); setView('workspace'); }, []);
   const [openEvidence, setOpenEvidence] = useState<{ id: string; n: number } | null>(null);
   const ended = !!session && state !== 'recording';
+  const helpSection: HelpSection = view === 'workspace' ? 'api-workspace' : view === 'perf' ? 'performance-lab'
+    : !session ? 'getting-started' : view === 'findings' ? 'findings' : 'live-capture';
   const webSummary = useSummary(ended && sessionId ? () => perf.webSummary(sessionId) : null, ended && sessionId ? `${sessionId}:${state}` : '');
   const extras = useExtras(sessionId);
   const findingSet = useMemo(() => activeProfile ? deriveFindings(allEvents, activeProfile) : null,
@@ -334,6 +338,8 @@ export function App() {
         </>}
         <button type="button" aria-pressed={view === 'workspace'} data-testid="nav-workspace" onClick={() => setView('workspace')}>API Workspace</button>
         <button type="button" aria-pressed={view === 'perf'} data-testid="nav-perf" onClick={() => setView('perf')}>Performance Lab</button>
+        <HelpButton className="help-link help-nav" section={helpSection}
+          title="Opens the illustrated guide for this view in a new tab. Your recording, filters and drafts stay as they are." />
       </nav>
       {view === 'workspace' && <WorkspaceView target={wsTarget} setTarget={setWsTarget} />}
       {view === 'perf' && <PerfLabView captured={samples.filter(e => e.resourceType === 'Fetch' || e.resourceType === 'XHR')} />}

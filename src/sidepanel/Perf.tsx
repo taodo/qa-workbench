@@ -6,6 +6,7 @@ import type { Engine, PerfRun, PlanExport, Scenario, ScenarioStep } from './perf
 import { buildScenario, emptyScenario, moveStep, perf, removeStep, uniqueLabel, validateScenario } from './perfLib.js';
 import { download, ExportBar, IssueSummaryCard, useSummary } from './Summary.js';
 import type { Metrics, ThresholdVerdict } from '../perf/types.js';
+import { HelpButton } from './helpLink.js';
 
 const msg = (e: unknown) => e instanceof Error ? e.message : String(e);
 const num = (n: number | null, digits = 0) => n === null ? 'n/a' : n.toLocaleString('en-US', { maximumFractionDigits: digits });
@@ -341,7 +342,7 @@ export function PerfLabView({ captured }: { captured: NetworkEvent[] }) {
 
   return (
     <section className="workspace perf" aria-label="Performance Lab" data-testid="perf-lab">
-      <h2>Performance Lab</h2>
+      <div className="view-head"><h2>Performance Lab</h2><HelpButton section="performance-lab" label="How to use Performance Lab" /></div>
       <p className="hint">Build a load scenario from your requests, export a plan, run it with JMeter or k6 outside Chrome, then import the result. Nothing runs inside the extension.</p>
       {loadError && <p className="error small" role="alert">Could not load the saved scenario: {loadError}</p>}
 

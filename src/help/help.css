@@ -1,0 +1,56 @@
+/* QA Workbench guide. Tokens and base typography come from ../sidepanel/panel.css (same palette, dark mode included). */
+html, body { height: auto; }
+body { font-size: 15px; line-height: 1.55; }
+.help-top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 12px; padding: 8px 20px;
+  background: var(--card); border-bottom: 1px solid var(--line); }
+.help-top h1 { font-size: 16px; flex: 1 1 auto; }
+.help-top .note { color: var(--muted); font-size: 13px; }
+.help-shell { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 24px; max-width: 1100px; margin: 0 auto; padding: 16px 20px 48px; }
+.help-nav { position: sticky; top: 60px; align-self: start; display: grid; gap: 4px; }
+.help-nav a { display: block; padding: 7px 10px; border-radius: 6px; border: 1px solid transparent; color: var(--fg); text-decoration: none; }
+.help-nav a:hover { background: var(--card); border-color: var(--line); }
+.help-nav a[aria-current="page"] { background: var(--accent); color: var(--accent-fg); font-weight: 600; }
+.help-nav .num { display: inline-block; width: 1.4em; color: inherit; opacity: .75; }
+.help-nav .prio { font-size: 11px; opacity: .8; margin-left: 4px; }
+main.guide { min-width: 0; }
+.guide-section { display: none; }
+.guide-section.on { display: block; }
+.guide h2 { font-size: 24px; margin: 0 0 6px; }
+.guide h3 { font-size: 17px; margin: 28px 0 6px; padding-top: 10px; border-top: 1px solid var(--line); }
+.guide h4 { font-size: 15px; margin: 18px 0 4px; }
+.guide .lead { color: var(--muted); font-size: 16px; margin: 0 0 8px; }
+.guide p, .guide ul, .guide ol { margin: 6px 0; }
+.guide li { margin: 4px 0; }
+.guide code, .guide kbd, .ui { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: .9em; }
+.ui { background: var(--card); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; overflow-wrap: anywhere; }
+.guide pre { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 10px; overflow-x: auto; font-size: 13px; line-height: 1.4; }
+.guide table { border-collapse: collapse; width: 100%; margin: 8px 0; font-size: 14px; }
+.guide th, .guide td { border: 1px solid var(--line); padding: 6px 9px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.guide li, .guide p { overflow-wrap: anywhere; }
+.steps > li { min-width: 0; }
+.guide th { background: var(--card); }
+.callout { border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 6px; background: var(--card); padding: 8px 12px; margin: 12px 0; }
+.callout.warn { border-left-color: var(--warn); }
+.callout.bad { border-left-color: var(--bad); }
+.callout.ok { border-left-color: var(--ok); }
+.callout strong:first-child { display: block; }
+.steps { padding-left: 0; list-style: none; counter-reset: step; }
+.steps > li { counter-increment: step; position: relative; margin: 18px 0; padding-left: 40px; }
+.steps > li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 28px; height: 28px; border-radius: 50%;
+  background: var(--accent); color: var(--accent-fg); font-weight: 700; display: grid; place-items: center; }
+.steps > li > strong:first-child { display: block; font-size: 16px; }
+figure { margin: 10px 0; }
+figure img { display: block; width: 100%; max-width: 520px; height: auto; border: 1px solid var(--line); border-radius: 6px; background: var(--card); }
+figcaption { color: var(--muted); font-size: 13px; margin-top: 4px; max-width: 520px; }
+.pair { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
+.pair figure { flex: 1 1 260px; max-width: 520px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; list-style: none; }
+.chips li { border: 1px solid var(--line); border-radius: 12px; padding: 1px 10px; background: var(--card); margin: 0; }
+.verdict-pass { color: var(--ok); font-weight: 700; } .verdict-fail { color: var(--bad); font-weight: 700; } .verdict-ne { color: var(--warn); font-weight: 700; }
+.toc { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 0; list-style: none; }
+.help-close { min-height: 30px; }
+@media (max-width: 760px) {
+  .help-shell { grid-template-columns: minmax(0, 1fr); padding: 12px; }
+  .help-nav { position: static; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .help-top { padding: 8px 12px; } .help-top .note { display: none; }
+}

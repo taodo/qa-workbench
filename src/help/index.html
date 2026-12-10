@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QA Workbench guide</title>
+<link rel="stylesheet" href="../sidepanel/panel.css">
+<link rel="stylesheet" href="help.css">
+</head>
+<body>
+<header class="help-top">
+  <h1>QA Workbench · How to use</h1>
+  <span class="note">Works offline. Your side panel keeps recording while this tab is open.</span>
+  <button type="button" id="close-guide" class="help-close">Close guide</button>
+</header>
+<div class="help-shell">
+<nav class="help-nav" aria-label="Guide sections">
+  <a href="#getting-started"><span class="num">1</span>Getting Started</a>
+  <a href="#live-capture"><span class="num">2</span>Live Capture &amp; Timeline</a>
+  <a href="#assertions"><span class="num">3</span>Smart Assertions &amp; Profiles</a>
+  <a href="#findings"><span class="num">4</span>Findings &amp; Bug Reports</a>
+  <a href="#api-workspace"><span class="num">5</span>API Workspace</a>
+  <a href="#performance-lab"><span class="num">6</span>Performance Lab</a>
+  <a href="#export"><span class="num">7</span>Export Session &amp; Results</a>
+  <a href="#limitations"><span class="num">8</span>Capabilities &amp; Limitations</a>
+</nav>
+<main class="guide">
+
+<!-- ============================================================ 1 -->
+<section class="guide-section" id="getting-started">
+<h2>1. Getting Started</h2>
+<p class="lead">QA Workbench watches the network calls and console of a web page while you test it normally, then helps you check, explain and re-try what it saw.</p>
+
+<h3 id="gs-what">What is this feature?</h3>
+<p>QA Workbench is a Chrome side panel. While you click through a website as usual, it records the API requests (Fetch/XHR), responses and console messages of <strong>one tab</strong>. Everything stays in your browser. Nothing is uploaded and no AI is involved.</p>
+
+<h3 id="gs-when">When should a QA use it?</h3>
+<p>Use it when something on a web page looks wrong (a list is empty, a save fails, a number differs) and you want to see which API call caused it, what the server answered, and whether it is a real defect. Typical examples: a checkout page that shows an error banner, a search that returns too few items, a page that feels slow.</p>
+
+<h3 id="gs-how">How to use it</h3>
+<ol class="steps">
+  <li><strong>Load the extension (once).</strong> Open <span class="ui">chrome://extensions</span>, turn on <span class="ui">Developer mode</span>, choose <span class="ui">Load unpacked</span> and select the <code>dist</code> folder of QA Workbench. Pin the QA Workbench icon in the Chrome toolbar so it is easy to find.</li>
+  <li><strong>Open the page you want to test</strong> in a normal tab. It must be an <code>http://</code> or <code>https://</code> page. The panel says <em>Select a tab showing an http(s) page, then Start.</em> otherwise.</li>
+  <li><strong>Open the side panel.</strong> Click the QA Workbench icon. The panel opens on the right and shows the tab it will record (<span class="ui">Tab</span> and <span class="ui">Host</span>).</li>
+  <li><strong>Pick a Capture profile (optional).</strong> Leave <span class="ui">No profile (monitoring only)</span> to only watch and detect technical errors. Choose a saved profile to also check responses against your assertions (see <a href="#assertions">Smart Assertions &amp; Profiles</a>).</li>
+  <li><strong>Click <span class="ui">Start recording</span>.</strong> The status changes to <span class="ui">Recording</span>. Now use the website normally in that tab. Requests appear in the Timeline.
+    <figure><img src="img/gs-1-start.png" alt="Side panel before recording" width="720"><figcaption>Before recording. (1) The tab and host that will be recorded, (2) Capture profile, (3) Start recording, (4) status, (5) How to use (opens this guide at the section for the view you are on). Timeline and Findings appear next to API Workspace and Performance Lab once a session exists.</figcaption></figure></li>
+  <li><strong>Click <span class="ui">Stop recording</span></strong> when you have reproduced the problem. The panel shows what was captured and an <span class="ui">Issue summary for this session</span>.</li>
+</ol>
+<div class="callout"><strong>Good to know</strong>
+<ul>
+<li>Recording stays attached to the tab where you pressed Start, even if you switch to another tab. The panel tells you which tab you are viewing (see <a href="#live-capture">Live Capture &amp; Timeline</a>).</li>
+<li>Chrome shows a banner that "QA Workbench" started debugging this browser while you record. That is expected: it is how the extension reads the tab's network traffic. Do not press its <span class="ui">Cancel</span> button while recording: that detaches the capture and Workbench shows it as an interruption.</li>
+<li>Starting a new session replaces the stored one. Export first if you need to keep it.</li>
+<li>This guide opens in its own tab. Opening or closing it does not stop the recording or change anything in the panel.</li>
+</ul></div>
+
+<h3 id="gs-read">How to read the result</h3>
+<p>The top of the panel shows <span class="ui">Technical</span> (automatic error findings) and <span class="ui">Assertion FAIL</span> counts. <span class="ui">Events seen</span> is the number of network and console events captured. Continue with <a href="#live-capture">Timeline</a> for the list of requests and <a href="#findings">Findings</a> for what needs attention.</p>
+
+<h3 id="gs-issues">Common issues</h3>
+<ul>
+<li><strong>Start recording is disabled.</strong> The selected tab is not an http(s) page (for example <code>chrome://</code> pages or this guide). Select the website tab first.</li>
+<li><strong>Nothing appears.</strong> The page made no Fetch/XHR calls yet, or you started recording after the page had loaded. Reload the page or repeat the action while recording.</li>
+<li><strong>Recording stopped unexpectedly.</strong> Closing the recorded tab or cancelling Chrome's debugging banner interrupts it. The panel shows <span class="ui">Capture interrupted</span> and keeps what was captured before.</li>
+</ul>
+</section>
+
+<!-- ============================================================ 2 -->
+<section class="guide-section" id="live-capture">
+<h2>2. Live Capture &amp; Timeline</h2>
+<p class="lead">See every request the page makes, as it happens, and narrow the list down without losing anything.</p>
+
+<h3 id="lc-what">What is this feature?</h3>
+<p>The <span class="ui">Timeline</span> lists the HTTP(S) requests and console messages of the recorded tab, newest at the bottom, plus capture start/stop markers. Each request row shows the time, method, HTTP status (or "No response"), duration, the kind of response body and the route. Opening a row shows its host, frame and (for JSON) the response fields. Console errors and uncaught exceptions keep their text (with secrets masked); ordinary console entries may show "(message text not retained)".</p>
+
+<h3 id="lc-when">When should a QA use it?</h3>
+<p>When you need to answer "what did the page ask the server, and what came back?" For example: a product list shows 10 items but you expected 20. Find the list request, check its query and status, and see whether the server or the page is at fault.</p>
+
+<h3 id="lc-how">How to use it</h3>
+<ol class="steps">
+  <li><strong>Record while you test.</strong> Press <span class="ui">Start recording</span> and perform the action on the website.
+    <figure><img src="img/lc-1-timeline.png" alt="Timeline with requests" width="720"><figcaption>(1) Timeline heading with request count, (2) a request row: time, method, HTTP status, duration, body type, route, (3) Expand / Collapse.</figcaption></figure></li>
+  <li><strong>Find your request.</strong> Type part of the endpoint or host into <span class="ui">Search endpoint or host</span>, or press <span class="ui">API traffic</span> to show only Fetch/XHR calls and hide likely tracking and static files. <span class="ui">Host</span>, <span class="ui">Method</span> and <span class="ui">HTTP status</span> narrow it further; <span class="ui">More filters</span> adds JSON only, third-party only and ignored hosts.
+    <figure><img src="img/lc-2-filters.png" alt="Filtered timeline" width="720"><figcaption>(1) API traffic, (2) search, (3) active filter chips, (4) "requests shown" count.</figcaption></figure></li>
+  <li><strong>Open a row</strong> to see its details. <span class="ui">Expand</span> next to the Timeline title gives the list the whole panel height; <span class="ui">Collapse</span> brings the normal layout back. Filters, open rows and your reading position are kept.</li>
+  <li><strong>Check which tab you are on.</strong> The line under the Start/Stop buttons says <em>You are viewing the recorded tab.</em> or <em>Currently viewing: … Recording remains attached to the original tab.</em> with a <span class="ui">Return to recorded tab</span> button.
+    <figure><img src="img/lc-3-tab-context.png" alt="Tab context line while viewing another tab" width="720"><figcaption>Switching tabs does not move the recording: (1) recorded tab and host, (2) the tab you are viewing now, (3) Return to recorded tab.</figcaption></figure></li>
+</ol>
+
+<h3 id="lc-read">How to read the result</h3>
+<ul>
+<li><strong>HTTP status.</strong> 4xx/5xx and "No response" rows are marked <span class="ui">HTTP error</span>. A status is not a verdict by itself: some errors are expected in a test.</li>
+<li><strong>Body label</strong> (<span class="ui">JSON</span>, <span class="ui">text</span>, <span class="ui">empty</span>, <span class="ui">not JSON</span>, <span class="ui">capture limit</span>, <span class="ui">retrieval failed</span>). Only JSON bodies are inspected. A body that is not JSON is not a defect.</li>
+<li><strong>Timeline: N requests</strong> versus <strong>N of M requests shown</strong>: the second form means a filter is active. Filters only change what is listed; stored evidence, findings and verdicts are unchanged.</li>
+</ul>
+
+<h3 id="lc-issues">Common issues</h3>
+<ul>
+<li><strong>A row has no <span class="ui">Open in API Workspace</span> button.</strong> Only Fetch/XHR requests keep an inspectable request and response. Other resources (a page document, an image) appear in the Timeline without it.</li>
+<li><strong>A request is missing.</strong> Check <span class="ui">Clear filters</span> and open <span class="ui">Why were N requests hidden?</span> to see what API traffic hid (tracking and static files).</li>
+<li><strong>Only the latest 1000 rows are drawn</strong> in the list; all events stay stored.</li>
+<li><strong>The page is in another tab.</strong> Recording continues on the original tab only. Use <span class="ui">Return to recorded tab</span>. If the recorded tab is closed, the panel says so and the capture ends.</li>
+<li><strong>This guide's own tab is not recorded.</strong> No events come from the guide.</li>
+</ul>
+</section>
+
+<!-- ============================================================ 3 -->
+<section class="guide-section" id="assertions">
+<h2>3. Smart Assertions &amp; Profiles</h2>
+<p class="lead">Teach QA Workbench what a correct response looks like, then let it check every matching response during capture.</p>
+
+<h3 id="as-what">What is this feature?</h3>
+<p>A <strong>profile</strong> is a saved, named set of checks for one endpoint (it matches a host, an HTTP method and a normalized route). You build it from a captured request whose JSON response was read. A profile can check the HTTP status (<span class="ui">HTTP status</span>), a <span class="ui">Maximum duration</span>, that a field is present (<span class="ui">Required field</span>) or has the right type (<span class="ui">Field type</span>), or compare a value with another request (<span class="ui">Compare requests</span>). While recording with that profile selected, every matching response is checked automatically and gets a verdict: <span class="verdict-pass">PASS</span>, <span class="verdict-fail">FAIL</span> or <span class="ui">INCONCLUSIVE</span>.</p>
+
+<h3 id="as-when">When should a QA use it?</h3>
+<p>When the same endpoint must keep a promise on every call. Example: a list endpoint must always return an <code>items</code> array, and the <code>total</code> it reports must equal the number of items shown elsewhere. Writing this once saves checking each response by eye.</p>
+
+<h3 id="as-how">How to use it</h3>
+<ol class="steps">
+  <li><strong>Record once without a profile</strong> (<span class="ui">No profile (monitoring only)</span>) and trigger the request you want to protect, then stop.</li>
+  <li><strong>Create the profile.</strong> Click <span class="ui">Create profile</span> (or <span class="ui">Map this request</span> under a JSON row in the Timeline) and pick the request. Only requests whose JSON response was read can be mapped.</li>
+  <li><strong>Name it and choose fields.</strong> Tick the response fields you care about, pick an <span class="ui">Assertion</span> type and press <span class="ui">Add assertion</span> (<span class="ui">Required field</span>, <span class="ui">Field type</span>, <span class="ui">HTTP status</span>, <span class="ui">Maximum duration</span> or <span class="ui">Compare requests</span>, which relates a field to a value in another request). You need a name and at least one assertion, then <span class="ui">Save profile</span>.
+    <figure><img src="img/as-1-profile.png" alt="Profile editor" width="720"><figcaption>(1) Profile name, (2) Response fields to read, (3) Add assertion, (4) the assertions added so far, (5) Save profile.</figcaption></figure></li>
+  <li><strong>Select the profile</strong> in <span class="ui">Capture profile</span> before pressing Start. The mode line changes from <em>Monitoring only: no assertions run</em> to <em>Validating: profile … · N assertions · matches GET …</em>.</li>
+  <li><strong>Record again.</strong> Results appear as you work: the header shows requests checked and PASS / FAIL / INCONCLUSIVE counts, and Findings lists every FAIL and INCONCLUSIVE.</li>
+</ol>
+
+<h3 id="as-read">How to read the result</h3>
+<ul>
+<li><span class="verdict-pass">PASS</span>: the check's expectation was met. <span class="verdict-fail">FAIL</span>: the observed result did not meet it; the finding shows expected and actual. <span class="ui">INCONCLUSIVE</span>: the evidence cannot establish the result (for example the JSON could not be read, or the other request needed for a comparison is missing or ambiguous).</li>
+<li>An HTTP 200 can still carry an assertion FAIL: the status says an answer arrived, not that its content is right.</li>
+<li>In the header, <span class="ui">Technical</span> counts findings found automatically; <span class="ui">Assertion FAIL</span> counts failing rule verdicts, so one request with two failing checks adds two.</li>
+<li><strong>"No match: no assertions ran … This is not a pass."</strong> means no captured request matched the profile. Nothing was checked, so you can not conclude the API is correct.</li>
+<li>Technical findings (errors QA Workbench detects on its own) are listed separately from assertion findings.</li>
+</ul>
+
+<h3 id="as-issues">Common issues</h3>
+<ul>
+<li><strong>Zero checks.</strong> The profile's endpoint did not match what was recorded (different method, host or route). Use <span class="ui">Pick a sample to map</span> or <span class="ui">Edit profile</span>.</li>
+<li><strong>The route shows <code>:redacted</code></strong> for a path segment that looks like a token or version. This is intentional masking.</li>
+<li><strong>Select the profile before Start.</strong> The selector is disabled while recording.</li>
+</ul>
+</section>
+
+<!-- ============================================================ 4 -->
+<section class="guide-section" id="findings">
+<h2>4. Findings &amp; Bug Reports</h2>
+<p class="lead">Turn captured evidence into a short list of things to look at, and copy a clean bug report.</p>
+
+<h3 id="fi-what">What is this feature?</h3>
+<p>The <span class="ui">Findings</span> view lists problems found automatically. <strong>Technical findings</strong> need no setup: <em>HTTP 4xx</em>, <em>HTTP 5xx</em>, <em>Network failure</em>, <em>Console error</em> and <em>Uncaught exception</em>. <strong>Assertion findings</strong> come from your profile. After you stop, the <span class="ui">Issue summary for this session</span> groups repeated problems.</p>
+
+<h3 id="fi-when">When should a QA use it?</h3>
+<p>After a test run, to decide what to report. Example: a page loaded but the list was empty. Findings shows an <em>HTTP 500</em> on <code>GET /inventory</code> seen three times; you mark one as a bug and copy the report into your tracker.</p>
+
+<h3 id="fi-how">How to use it</h3>
+<ol class="steps">
+  <li><strong>Stop recording.</strong> Read the <span class="ui">Issue summary for this session</span>: each group shows what happened and how many times. Click a group to jump to its evidence row.
+    <figure><img src="img/fi-1-summary.png" alt="Issue summary" width="720"><figcaption>(1) Totals, (2) a group with its occurrences and links to the evidence, (3) the "Checks" lines: what ran and what did not.</figcaption></figure></li>
+  <li><strong>Open the <span class="ui">Findings</span> view</strong> and expand a card to see the evidence.</li>
+  <li><strong>Add context.</strong> In <span class="ui">QA bug mark</span> type a short note and press <span class="ui">Mark as bug</span>. The note (secrets masked) is saved in this browser against that finding or row. Optionally press <span class="ui">Take screenshot</span> (it captures the recorded tab), look at the preview, then <span class="ui">Attach screenshot</span> or <span class="ui">Discard</span>.</li>
+  <li><strong>Press <span class="ui">Copy report</span></strong> and paste it into your bug tracker. The Markdown report names the request, the expected and actual values where a rule applies, your note and the screenshot file name. The picture itself is saved separately with <span class="ui">Save file</span> or <span class="ui">Copy image</span>.
+    <figure><img src="img/fi-2-card.png" alt="A finding card with bug controls" width="720"><figcaption>(1) The finding, (2) QA bug mark: your note and "Bug marked", (3) Copy report.</figcaption></figure></li>
+</ol>
+
+<h3 id="fi-read">How to read the result</h3>
+<ul>
+<li><strong>Technical vs Assertion.</strong> Technical findings are automatic technical errors. Assertion findings are your own checks.</li>
+<li><strong>Not defects.</strong> The summary lists things that look like errors but are not (for example canceled requests or bodies that cannot be read). They are shown so you do not chase them.</li>
+<li><strong>Checks.</strong> <em>Ran</em> lists the detectors that ran. <em>Did not run</em> says so explicitly (for example <em>Custom assertions: not run (no profile selected)</em>). "No issues found by: Technical detectors" is not the same as "the app is correct".</li>
+</ul>
+
+<h3 id="fi-issues">Common issues</h3>
+<ul>
+<li><strong>Zero issues but the page looks broken.</strong> Visual problems and logic errors that do not produce an HTTP or console error are not detected automatically. Use a profile or investigate in the API Workspace.</li>
+<li><strong>Tokens and secrets are masked</strong> in notes and reports. Screenshots are the exception: they are stored as captured and may show page data. Check the preview and use <span class="ui">Discard</span> if it shows something sensitive.</li>
+<li><strong>There is no ticket button.</strong> <span class="ui">Mark as bug</span> is a local mark in your browser; use <span class="ui">Copy report</span> to move the evidence to your tracker.</li>
+</ul>
+</section>
+
+<!-- ============================================================ 5 -->
+<section class="guide-section" id="api-workspace">
+<h2>5. API Workspace</h2>
+<p class="lead">Investigate a captured request without touching the web page: change it, send it once, and see exactly what the server answers differently.</p>
+
+<h3 id="aw-what">What is this feature?</h3>
+<p>API Workspace takes one request you captured in the Timeline and turns it into an <strong>editable draft</strong>. You can change the URL, query, headers or body, send it once from the extension, and compare the new response with the original. The page itself is never involved.</p>
+
+<h3 id="aw-when">When should a QA use it?</h3>
+<p><strong>Example.</strong> A website currently asks for one inventory item: <code>GET /inventory?limit=1</code>. As QA you want to know whether the API also supports asking for two items. Instead of finding a way to make the page ask for two, you copy the request into API Workspace, change <code>limit</code> from <code>1</code> to <code>2</code>, send it, and read the answer. Use the same idea for page size, filters, sort order, a missing field, or a boundary value.</p>
+
+<h3 id="aw-concepts">The five things on this screen</h3>
+<table>
+<tr><th>Term</th><th>What it is</th><th>Where you see it</th></tr>
+<tr><td><strong>Original captured request</strong></td><td>What the browser really sent and received. It never changes.</td><td><span class="ui">Captured request</span> / <span class="ui">Captured response</span></td></tr>
+<tr><td><strong>Editable draft</strong></td><td>Your working copy. Edits apply to the draft only.</td><td><span class="ui">Draft (original unchanged)</span></td></tr>
+<tr><td><strong>Re-sent response</strong></td><td>What the server returned when Workbench sent the draft.</td><td><span class="ui">Response received</span></td></tr>
+<tr><td><strong>Response comparison</strong></td><td>Plain-language observations about original vs re-sent. Observations, not a verdict.</td><td><span class="ui">What the server returned differently</span></td></tr>
+<tr><td><strong>Assertion verdict</strong></td><td>PASS / FAIL from a profile's checks on responses captured from the browser. A comparison or an HTTP 200 is not a verdict.</td><td>Timeline / Findings, not in this view</td></tr>
+</table>
+
+<h3 id="aw-how">How to use it (11 steps)</h3>
+<ol class="steps">
+  <li><strong>Start recording on the target web application.</strong> Open the site, click <span class="ui">Start recording</span>. (Fixture example: <code>http://localhost:4713/</code>.)
+    <figure><img src="img/aw-1-recording.png" alt="Recording started" width="720"><figcaption>(1) Recording tab and host, (2) status Recording, (3) Stop recording.</figcaption></figure></li>
+  <li><strong>Do a normal action on the website.</strong> For example press the button that loads the inventory list. Wait until the page finishes.</li>
+  <li><strong>Find the GET request in Timeline.</strong> Search for <code>inventory</code> or press <span class="ui">API traffic</span>. Open the row <code>GET /inventory</code>.
+    <figure><img src="img/aw-3-row.png" alt="Opened GET inventory row with the Open in API Workspace button" width="720"><figcaption>(1) The GET row, (2) Open in API Workspace.</figcaption></figure></li>
+  <li><strong>Click <span class="ui">Open in API Workspace</span>.</strong> The view switches to API Workspace. If the button is missing, the row says why (for example it is not a Fetch/XHR request). <span class="ui">How to use API Workspace</span> at the top of this view brings you back to this guide.</li>
+  <li><strong>Inspect the original request and response.</strong> <span class="ui">Captured request</span> shows method, host, URL, query and headers (sensitive values are masked). <span class="ui">Captured response</span> shows status, duration, headers and body: here one item.
+    <figure><img src="img/aw-5-inspector.png" alt="Captured request and response" width="720"><figcaption>(1) Query <code>limit=1</code> (and a masked <code>token</code>), (2) response status, (3) response body: one item in <code>items</code>. Headers are in between.</figcaption></figure></li>
+  <li><strong>Change the query parameter <code>limit</code> from <code>1</code> to <code>2</code></strong> in the <span class="ui">Draft</span> card (<span class="ui">Query</span> rows). The <span class="ui">Send</span> card now lists <span class="ui">Changes from the original request</span>: <code>Query limit: 1 → 2</code>, and the button says <span class="ui">Send edited request</span>.
+    <figure><img src="img/aw-6-edit.png" alt="Draft with limit changed to 2" width="720"><figcaption>(1) The query row <code>limit</code> now holds <code>2</code>. Only the draft changes.</figcaption></figure>
+    <figure><img src="img/aw-6b-changes.png" alt="Send card with the list of changes" width="720"><figcaption>The Send card: (1) Changes from the original request: <code>Query limit: 1 → 2</code>, (2) Fill in before sending, (3) the button (here still <span class="ui">Authorize … for sending</span>, see step 8).</figcaption></figure></li>
+  <li><strong>Fill in masked credentials only if required.</strong> If the original used a token or key, the Send card says <span class="ui">Fill in before sending:</span> and names each missing value; click a name to jump to its field. Type the value for <strong>this send only</strong> (see the table below). A public API needs nothing here.
+    <figure><img src="img/aw-7-masked.png" alt="Masked values to fill in" width="720"><figcaption>Under <span class="ui">Masked values to fill in</span>: (1) <span class="ui">Value for token</span> and (2) <span class="ui">Value for x-api-key</span> are password fields (dots), filled here with the fixture's synthetic value. Typed values never appear in the list of changes.</figcaption></figure></li>
+  <li><strong>Authorize the test host if prompted.</strong> The first time, the Send card shows <span class="ui">Authorize http://localhost:4713 for sending</span>. Click it. Chrome shows its own permission dialog ("Read and change your data on localhost"); choose <span class="ui">Allow</span> for the host you intend to test. The permission is for that scheme and host and covers every port on it. If you choose <span class="ui">Deny</span>, nothing can be sent to that host.
+    <figure><img src="img/aw-8-authorize.png" alt="Chrome permission dialog" width="560"><figcaption>(1) Chrome's dialog: <span class="ui">Allow</span>. (The dialog is part of Chrome, not of the extension.)</figcaption></figure></li>
+  <li><strong>Click <span class="ui">Send edited request</span>.</strong> One request is sent, only when you click. GET, HEAD and OPTIONS send straight away. Other methods (POST, PUT, PATCH, DELETE) ask <span class="ui">Confirm and send</span> first because they may change data on the server.</li>
+  <li><strong>Read the new response and the comparison.</strong> The result is directly under the button, before headers and body. <span class="ui">Response received</span> shows HTTP status and time. <span class="ui">What the server returned differently</span> shows the two sides (<em>Original (captured in the browser)</em>, <em>Re-sent from Workbench (this send)</em>) and a summary such as <code>HTTP status: 200 → 200 (same)</code> and <code>items: 1 → 2 elements</code>.
+    <figure><img src="img/aw-10-result.png" alt="Response received and comparison summary" width="720"><figcaption>(1) Response received, (2) the two sides, (3) summary: <code>items: 1 → 2 elements</code>.</figcaption></figure>
+    <p>Open <span class="ui">Detailed differences</span> for every change: <em>Added</em> <code>items.1</code> shows the new second item. <em>Not comparable</em> appears where a value is masked or unavailable on one side (here the <code>apiToken</code> field of the response).</p>
+    <figure><img src="img/aw-11-details.png" alt="Detailed differences list" width="720"><figcaption>(1) Detailed differences, (2) Added <code>items.1</code> (the second item), (3) Not comparable (a masked value).</figcaption></figure></li>
+  <li><strong>Save or export if needed.</strong> Type a <span class="ui">Name</span> and press <span class="ui">Save request</span> to keep the draft (you can reuse it as a Performance Lab step). <span class="ui">Export cURL</span> gives a shell command and <span class="ui">Export Postman</span> a Postman Collection v2.1 (copy or download). Saved and exported data keep masked placeholders (for example <code>$QAW_REDACTED_AUTHORIZATION</code> in the cURL, an empty <code>{{redacted_authorization}}</code> variable in Postman); the values you typed for Send are never included.
+    <figure><img src="img/aw-12-save.png" alt="Save and export card" width="720"><figcaption>(1) Name, (2) Save request, (3) Export cURL / Export Postman (here the cURL text is shown).</figcaption></figure></li>
+</ol>
+
+<h3 id="aw-auth">Authentication: what to enter</h3>
+<p>Sensitive values (tokens, keys, cookies) are masked when captured and are <strong>never restored</strong>. A masked value appears as a password field. What you type is used for this send only and is never saved or exported.</p>
+<table>
+<tr><th>Kind</th><th>What to do</th></tr>
+<tr><td><strong>Public API</strong></td><td>No authentication values. Leave credential fields empty and remove any credential rows copied from the capture that you do not need. Authorize the host and send.</td></tr>
+<tr><td><strong>Query token</strong> (for example <code>?token=…</code>)</td><td>Fill <span class="ui">Value for token</span> with a valid token for the authorized test environment. Parameter names such as <code>token</code>, <code>secret</code>, <code>password</code>, <code>session</code>, <code>auth</code>, <code>api key</code>, <code>credential</code>, <code>csrf</code> or <code>signature</code> are masked automatically.</td></tr>
+<tr><td><strong>API key</strong> (for example header <code>x-api-key</code>)</td><td>Fill <span class="ui">Value for x-api-key</span> with the key issued for that environment. Header names containing <code>token</code>, <code>secret</code>, <code>session</code>, <code>auth</code>, <code>key</code>, <code>csrf</code>, <code>password</code>, <code>signature</code>, <code>cookie</code> or <code>credential</code> are masked.</td></tr>
+<tr><td><strong>Bearer authorization</strong></td><td>On the wire the header is <code>Authorization: Bearer &lt;token&gt;</code>. In the draft, the whole <code>Authorization</code> value is masked, so type the whole value <code>Bearer &lt;token&gt;</code> (including the word <code>Bearer</code> and the space, without the header name <code>Authorization:</code>).</td></tr>
+<tr><td><strong>Cookie-based authentication</strong></td><td><strong>Current limitation.</strong> Page cookies are not sent, a captured <code>Cookie</code> header is removed from the draft, and a <code>Cookie</code> header you type yourself is rejected before sending (browsers do not allow scripts to set it). A request that only works with a session cookie cannot be replayed in this version; you will usually see 401 or 403. Use a token or key header instead if the API accepts one.</td></tr>
+</table>
+<div class="callout warn"><strong>Fixture credentials are examples</strong>The values used in this guide's screenshots (a fixture token and key) are synthetic and only work with the local fixture server. They do not apply to real websites. Use only credentials that you are allowed to use on the environment you are testing.</div>
+
+<h3 id="aw-why">Why the website does not change</h3>
+<p>Workbench sends the draft itself, from the extension's background worker, not from the web page, and without the page's cookies or JavaScript state. The page never receives the new response and does not redraw from it, so its screen stays as it was. That is expected; the result is shown only in the panel. (If you send POST, PUT, PATCH or DELETE, the server's data may still change, even though the page does not show it.)</p>
+
+<h3 id="aw-read">How to read the result</h3>
+<ul>
+<li><strong>Response received · HTTP 200</strong> only says an answer arrived. The panel notes "The HTTP status is not a test verdict".</li>
+<li>Compare the <strong>count</strong> (<code>items: 1 → 2 elements</code>), the <strong>status</strong> and the <strong>detailed differences</strong> with what the requirement says. The judgement is yours: comparison lines are observations only.</li>
+<li>A timing difference between original and re-sent is normal.</li>
+</ul>
+
+<h3 id="aw-issues">Common issues</h3>
+<ul>
+<li><strong><span class="ui">Blocked — nothing was sent</span>.</strong> The draft is invalid, a masked value is not filled in, the origin is not authorized, or confirmation is required. The reason is shown.</li>
+<li><strong>401/403 after sending.</strong> A credential is wrong or missing, or the API needs cookies (not supported).</li>
+<li><strong><span class="ui">Timed out</span> / <span class="ui">Network error</span>.</strong> The server did not answer within 30 seconds (including reading the body), or the connection failed. Check the host and that the test server is running. A 4xx or 5xx that <em>did</em> arrive is shown as a normal response.</li>
+<li><strong>Large bodies.</strong> The panel inspects up to 64 KiB of a request or response body; a larger body is marked unavailable, with no partial preview.</li>
+<li><strong>No <span class="ui">Open in API Workspace</span> button.</strong> Only Fetch/XHR requests that were captured with detail can be opened.</li>
+<li><strong>The page looks unchanged</strong> after Send: expected (see above).</li>
+<li><strong>Your draft and this guide.</strong> Opening or closing this guide does not reset your draft or the values you typed. Switching between Timeline, Findings, API Workspace and Performance Lab <em>inside the panel</em> re-opens the request in the Workspace from the capture: unsaved edits and the values you typed for masked fields are lost. Save the request first (<span class="ui">Save request</span>) if you want to keep your edits.</li>
+</ul>
+</section>
+
+<!-- ============================================================ 6 -->
+<section class="guide-section" id="performance-lab">
+<h2>6. Performance Lab</h2>
+<p class="lead">Turn requests you have already captured or saved into a load test plan, run it with JMeter or k6 outside Chrome, then import the result to see PASS or FAIL against your thresholds.</p>
+
+<h3 id="pl-what">What is this feature?</h3>
+<p>Performance Lab <strong>prepares plans and analyzes results</strong>. It does not generate load itself. You build a scenario from requests, export a plan for <strong>Apache JMeter</strong> (primary) or <strong>k6</strong>, run it in a terminal, and import the result file. The extension computes the metrics and checks your thresholds.</p>
+
+<h3 id="pl-when">When should a QA use it?</h3>
+<p><strong>Example.</strong> A course-list API is fast for one user. Will it stay responsive when several simulated users load it at the same time? You turn the request into a scenario with 5 virtual users, run it for a minute and ask: is the 95th percentile response time under 1000 ms and are errors under 5 %?</p>
+
+<h3 id="pl-how">How to use it (8 steps)</h3>
+<ol class="steps">
+  <li><strong>Step 1 — Select request.</strong> Open <span class="ui">Performance Lab</span>. Under <span class="ui">Add steps</span> choose <span class="ui">Saved requests</span> (saved in API Workspace) or <span class="ui">Captured Fetch/XHR</span> (from the current session) and press <span class="ui">Add as step</span>. Each step is a copy; editing it never changes the original.
+    <figure><img src="img/pl-1-add-step.png" alt="Add steps and Steps card" width="720"><figcaption>(1) <span class="ui">Saved requests</span> (or <span class="ui">Captured Fetch/XHR</span>), (2) <span class="ui">Add as step</span>, (3) <span class="ui">Base URL</span>, for steps whose URL is relative.</figcaption></figure>
+    <figure><img src="img/pl-2-step.png" alt="A step with think time and the Variables card" width="720"><figcaption>After <span class="ui">Add as step</span>: (1) the step (a copy; the original is unchanged), (2) <span class="ui">Think time after this step (ms)</span>, (3) <span class="ui">Variables</span>: masked tokens and keys become <span class="ui">Secret</span> variables, <em>provided at run time, never saved</em>.</figcaption></figure>
+    <p><strong>Base URL</strong> is used for steps whose URL is relative; a step with a full URL keeps its own target. <strong>Think time</strong> is the pause, in milliseconds, that each simulated user takes after that step, like a person reading the page. You can reorder or remove steps and extract a value from one response (a JSON path) into a variable for the next step.</p></li>
+  <li><strong>Step 2 — Configure workload.</strong> In <span class="ui">Workload</span> set:
+    <ul>
+      <li><strong>Virtual users</strong>: how many simulated users run at the same time once the target load is reached (a positive whole number).</li>
+      <li><strong>Ramp-up</strong> (s): how many seconds it takes to reach that number, instead of starting all users at once (zero or more, up to the duration).</li>
+      <li><strong>Duration</strong> (s): the total scheduled time of the test, including the ramp-up (a positive whole number).</li>
+      <li><strong>Think time</strong> (ms): the pause after a step (set per step, step 1).</li>
+      <li><strong>Base URL</strong> and <strong>required runtime variables</strong> (secrets): the target host for relative steps, and the values you pass when you run the plan.</li>
+    </ul>
+    <figure><img src="img/pl-3-workload.png" alt="Workload and thresholds" width="720"><figcaption>(1) Virtual users, (2) Ramp-up, (3) Duration, (4) Thresholds. A new scenario starts with 5 users, 10 s ramp-up and 60 s duration; this screenshot uses 2 / 2 / 10, the same as the sample run imported below.</figcaption></figure>
+    <div class="callout warn"><strong>Use a safe target</strong>Run load only against an environment you own or have permission to test, never a production site by default.</div></li>
+  <li><strong>Step 3 — Configure acceptance thresholds.</strong> <span class="ui">p95 response time limit</span> (ms) and <span class="ui">Error rate limit</span> (%), maximum values. Example: p95 &le; 1000 ms and error rate &le; 5 %. <strong>These are illustrative values.</strong> Real thresholds come from your project's requirements. Leave one empty to not evaluate it. They are checked against the <strong>overall</strong> metrics of the imported result; nothing is predicted.</li>
+  <li><strong>Step 4 — Generate test plan.</strong> Check <span class="ui">Before export</span> says <em>No issues</em> (it lists anything to fix, such as a missing variable). In <span class="ui">Export plan</span> choose <span class="ui">JMX (JMeter, primary)</span> and press <span class="ui">Preview .jmx</span> to read the plan text. Press <span class="ui">Download performance-scenario.jmx</span>. The panel also shows the run command, the <span class="ui">Result format</span> and any <span class="ui">Secrets to pass</span>. <span class="ui">Copy command</span> copies the command.
+    <figure><img src="img/pl-4-plan.png" alt="Export plan with preview, download and Copy command" width="720"><figcaption>(1) <span class="ui">Before export</span>: No issues, (2) JMX (JMeter, primary), (3) Preview .jmx, (4) Download, (5) Copy command, (6) <span class="ui">Secrets to pass</span> (the two masked values of this scenario). <span class="ui">Result format</span> is listed above them.</figcaption></figure></li>
+  <li><strong>Step 5 — Execute the test (outside Chrome).</strong> JMeter, not the extension, generates the load; the extension only prepared the plan. The workflow tested for this guide is <strong>Apache JMeter 5.6.3 in non-GUI mode</strong> with Java (tested with Temurin 21). Open PowerShell in the folder with the downloaded file, make Java available, and run the command the panel shows:
+<pre>$env:JAVA_HOME = 'C:\path\to\your\jdk-or-jre'      # your Java installation
+$env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
+Set-Location "$env:USERPROFILE\Downloads"            # where Chrome saved the .jmx
+&amp; 'C:\path\to\apache-jmeter-5.6.3\bin\jmeter.bat' -n -t performance-scenario.jmx -l result.jtl -Jtoken="&lt;value&gt;" -Jx-api-key="&lt;value&gt;"</pre>
+    <p>The panel's <span class="ui">Copy command</span> gives the part that starts with <code>jmeter -n -t …</code>. <code>-n</code> runs without the GUI, <code>-t</code> names the plan, <code>-l</code> the result file, and there is one <code>-J&lt;name&gt;="&lt;value&gt;"</code> for each secret variable (none if the scenario has none). Replace <code>&lt;value&gt;</code> with the real value for your test environment; secret values are not stored in the plan file. Use <code>jmeter.bat</code> by its full path, or add JMeter's <code>bin</code> folder to <code>PATH</code> so that <code>jmeter</code> alone works. When it finishes JMeter prints <code>end of run</code> and writes <code>result.jtl</code>. On Windows, the first run may show a firewall prompt for Java; for a local test server, <span class="ui">Cancel</span> is enough.</p>
+    <p class="hint">To inspect the plan in the JMeter GUI, use <span class="ui">File → Open</span> on the downloaded <code>.jmx</code>. Opening this exported file in the GUI has not been verified in testing; running it in non-GUI mode has.</p></li>
+  <li><strong>Step 6 — Import result.</strong> In <span class="ui">Import result</span> choose the engine first (<span class="ui">Apache JMeter: JTL CSV</span> or <span class="ui">k6: --out csv</span>), then select the result file (<code>.jtl</code> or <code>.csv</code>, with its header row). The engine decides the file format, so pick the engine that produced the file. Accepted: a JMeter JTL in CSV format with JMeter's default header, and k6 <code>--out csv</code> output. Not accepted: summary-only files, XML JTL, JSON.
+    <figure><img src="img/pl-5-import.png" alt="Import result card" width="720"><figcaption>(1) Engine that produced the file, (2) Result file.</figcaption></figure></li>
+  <li><strong>Step 7 — Understand the result.</strong> <span class="ui">Imported run</span> shows <span class="ui">Overall</span> and <span class="ui">Per step</span> metrics and the <span class="ui">Thresholds</span> verdicts.
+    <figure><img src="img/pl-6-result-fail.png" alt="Imported run with a failed threshold" width="720"><figcaption>A real run of the sample result file with thresholds p95 &le; 1000 ms and error rate &le; 5 %: (1) Overall metrics, (2) a <strong>failed</strong> threshold, the error rate, with its Expected and actual values (this sample deliberately includes failing requests), (3) a passed threshold, the p95, (4) Per step.</figcaption></figure>
+    <table>
+    <tr><th>Metric</th><th>Meaning</th></tr>
+    <tr><td><strong>Samples</strong></td><td>Total request results in the file.</td></tr>
+    <tr><td><strong>Errors</strong></td><td>Samples the engine marked as failed (JMeter <code>success=false</code>, k6 <code>http_req_failed=1</code>).</td></tr>
+    <tr><td><strong>Error rate</strong></td><td>Errors as a percentage of samples. Zero errors satisfies an error-rate threshold of 0 %.</td></tr>
+    <tr><td><strong>p95</strong></td><td>The response time (ms) that 95 % of samples were as fast as or faster than (nearest-rank method). It shows how slow the slowest few responses are, which an average hides.</td></tr>
+    <tr><td><strong>Throughput</strong></td><td>Samples per second, from the first sample's start to the last sample's end.</td></tr>
+    </table>
+    <p><strong>Threshold verdicts.</strong> <span class="verdict-pass">✓ PASS</span> the actual value is at or below the limit (equal passes). <span class="verdict-fail">✗ FAIL</span> it is above the limit. <span class="verdict-ne">? NOT EVALUATED</span> the threshold could not be judged: it is not configured, there are no samples, or the metric is unavailable (the reason is shown). Each judged threshold shows <em>Expected</em>, <em>actual</em> and the number of samples.</p>
+    <p><strong>Example (illustrative).</strong> p95 threshold 1000 ms; actual p95 1200 ms → <span class="verdict-fail">FAIL</span> (<em>Expected ≤ 1000 ms · actual 1200 ms</em>). Actual p95 900 ms → PASS. Error-rate threshold 0 % with zero errors in the run → PASS, because zero is not above zero.</p></li>
+  <li><strong>Step 8 — Review flagged issues and export.</strong> Below the run, the <span class="ui">Issue summary for this run</span> lists what was flagged automatically: failed thresholds and errors, each with a link to the run metrics or to a kept error sample (up to 25 sanitized samples are kept; the error total counts all failed samples). It also says which checks ran and why a threshold has no verdict. <span class="ui">Export JSON</span> / <span class="ui">Export Markdown</span> (see <a href="#export">Export Session &amp; Results</a>) save the run without secrets.
+    <figure><img src="img/pl-7-summary.png" alt="Issue summary for the run and export" width="720"><figcaption>(1) Issue summary for this run, (2) a flagged issue group, (3) Export run.</figcaption></figure></li>
+</ol>
+
+<h3 id="pl-k6">The same workflow with k6 (short guide)</h3>
+<ol>
+<li>Do steps 1–4 as above, but in <span class="ui">Export plan</span> choose <span class="ui">k6</span>, press <span class="ui">Preview k6 script</span> and download <code>performance-scenario.k6.js</code>.
+  <figure><img src="img/pl-k6-plan.png" alt="k6 plan with command" width="720"><figcaption>(1) <span class="ui">k6</span>, (2) <span class="ui">Preview k6 script</span>, (3) the command to run (note the renamed secret <code>QAW_x_api_key</code>), (4) <span class="ui">Result format</span>: <span class="ui">k6 --out csv</span>.</figcaption></figure></li>
+<li>Run it with k6 installed, in PowerShell, in the folder with the downloaded file. For the same two secrets the panel shows:
+<pre>k6 run --out csv=result.csv -e token="&lt;value&gt;" -e QAW_x_api_key="&lt;value&gt;" performance-scenario.k6.js</pre>
+Pass each secret with <code>-e &lt;name&gt;="&lt;value&gt;"</code>. k6 may rename a secret so that it is a valid environment variable name (<code>x-api-key</code> becomes <code>QAW_x_api_key</code>): always use the names in <span class="ui">Copy command</span>.</li>
+<li>Import <code>result.csv</code> with the engine <span class="ui">k6: --out csv</span>. Read metrics and verdicts exactly as in step 7: both engines are computed the same way, but they run different load, so sample counts and p95 will differ.</li>
+</ol>
+
+<h3 id="pl-read">How to read the result</h3>
+<ul>
+<li><strong>Start with the Thresholds.</strong> Each shows PASS, FAIL or NOT EVALUATED with Expected, actual and the sample count (step 7).</li>
+<li><strong>Then compare Overall with Per step.</strong> A slow or failing step can hide inside an acceptable overall number; the per-step block names it by its step label.</li>
+<li><strong>Open the error samples</strong> from the Issue summary to see which requests failed, with their response code and message.</li>
+<li><strong>Remember what the numbers are.</strong> They come from the engine's result file, computed by the extension the same way for JMeter and k6. A PASS says the thresholds held in that run; it does not predict other loads or environments.</li>
+</ul>
+
+<h3 id="pl-issues">Common issues</h3>
+<ul>
+<li><strong>Export is blocked.</strong> <span class="ui">Before export</span> lists what to fix: no steps, an invalid Base URL (needed when a step URL is relative), invalid workload numbers, a missing variable, or two steps with the same label.</li>
+<li><strong>Import failed.</strong> You chose the wrong engine for the file, the file has no header row (or not JMeter's default header), or it is a summary-only, XML or JSON file. The message names the line.</li>
+<li><strong>Many errors, all from the same status.</strong> Most often a missing or wrong secret value in the run command (token / key), or the host is not reachable from where JMeter or k6 runs.</li>
+<li><strong>k6 cannot reach <code>localhost</code>.</strong> k6 and your test server may resolve <code>localhost</code> differently (IPv4 or IPv6). For the local fixture on the machine used to test this guide, the k6 plan only worked after setting Base URL to <code>http://[::1]:4713</code> before exporting; that address is specific to that setup. If k6 cannot connect, check which address your server listens on.</li>
+<li><strong>PASS does not prove capacity.</strong> It only says the thresholds held for that short run on that environment.</li>
+<li><strong>The extension never runs the load.</strong> If nothing happens after export, the plan has not been run yet.</li>
+</ul>
+</section>
+
+<!-- ============================================================ 7 -->
+<section class="guide-section" id="export">
+<h2>7. Export Session &amp; Results</h2>
+<p class="lead">Save what you found as text you can attach to a ticket or share. Exports never contain secrets.</p>
+
+<h3 id="ex-what">What is this feature?</h3>
+<p>After a recording ends (or after you import a performance run) an <span class="ui">Export</span> bar offers <span class="ui">Export JSON</span> and <span class="ui">Export Markdown</span>. API Workspace has its own <span class="ui">Export cURL</span> and <span class="ui">Export Postman</span>.</p>
+
+<h3 id="ex-when">When should a QA use it?</h3>
+<p>To hand evidence to a developer: the Markdown summary for a ticket, the JSON for tooling, the cURL to reproduce one request from a terminal.</p>
+
+<h3 id="ex-how">How to use it</h3>
+<ol class="steps">
+  <li><strong>Stop recording</strong> (or import a result in Performance Lab).</li>
+  <li><strong>Choose a format</strong> in the export bar: <span class="ui">Export JSON</span> or <span class="ui">Export Markdown</span>.
+    <figure><img src="img/ex-1-export.png" alt="Export bar with preview" width="720"><figcaption>(1) Export JSON / Export Markdown, (2) the exported text, (3) Copy and Download.</figcaption></figure></li>
+  <li><strong>Read the text</strong>, then <span class="ui">Copy</span> it or <span class="ui">Download</span> it as a file.</li>
+</ol>
+
+<h3 id="ex-read">How to read the result</h3>
+<ul>
+<li><strong>Session export.</strong> JSON: capture and profile context, grouped findings and sanitized event metadata. Markdown: issue groups, which checks ran, and selected evidence.</li>
+<li>When a Timeline filter is on, the panel notes: <em>A timeline filter is active … The export still contains all events.</em> and the scope line says so. Filters never remove events from an export.</li>
+<li><strong>Run export</strong> (Performance Lab). JSON: engine and scenario context, workload, overall and per-step metrics with units, thresholds and verdicts, grouped issues and kept error samples with their total. Markdown: overall metrics, verdicts with expected and observed values, issue groups, which checks ran and up to five example errors.</li>
+</ul>
+
+<h3 id="ex-issues">Common issues</h3>
+<ul>
+<li><strong>Looking for bodies, headers, notes or screenshots.</strong> Session and run exports do not contain request bodies, headers, screenshots or your bug notes (use <span class="ui">Copy report</span> for a note and screenshot name). Masked values stay masked. The raw result file from JMeter or k6 is not part of the run export; that file, kept on your machine, may contain query values such as a token.</li>
+<li><strong>Export is not available while recording.</strong> Stop first.</li>
+<li><strong>Copy does nothing.</strong> The browser can block clipboard access; use Download.</li>
+</ul>
+</section>
+
+<!-- ============================================================ 8 -->
+<section class="guide-section" id="limitations">
+<h2>8. Current Capabilities &amp; Limitations</h2>
+<p class="lead">What QA Workbench does automatically today, what it does not do yet, and how to read "no issues".</p>
+
+<h3 id="cl-what">What is this feature?</h3>
+<p>This page is a plain list of what the current version automates and what it leaves to you. It is not a feature you click; it is the reference for deciding what to trust and what to test by hand.</p>
+<h4>What QA Workbench does automatically</h4>
+<table>
+<tr><th>Capability</th><th>What happens</th></tr>
+<tr><td><strong>Automatic technical error detection</strong></td><td>HTTP 4xx and 5xx, network failures (not counting canceled requests), console errors and uncaught exceptions are found without any setup.</td></tr>
+<tr><td><strong>Automatic assertion evaluation during capture</strong></td><td>With a Capture profile selected before Start, matching responses get PASS, FAIL or INCONCLUSIVE as they arrive.</td></tr>
+<tr><td><strong>Automatic issue grouping and summary</strong></td><td>After Stop (or after an interruption, or after a result import) repeated problems are grouped, with links to evidence, "not defects" and which checks ran.</td></tr>
+<tr><td><strong>Performance plan generation</strong></td><td>A scenario becomes a JMeter <code>.jmx</code> plan or a k6 script, with the command to run it. The load itself is generated by JMeter or k6.</td></tr>
+<tr><td><strong>Automatic threshold evaluation after result import</strong></td><td>Imported JMeter or k6 results are scored against your p95 and error-rate thresholds.</td></tr>
+</table>
+<h4>API replay: how it works today</h4>
+<ul>
+<li>You re-send <strong>one request at a time</strong>, only when you click, from the extension's background worker, <strong>without page cookies</strong>, following redirects. Each send times out after 30 seconds.</li>
+<li>Masked credentials are typed again for each send and are never saved or exported.</li>
+<li>Each host must be authorized once in Chrome. Methods other than GET, HEAD and OPTIONS ask for confirmation.</li>
+<li>The comparison shows observed differences. It is not a pass/fail verdict.</li>
+</ul>
+
+<h3 id="cl-when">When should a QA use it?</h3>
+<p>Before you plan a test session, and before you report "no issues". Example: Findings says <em>No issues found by: Technical detectors</em>. This page tells you what that does not cover: a wrong value inside a 200 response, a visual defect, or a flow that was never exercised.</p>
+
+<h3 id="cl-how">How to use it</h3>
+<ol class="steps">
+  <li><strong>Check the table above</strong> for what is automatic. Anything not in it is manual.</li>
+  <li><strong>Check "Not available in this version"</strong> below before promising coverage to your team.</li>
+  <li><strong>Look at the "Checks" lines</strong> of the Issue summary after every session: they list what ran and what did not.</li>
+</ol>
+<h4>Not available in this version</h4>
+<div class="callout bad"><strong>Unavailable</strong>
+<ul>
+<li><strong>UI record and replay</strong> (recording clicks and replaying a browser session).</li>
+<li><strong>Automated API test-suite execution</strong> (running many saved requests with assertions as a suite).</li>
+<li><strong>Scheduled execution</strong> (running anything on a timer).</li>
+<li>Cloud or distributed load generation, WebSocket frame capture and AI-assisted investigation.</li>
+</ul></div>
+
+<h3 id="cl-read">How to read the result</h3>
+<ul>
+<li><strong>"Did not run"</strong> means that check did not happen (for example no profile was selected). It does not mean it passed.</li>
+<li><strong>"No issues found"</strong> only covers the listed detectors. It does not mean the application is correct.</li>
+<li><strong>A comparison in API Workspace</strong> is an observation. Decide pass or fail against the requirement.</li>
+<li><strong>A performance PASS</strong> means the thresholds held for that run, on that environment, with that load.</li>
+</ul>
+
+<h3 id="cl-issues">Common issues</h3>
+<ul>
+<li>Expecting Performance Lab to run the load: JMeter or k6 must be installed and run separately.</li>
+<li>Expecting cookie-based logins to replay: cookie-only authentication cannot be replayed (the <code>Cookie</code> header is not sent).</li>
+<li>Expecting bodies that are not JSON to be checked: they are shown but not inspected, and they are not defects.</li>
+<li>Expecting a feature that is not described in this guide: assume it is not available.</li>
+</ul>
+<h4>Possible later (no dates)</h4>
+<p>Only items already on the product board are listed. None is promised for a date.</p>
+<ul>
+<li><strong>Regression Compare</strong> (the next milestone in the queue; not opened yet).</li>
+<li><strong>WebSocket frame capture</strong> (deferred; not investigated or implemented).</li>
+<li>From the deferred list: broader API-testing capabilities and AI-assisted investigation.</li>
+</ul>
+</section>
+
+</main>
+</div>
+<script type="module" src="help.js"></script>
+</body>
+</html>

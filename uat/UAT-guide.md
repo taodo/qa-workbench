@@ -50,6 +50,9 @@ $env:K6_NO_USAGE_REPORT = 'true'
 13. Flow D chỉ **GET list** → Stop: *"No issues found by: Technical detectors …"* (không viết "pass").
 14. **Export session**: **Export JSON**, **Export Markdown** → xem text, **Copy**, **Download**. Khi đang lọc Timeline có ghi chú *"A timeline filter is active … The export still contains all events."* và scope ghi *"UI filter … was active; export contains all events"*. Làm tương tự với **Export run** ở Performance Lab sau khi import. File không có token, Authorization hay body.
 
+### E. How to use (hướng dẫn minh hoạ trong ứng dụng, M5-H)
+15. Đang **Recording** trên Flow D, mở bản nháp trong **API Workspace** (limit 2) rồi bấm **How to use API Workspace**: một tab mới (`help/index.html`) mở đúng mục *5. API Workspace*; dòng ngữ cảnh trong panel ghi *Currently viewing: … Recording remains attached to the original tab.*; không có request nào từ trang hướng dẫn. Bấm **Close guide**: quay lại tab Flow D; bộ lọc Timeline, bản nháp (limit 2) và scenario Performance Lab vẫn nguyên, bấm thêm một nút trên trang thì request mới vẫn hiện. Tương tự **How to use Performance Lab** → mục *6. Performance Lab*. Đọc mục 5 (11 bước, bảng xác thực) và mục 6 (8 bước + k6): ảnh hiện đủ, nhãn nút khớp giao diện. Lưu ý: chuyển giữa các view *trong* panel (vd. Timeline → API Workspace) vẫn nạp lại bản nháp; mở/đóng guide thì không.
+
 Ghi kết quả vào `uat/UAT-result.md`: phần M4 và phần M5 có quyết định riêng.
 
 ---
