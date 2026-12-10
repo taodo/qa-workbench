@@ -21,6 +21,7 @@ import { TabContext } from './TabContext.js';
 import { PerfOpenContext, WorkspaceEntry, WorkspaceOpenContext, WorkspaceView } from './Workspace.js';
 import type { WorkspaceTarget } from './Workspace.js';
 import { PerfLabView } from './Perf.js';
+import { SuitesOpenContext, SuitesView } from './Suites.js';
 import { ExportBar, IssueSummaryCard, useSummary } from './Summary.js';
 import { perf } from './perfLib.js';
 import { HelpButton } from './helpLink.js';
@@ -160,7 +161,9 @@ export function App() {
   const chosen = profiles.find(profile => profile.id === selected);
   const state = session?.state ?? 'idle';
   const now = useNow(state === 'recording');
-  const [view, setView] = useState<'timeline' | 'findings' | 'workspace' | 'perf'>('timeline');
+  const [view, setView] = useState<'timeline' | 'findings' | 'workspace' | 'perf' | 'suites'>('timeline');
+  const [suiteOpen, setSuiteOpen] = useState<string | null>(null);
+  const openSuites = useCallback((suiteId?: string) => { setSuiteOpen(suiteId ?? null); setView('suites'); }, []);
   const [expanded, setExpanded] = useState(false);
   const [wsTarget, setWsTarget] = useState<WorkspaceTarget>({ kind: 'home' });
   const [perfNotice, setPerfNotice] = useState<string | null>(null);
@@ -168,7 +171,7 @@ export function App() {
   const openInWorkspace = useCallback((eventId: string) => { setWsTarget({ kind: 'event', eventId }); setView('workspace'); }, []);
   const [openEvidence, setOpenEvidence] = useState<{ id: string; n: number } | null>(null);
   const ended = !!session && state !== 'recording';
-  const helpSection: HelpSection = view === 'workspace' ? 'api-workspace' : view === 'perf' ? 'performance-lab'
+  const helpSection: HelpSection = view === 'workspace' ? 'api-workspace' : view === 'perf' ? 'performance-lab' : view === 'suites' ? 'suites'
     : !session ? 'getting-started' : view === 'findings' ? 'findings' : 'live-capture';
   const webSummary = useSummary(ended && sessionId ? () => perf.webSummary(sessionId) : null, ended && sessionId ? `${sessionId}:${state}` : '');
   const extras = useExtras(sessionId);
@@ -252,6 +255,7 @@ export function App() {
     <ExtrasProvider value={extras}>
     <WorkspaceOpenContext.Provider value={openInWorkspace}>
     <PerfOpenContext.Provider value={openPerf}>
+    <SuitesOpenContext.Provider value={openSuites}>
     <main className={['panel', editor && 'editing-profile', expanded && view === 'timeline' && 'tl-expanded'].filter(Boolean).join(' ')}>
       <header className="head">
         <h1>QA Workbench</h1>
@@ -341,10 +345,12 @@ export function App() {
         </>}
         <button type="button" aria-pressed={view === 'workspace'} data-testid="nav-workspace" onClick={() => setView('workspace')}>API Workspace</button>
         <button type="button" aria-pressed={view === 'perf'} data-testid="nav-perf" onClick={() => setView('perf')}>Performance Lab</button>
+        <button type="button" aria-pressed={view === 'suites'} data-testid="nav-suites" onClick={() => { setSuiteOpen(null); setView('suites'); }}>Suites</button>
         <HelpButton className="help-link help-in-nav" section={helpSection}
           title="Opens the illustrated guide for this view in a new tab. Your recording, filters and drafts stay as they are." />
       </nav>
       {view === 'workspace' && <WorkspaceView target={wsTarget} setTarget={setWsTarget} />}
+      {view === 'suites' && <SuitesView openId={suiteOpen} setOpenId={setSuiteOpen} />}
       {view === 'perf' && <PerfLabView captured={samples.filter(e => e.resourceType === 'Fetch' || e.resourceType === 'XHR')} notice={perfNotice} clearNotice={() => setPerfNotice(null)} />}
       {ended && session && (view === 'timeline' || view === 'findings') && (<>
         {webSummary.error && <p className="error" role="alert" data-testid="web-summary-error">Issue summary unavailable: {webSummary.error}</p>}
@@ -355,7 +361,7 @@ export function App() {
         <ExportBar kind="web-session" id={session.sessionId} noun="session" filter={exportFilter} />
       </>)}
       {creating && !editor && <CreateList samples={samples} onPick={createFromSample} close={() => setCreating(false)} />}
-      {noMatch && activeProfile && view !== 'workspace' && view !== 'perf' && <NoMatch profile={activeProfile} samples={samples} recording={state === 'recording'}
+      {noMatch && activeProfile && view !== 'workspace' && view !== 'perf' && view !== 'suites' && <NoMatch profile={activeProfile} samples={samples} recording={state === 'recording'}
         onPick={() => { setEditor(null); setCreating(true); }}
         onEdit={() => { setCreating(false); setEditor({ profile: activeProfile }); }} />}
       {view === 'timeline' && activeProfile && !noMatch && <VerdictList events={allEvents} profile={activeProfile} />}
@@ -373,7 +379,7 @@ export function App() {
           <FilterBar rows={rows} filters={filters} setFilters={setFilters} ctx={filterCtx} ignored={ignoredHosts} addIgnored={addIgnored} removeIgnored={removeIgnored} />
           <Timeline rows={visibleRows} total={rows} filtering={isFiltering(filters, filterCtx)} onSample={editFromSample}
             expanded={expanded} onToggleExpanded={() => setExpanded(open => !open)} /></div>
-        : loaded && view !== 'workspace' && view !== 'perf' && <p className="empty">No session. Events appear here while recording. To validate responses, record once, then use Create profile to pick a JSON request to map.</p>}
+        : loaded && view !== 'workspace' && view !== 'perf' && view !== 'suites' && <p className="empty">No session. Events appear here while recording. To validate responses, record once, then use Create profile to pick a JSON request to map.</p>}
       {editor && <ProfileEditor key={editor.profile.id + (editor.sample?.id ?? '')} initial={editor.profile}
         sample={editor.sample} samples={samples} cancel={() => setEditor(null)} save={async profile => {
           await saveProfile(profile);
@@ -382,6 +388,7 @@ export function App() {
           setEditor(null);
         }} />}
     </main>
+    </SuitesOpenContext.Provider>
     </PerfOpenContext.Provider>
     </WorkspaceOpenContext.Provider>
     </ExtrasProvider>

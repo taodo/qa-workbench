@@ -10,6 +10,8 @@ import { summarizeResponses } from './responseSummary.js';
 import { HelpButton } from './helpLink.js';
 import { perf } from './perfLib.js';
 import { addSentRequest } from './runnerLib.js';
+import { AddToSuite } from './Suites.js';
+import type { SuiteSample } from './Suites.js';
 
 export type WorkspaceTarget = { kind: 'home' } | { kind: 'event'; eventId: string } | { kind: 'saved'; id: string };
 export const WorkspaceOpenContext = createContext<((eventId: string) => void) | null>(null);
@@ -34,19 +36,34 @@ const hostOfUrl = (url: string) => { try { return new URL(url.replace(/\{\{redac
 /** Shown inside an opened timeline row: the button when a detail exists, otherwise the reason it does not. */
 export function WorkspaceEntry({ event, open }: { event: NetworkEvent; open: (eventId: string) => void }) {
   const [state, setState] = useState<'loading' | 'yes' | 'no' | { error: string }>('loading');
+  const [detail, setDetail] = useState<RequestDetail | null>(null);
   useEffect(() => {
     let alive = true;
     ws<'workspace.getDetail'>({ type: 'workspace.getDetail', eventId: event.id })
-      .then(r => { if (alive) setState(r.detail ? 'yes' : 'no'); }, e => { if (alive) setState({ error: msg(e) }); });
+      .then(r => { if (alive) { setDetail(r.detail); setState(r.detail ? 'yes' : 'no'); } }, e => { if (alive) setState({ error: msg(e) }); });
     return () => { alive = false; };
   }, [event.id]);
   if (state === 'loading') return <p className="hint small" data-testid="ws-entry">Checking for inspectable detail…</p>;
-  if (state === 'yes') return <button type="button" data-testid="ws-open" onClick={() => open(event.id)}>Open in API Workspace</button>;
+  if (state === 'yes') return <>
+    <button type="button" data-testid="ws-open" onClick={() => open(event.id)}>Open in API Workspace</button>
+    {detail && <AddToSuite sample={capturedSample(detail)} testid="tl-add-to-suite" />}
+  </>;
   const reason = typeof state === 'object' ? `API Workspace unavailable: ${state.error}`
     : event.resourceType && event.resourceType !== 'Fetch' && event.resourceType !== 'XHR'
       ? `No inspectable detail: this request is ${event.resourceType}, not Fetch/XHR.`
       : 'No inspectable detail stored for this request (captured before M4, or the detail was not kept).';
   return <p className="hint small" data-testid="ws-entry-none">{reason}</p>;
+}
+
+/** A captured request as an Add-to-suite sample: its draft, and the response the QA saw. */
+function capturedSample(detail: RequestDetail): SuiteSample | null {
+  const r = detail.response;
+  const body = r.body.status === 'captured' || r.body.status === 'redacted' ? r.body.value : null;
+  const cookie = (detail.headers.status === 'captured' || detail.headers.status === 'redacted') && detail.headers.value.some(h => /^cookie$/i.test(h.name));
+  return {
+    draft: draftFromDetail(detail), source: { kind: 'captured', eventId: detail.eventId }, sessionCookie: cookie,
+    response: r.status === null ? null : { status: r.status, body: body ? { format: body.format, text: body.text } : null },
+  };
 }
 
 /* ---------- Detail parts ---------- */
@@ -377,6 +394,17 @@ function WorkspaceEditor({ target, onHome }: { target: Exclude<WorkspaceTarget, 
 
   // Test performance: always the request as last sent (lastSent), never the current draft.
   const sameAsSent = !!lastSent && draftKey(lastSent.draft) === draftKey(draft);
+  // Add to suite: the request exactly as last sent (never the edited draft), from a saved request too.
+  const sentSample: SuiteSample | null = lastSent && lastSent.result.kind === 'success' ? (() => {
+    const r = lastSent.result.response;
+    const body = r.body.status === 'captured' || r.body.status === 'redacted' ? r.body.value : null;
+    const matchesSaved = !!saved && draftKey(saved.draft) === draftKey(lastSent.draft);
+    return {
+      draft: lastSent.draft, response: { status: r.status, body: body ? { format: body.format, text: body.text } : null },
+      source: matchesSaved ? { kind: 'saved' as const, savedId: saved!.id } : { kind: 'sent' as const, ...(lastSent.draft.sourceEventId ? { eventId: lastSent.draft.sourceEventId } : {}) },
+      sessionCookie: !!detail && (detail.headers.status === 'captured' || detail.headers.status === 'redacted') && detail.headers.value.some(h => /^cookie$/i.test(h.name)),
+    };
+  })() : lastSent ? { draft: lastSent.draft, response: null, source: { kind: 'sent' as const } } : null;
   const startCheckSend = () => {
     setSendFirst(true);
     if (origin && !origin.granted) { authorize(); return; }
@@ -491,6 +519,11 @@ function WorkspaceEditor({ target, onHome }: { target: Exclude<WorkspaceTarget, 
             </div>}
           {sendFirst && lastSent && <p className="ok small" role="status" data-testid="perf-sent-ready">Request sent. Check the response above, then click Test performance.</p>}
           {perfError && <p className="error small" role="alert" data-testid="perf-error">{perfError}</p>}
+        </section>
+        <section className="ws-perf" aria-label="Add to suite" data-testid="suite-entry">
+          <h4>Regression suite</h4>
+          {lastSent && !sameAsSent && <p className="hint small" data-testid="suite-edited-note">Add to suite uses the request <strong>as it was sent</strong>; later edits to the draft are not included.</p>}
+          <AddToSuite sample={sentSample} testid="ws-add-to-suite" />
         </section>
       </section>
 
