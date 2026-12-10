@@ -4,6 +4,7 @@ import type { Profile } from '../profiles/index.js';
 import { EVENT_VERSION } from '../shared/events.js';
 import type { CaptureEvent, CaptureStatusEvent } from '../shared/events.js';
 import { redactText } from '../shared/masking.js';
+import type { BaselineRef, Suite, SuiteRun } from '../suite/types.js';
 import { sanitizeDraft } from '../workspace/privacy.js';
 import type { RequestDetail, RequestDraft, SavedRequest } from '../workspace/types.js';
 
@@ -46,7 +47,7 @@ let dbPromise: Promise<IDBDatabase> | undefined;
 
 function open(): Promise<IDBDatabase> {
   dbPromise ??= new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, 5);
+    const request = indexedDB.open(DB_NAME, 6);
     request.onupgradeneeded = event => {
       const db = request.result;
       if (event.oldVersion < 1) {
@@ -69,6 +70,10 @@ function open(): Promise<IDBDatabase> {
       if (event.oldVersion < 5) {
         db.createObjectStore('scenarios', { keyPath: 'id' });
         db.createObjectStore('perfRuns', { keyPath: 'id' });
+      }
+      if (event.oldVersion < 6) {
+        db.createObjectStore('suites', { keyPath: 'id' });
+        db.createObjectStore('suiteRuns', { keyPath: 'id' }).createIndex('bySuite', 'suiteId');
       }
     };
     request.onsuccess = () => {
@@ -397,19 +402,19 @@ export async function dumpExtras() {
   };
 }
 
-type PerfStores = { scenarios: Scenario; perfRuns: PerfRun };
+type StoredRecords = { scenarios: Scenario; perfRuns: PerfRun; suites: Suite; suiteRuns: SuiteRun };
 
-async function getPerfRecord<K extends keyof PerfStores>(store: K, id: string): Promise<PerfStores[K] | null> {
+async function getRecord<K extends keyof StoredRecords>(store: K, id: string): Promise<StoredRecords[K] | null> {
   const db = await open();
   return (await wrap(db.transaction(store).objectStore(store).get(id))) ?? null;
 }
 
-async function listPerfRecords<K extends keyof PerfStores>(store: K): Promise<PerfStores[K][]> {
+async function listRecords<K extends keyof StoredRecords>(store: K): Promise<StoredRecords[K][]> {
   const db = await open();
   return wrap(db.transaction(store).objectStore(store).getAll());
 }
 
-async function writePerfRecord<K extends keyof PerfStores>(store: K, change: (objects: IDBObjectStore) => void) {
+async function writeRecord<K extends keyof StoredRecords>(store: K, change: (objects: IDBObjectStore) => void) {
   const db = await open();
   const tx = db.transaction(store, 'readwrite');
   const finished = done(tx);
@@ -417,17 +422,152 @@ async function writePerfRecord<K extends keyof PerfStores>(store: K, change: (ob
   await finished;
 }
 
-export const getScenario = (id: string) => getPerfRecord('scenarios', id);
-export const listScenarios = () => listPerfRecords('scenarios');
+export const getScenario = (id: string) => getRecord('scenarios', id);
+export const listScenarios = () => listRecords('scenarios');
 export async function saveScenario(scenario: Scenario): Promise<Scenario> {
   const safe = normalizeScenario(scenario);
-  await writePerfRecord('scenarios', store => { store.put(safe); });
+  await writeRecord('scenarios', store => { store.put(safe); });
   return safe;
 }
-export const deleteScenario = (id: string) => writePerfRecord('scenarios', store => { store.delete(id); });
+export const deleteScenario = (id: string) => writeRecord('scenarios', store => { store.delete(id); });
 
-export const getPerfRun = (id: string) => getPerfRecord('perfRuns', id);
-export const listPerfRuns = () => listPerfRecords('perfRuns');
+export const getPerfRun = (id: string) => getRecord('perfRuns', id);
+export const listPerfRuns = () => listRecords('perfRuns');
 /** Persist a validated and sanitized run produced by a Performance Lab CSV importer. */
-export const savePerfRun = (run: PerfRun) => writePerfRecord('perfRuns', store => { store.put(run); });
-export const deletePerfRun = (id: string) => writePerfRecord('perfRuns', store => { store.delete(id); });
+export const savePerfRun = (run: PerfRun) => writeRecord('perfRuns', store => { store.put(run); });
+export const deletePerfRun = (id: string) => writeRecord('perfRuns', store => { store.delete(id); });
+
+/* Suite definitions and history are independent of the session stores. */
+export const getSuite = (id: string) => getRecord('suites', id);
+export const listSuites = () => listRecords('suites');
+export const getSuiteRun = (id: string) => getRecord('suiteRuns', id);
+
+const byNewestRun = (a: SuiteRun, b: SuiteRun) =>
+  b.startedAt - a.startedAt || b.id.localeCompare(a.id);
+
+async function runsBySuite(store: IDBObjectStore, suiteId: string): Promise<SuiteRun[]> {
+  const runs: SuiteRun[] = await wrap(store.index('bySuite').getAll(suiteId));
+  return runs.sort(byNewestRun);
+}
+
+export async function listSuiteRuns(suiteId: string): Promise<SuiteRun[]> {
+  const db = await open();
+  return runsBySuite(db.transaction('suiteRuns').objectStore('suiteRuns'), suiteId);
+}
+
+export async function saveSuite(suite: Suite): Promise<Suite> {
+  const db = await open();
+  const tx = db.transaction('suites', 'readwrite');
+  const store = tx.objectStore('suites');
+  const existing: Suite | undefined = await wrap(store.get(suite.id));
+  const now = Date.now();
+  // Only the explicit baseline action can set or replace the baseline.
+  const saved = { ...suite, baseline: existing?.baseline ?? null, createdAt: existing?.createdAt ?? now, updatedAt: now };
+  await wrap(store.put(saved));
+  await done(tx);
+  return saved;
+}
+
+export async function deleteSuite(id: string): Promise<boolean> {
+  const db = await open();
+  const tx = db.transaction(['suites', 'suiteRuns'], 'readwrite');
+  const suites = tx.objectStore('suites');
+  const runs = tx.objectStore('suiteRuns');
+  if (!(await wrap(suites.getKey(id)))) return false;
+  const history = await runsBySuite(runs, id);
+  if (history.some(run => run.state === 'running')) throw new Error('Stop the running suite before deleting it.');
+  suites.delete(id);
+  for (const run of history) runs.delete(run.id);
+  await done(tx);
+  return true;
+}
+
+function pruneSuiteRuns(store: IDBObjectStore, runs: SuiteRun[], baselineRunId?: string) {
+  for (const run of runs.slice(20)) {
+    if (run.id !== baselineRunId && run.state !== 'running') store.delete(run.id);
+  }
+}
+
+/** Claim and persist a run in a single transaction so concurrent starts cannot both send. */
+export async function claimSuiteRun(suiteId: string, requestId: string, create: (suite: Suite) => SuiteRun):
+  Promise<{ run: SuiteRun; suite?: Suite }> {
+  const db = await open();
+  const tx = db.transaction(['suites', 'suiteRuns'], 'readwrite');
+  const suites = tx.objectStore('suites');
+  const suite: Suite | undefined = await wrap(suites.get(suiteId));
+  if (!suite) throw new Error('The suite no longer exists.');
+  const store = tx.objectStore('suiteRuns');
+  const runs = await runsBySuite(store, suiteId);
+  const existing = runs.find(run => run.requestId === requestId) ?? runs.find(run => run.state === 'running');
+  if (existing) return { run: existing };
+  if (!suite.steps.length) throw new Error('Add a GET step before running the suite.');
+  const run = create(suite);
+  store.add(run);
+  pruneSuiteRuns(store, [run, ...runs].sort(byNewestRun), suite.baseline?.runId);
+  await done(tx);
+  return { run, suite };
+}
+
+export async function saveSuiteRun(run: SuiteRun): Promise<void> {
+  const db = await open();
+  const tx = db.transaction(['suites', 'suiteRuns'], 'readwrite');
+  const suite: Suite | undefined = await wrap(tx.objectStore('suites').get(run.suiteId));
+  if (!suite) throw new Error('The suite no longer exists.');
+  const runs = tx.objectStore('suiteRuns');
+  runs.put(run);
+  if (run.state !== 'running') pruneSuiteRuns(runs, await runsBySuite(runs, run.suiteId), suite.baseline?.runId);
+  await done(tx);
+}
+
+export async function setSuiteBaseline(suiteId: string, runId: string): Promise<Suite> {
+  const db = await open();
+  const tx = db.transaction(['suites', 'suiteRuns'], 'readwrite');
+  const suites = tx.objectStore('suites');
+  const runs = tx.objectStore('suiteRuns');
+  const [suite, run] = await Promise.all([
+    wrap(suites.get(suiteId) as IDBRequest<Suite | undefined>),
+    wrap(runs.get(runId) as IDBRequest<SuiteRun | undefined>),
+  ]);
+  if (!suite) throw new Error('The suite no longer exists.');
+  if (!run || run.suiteId !== suite.id || run.state !== 'completed') {
+    throw new Error('Choose a completed run from this suite as the baseline.');
+  }
+  const now = Date.now();
+  const updated = { ...suite, baseline: { runId, setAt: now }, updatedAt: now };
+  suites.put(updated);
+  pruneSuiteRuns(runs, await runsBySuite(runs, suiteId), runId);
+  await done(tx);
+  return updated;
+}
+
+export async function getSuiteComparisonRuns(suiteId: string, runId: string):
+  Promise<{ ref: BaselineRef; baseline: SuiteRun; current: SuiteRun } | null> {
+  const db = await open();
+  const tx = db.transaction(['suites', 'suiteRuns']);
+  const runs = tx.objectStore('suiteRuns');
+  const [suite, current] = await Promise.all([
+    wrap(tx.objectStore('suites').get(suiteId) as IDBRequest<Suite | undefined>),
+    wrap(runs.get(runId) as IDBRequest<SuiteRun | undefined>),
+  ]);
+  if (!suite) throw new Error('The suite no longer exists.');
+  if (!current || current.suiteId !== suite.id) throw new Error('The run does not belong to this suite.');
+  const ref = suite.baseline;
+  if (!ref || ref.runId === runId) return null;
+  const baseline: SuiteRun | undefined = await wrap(runs.get(ref.runId));
+  if (!baseline || baseline.suiteId !== suite.id || baseline.state !== 'completed') {
+    throw new Error('The baseline run is unavailable.');
+  }
+  return { ref, baseline, current };
+}
+
+/** An interrupted worker cannot know whether its last request reached the server. Never replay it. */
+export async function stopOrphanedSuiteRuns(): Promise<void> {
+  const db = await open();
+  const tx = db.transaction('suiteRuns', 'readwrite');
+  const store = tx.objectStore('suiteRuns');
+  const runs: SuiteRun[] = await wrap(store.getAll());
+  for (const run of runs) {
+    if (run.state === 'running') store.put({ ...run, state: 'stopped', endedAt: Date.now() });
+  }
+  await done(tx);
+}

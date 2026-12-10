@@ -6,6 +6,7 @@ import { runner, runnerCommands } from '../runner/routes.js';
 import type { LocalRunInfo } from '../runner/types.js';
 import { summarizePerfRun, summarizeWebSession } from '../summary/index.js';
 import type { ExportScope } from '../summary/types.js';
+import { suiteCommands, suiteRoute } from '../suite/routes.js';
 import { getPerfRun, getScenario, getSessionProfile, listPerfRuns, savePerfRun, saveScenario } from '../store/index.js';
 import { Recorder } from '../capture/recorder.js';
 import type { CaptureCommand, CaptureNotification, CaptureReply } from '../shared/events.js';
@@ -262,6 +263,10 @@ async function perf(message: PerfCommand) {
 }
 
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
+  if (sender.id === chrome.runtime.id && suiteCommands.has(message?.type)) {
+    void suiteRoute(message).then(respond);
+    return true;
+  }
   if (sender.id === chrome.runtime.id && runnerCommands.has(message?.type)) {
     void runner(message).then(respond);
     return true;
