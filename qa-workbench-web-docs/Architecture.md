@@ -179,3 +179,29 @@ Phụ thuộc: M5 dựng trên candidate M4 (m4-api-workspace @ 9f3437e, code e6
 - Sol 6.2: `src/perf/`, `src/summary/`, `src/export/`, store v5 (`scenarios`, `perfRuns`), route background nếu cần, fixture (bổ sung tối thiểu), script smoke engine, test logic, `evidence/M5/core`.
 - Sonnet 5.5: `src/sidepanel/`, test UI và native, `evidence/M5/ui`, `uat/`.
 
+
+## M5-R Local runner: API Workspace → Performance Lab → Run locally (Tao duyệt 2026-12-10)
+
+Mục tiêu: sau một lần setup runner, manual QA chạy lại bài test và đọc kết quả trong extension, không tải plan, không mở terminal, không chọn result file. Đường thủ công (export → chạy ngoài → import) giữ nguyên khi chưa cài runner. Vẫn là M5; M6 chưa mở.
+
+**Contract:** `src/runner/types.ts` (lead). Thay đổi chỉ theo kiểu bổ sung.
+
+**Snapshot request đã gửi (Workspace → Perf).**
+- Workspace giữ `lastSent`: bản sao draft đúng lúc Send thành công (placeholder `{{redacted:x}}` giữ nguyên, giá trị gõ tay không bao giờ nằm trong snapshot) cùng kết quả của lần gửi đó.
+- "Test performance" cạnh kết quả dùng `lastSent`, không dùng draft hiện tại. Ví dụ: capture limit=1, Send limit=2, sửa thành 3 chưa gửi → step là limit=2, panel ghi rõ sửa đổi sau lần gửi không được đưa vào.
+- Chưa có lần gửi nào: mời gửi kiểm tra một lần bằng luồng Send hiện có, hiện kết quả, rồi mới tạo step. Nếu draft hiện tại trùng `lastSent`, dùng lại kết quả, không gửi thừa.
+- Route bổ sung (Sol): `perf.addSentRequest { draft, sourceEventId?, mode: 'new' | 'append' }` → `{ scenario }`. `ScenarioStep.source` thêm `{ kind: 'sent'; eventId?: string }`. Scenario rỗng: `mode 'new'` dùng preset demo 2 VU, ramp-up 2 s, duration 10 s (QA sửa được). Scenario đã có step: panel hỏi Thêm vào scenario hiện tại / Huỷ; không bao giờ ghi đè.
+- Request gốc, draft, saved request và các step đã có không bị sửa.
+
+**Runner (Windows, Native Messaging).**
+- Companion trong `runner/` (Node), host name `com.qaworkbench.runner`; `allowed_origins` chỉ gồm extension ID truyền vào khi setup. `npm run runner:setup -- --extension-id <id> [--jmeter <dir>] [--java <dir>] [--k6 <exe>]`, `npm run runner:uninstall`, `npm run runner:allow -- <origin>` / `runner:disallow`. Đăng ký HKCU cho Chrome (và Chrome for Testing/Chromium nếu cần cho test). Panel hiển thị extension ID và lệnh setup đầy đủ khi chưa kết nối.
+- Quyền `nativeMessaging` là optional permission, xin khi QA bấm Connect runner.
+- Mỗi lời gọi là một `chrome.runtime.sendNativeMessage` (hello/run/status/stop/result). Run chạy trong tiến trình supervisor tách rời, trạng thái nằm trong thư mục run, nên không phụ thuộc vòng đời service worker. Một run hoạt động tại một thời điểm; `requestId` chống tạo hai job khi bấm hai lần.
+- Companion nhận Scenario có cấu trúc, tự sinh plan bằng exporter hiện có, kiểm tra: mọi đích đến (sau khi ghép base URL) nằm trong allow-list (mặc định chỉ loopback: localhost, 127.0.0.0/8, ::1); workload trong giới hạn; đủ secret; engine có sẵn. Không nhận shell command, đường dẫn executable hay script. Engine chạy bằng argument list (không qua shell), có timeout cứng, Stop/timeout dừng cả cây tiến trình.
+- Mỗi run có thư mục riêng dưới `%LOCALAPPDATA%\QAWorkbench\runner\runs\<runId>`; không đọc nhầm result cũ. Secret chỉ đi qua tham số tiến trình engine (`-J` cho JMeter, biến môi trường cho k6), không ghi xuống đĩa; log giữ lại được redact.
+- Output tối thiểu: JMeter không lưu cột URL (save service), k6 bỏ tag `url` (`--system-tags`). Importer bổ sung nhận định dạng tối thiểu này; định dạng mặc định cho import thủ công giữ nguyên. Kiểm tra bằng fake secret trên thư mục run, log, storage và export.
+- Kết quả chuyển theo chunk (giới hạn 1 MB của native messaging), import bằng importer hiện có, lưu thành PerfRun với `local` (runId, engine version, outcome, exit code, partial, targets).
+
+**UX (Sonnet).** Cùng một màn hình trước Run: method, host, route từng step, engine (JMeter mặc định; k6 nếu runner báo có), VU, ramp-up, duration, think time, thresholds, ô nhập secret theo đúng tên (chỉ trong bộ nhớ), danh sách lý do chặn kèm cách sửa, target thực tế (vd `http://[::1]:4713`). "Run locally" → Preparing → Running (Stop) → Analyzing → Completed / Failed / Canceled / Timed out. Kết quả đưa lên đầu: samples, errors, error rate, p95, throughput, threshold vượt kèm expected/actual; tách "engine đã chạy xong" với verdict PASS/FAIL; run dừng hoặc lỗi ghi rõ phạm vi dữ liệu. Giữ Export JSON/Markdown.
+
+**Ngoài phạm vi:** scheduler, cloud/distributed runner, UI record/replay, regression suite, redesign panel. Mọi phép thử tải tự động của agent chỉ chạy trên fixture local.
