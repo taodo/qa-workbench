@@ -1,0 +1,1 @@
+{"type":"window","title":"Run suite (server in the Good state)","say":"Both steps PASS because their checks passed, not because of HTTP 200 alone."}

@@ -1,0 +1,1 @@
+{"site":"http://127.0.0.1:51767","summary":["Suite \"Course API\": GET /courses (Expect HTTP 200, Response is a list) + GET /profile","Good run: 2 PASS, set as baseline","Changed run: 1 new failure, /courses returned an object with HTTP 200","Reset run: Matches baseline · No new failures","Real Chrome, real side panel, real suite core, local synthetic fixture"]}

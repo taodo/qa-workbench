@@ -453,7 +453,7 @@ export function Evidence({ evidence, label = 'Evidence' }: { evidence: StepEvide
   );
 }
 
-export function CheckLine({ check }: { check: CheckResult }) {
+export function CheckLine({ check, step }: { check: CheckResult; step?: StepResult }) {
   return (
     <li className={`suite-check v-${check.verdict}`} data-testid="check-result" data-verdict={check.verdict}>
       <p><strong><span aria-hidden="true">{VERDICT_ICON[check.verdict]}</span> {check.verdict.replace('_', ' ')}</strong> · {check.label}</p>
@@ -461,7 +461,7 @@ export function CheckLine({ check }: { check: CheckResult }) {
         <dt>Expected</dt><dd className="mono">{show(check.expected)}</dd>
         <dt>Actual</dt><dd className="mono">{show(check.actual)}</dd>
       </dl>
-      {check.reason && <p className="hint small">{check.reason}</p>}
+      {check.verdict === 'FAIL' && step ? <p className="small" data-testid="check-sentence">{failureSentence(step, check)}</p> : check.reason && <p className="hint small">{check.reason}</p>}
     </li>
   );
 }
@@ -475,7 +475,7 @@ function RunResult({ suite, run, onSuite, onRunsChanged }: { suite: Suite; run: 
     : run.state === 'stopped' ? `Stopped: ${c.done} of ${c.total} done, ${c['not-run']} not run`
       : problem ? `${c.failed + c.error} of ${c.total} steps failed` : c.passed === c.total ? `All ${c.total} steps passed their checks` : `${c.passed} of ${c.total} steps passed`;
   return (
-    <section className="ws-card suite-result" aria-label="Run result" data-testid="run-result" data-run-state={run.state}>
+    <section className="ws-card suite-result" aria-label="Run result" data-testid="run-result" data-run-state={run.state} data-run-id={run.id}>
       <h3>Result · {stamp(run.startedAt)}{isBaseline ? ' · baseline' : ''}</h3>
       <CompareView suite={suite} run={run} cmp={comparison} onSuite={onSuite} onRunsChanged={onRunsChanged} />
       <p className={`suite-headline ${problem ? 'bad' : run.state === 'completed' && c.passed === c.total ? 'ok' : ''}`} role="status" data-testid="run-headline">{headline}</p>
@@ -492,7 +492,7 @@ function RunResult({ suite, run, onSuite, onRunsChanged }: { suite: Suite; run: 
             <p className="mono wrap small">{s.display.method} {maskText(s.display.url)}{s.http ? ` · HTTP ${s.http.status} · ${Math.round(s.http.durationMs)} ms` : ''}</p>
             {s.error && <p className={s.state === 'blocked' ? 'notice small' : 'error small'}>{s.error.message}</p>}
             {s.state === 'not-run' && <p className="hint small">Not run: {run.state === 'stopped' ? 'the run was stopped before this step.' : 'waiting for its turn.'}</p>}
-            {s.checks.length > 0 && <ul className="suite-check-results">{s.checks.map(k => <CheckLine key={k.checkId} check={k} />)}</ul>}
+            {s.checks.length > 0 && <ul className="suite-check-results">{s.checks.map(k => <CheckLine key={k.checkId} check={k} step={s} />)}</ul>}
             {s.state !== 'not-run' && s.state !== 'blocked' && <Evidence evidence={s.evidence} />}
           </details>
         </li>))}</ol>

@@ -1,0 +1,1 @@
+{"type":"window","title":"Server changed: exactly one new failure","say":"/courses now returns an object but still answers HTTP 200. The check Response is a list fails; /profile still passes."}

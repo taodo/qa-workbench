@@ -73,6 +73,28 @@ $env:K6_NO_USAGE_REPORT = 'true'
 
 Ghi kết quả vào `uat/UAT-result.md`: phần M4 và phần M5 có quyết định riêng.
 
+### G. AR + M6: suite hồi quy API, tự tạo đúng một "New failure" (Course API, cổng 4715)
+
+Không cần DevTools. Một terminal giữ chạy: `npm run build` rồi `node tests/suite-uat-launch.mjs` (in `Suite UAT page: http://localhost:4715/`). Trang có nút **GET /courses**, **GET /profile** và trạng thái **Good / Changed / Reset** (Changed: `/courses` trả object nhưng **vẫn HTTP 200**). Dữ liệu giả, chỉ chạy local. Nếu Windows hỏi firewall cho Node thì bấm **Cancel**.
+
+**Lần đầu (làm một lần, tạo suite và baseline)**
+1. Mở `http://localhost:4715/` trong tab, mở panel, **Start recording**, bấm **GET /courses** rồi **GET /profile** (đợi nội dung hiện ở khung dưới).
+2. Panel → **Timeline** → mở dòng `GET /courses` → **Add to suite**. Kiểm: *Will send: GET http://localhost:4715/courses*; hai check **Expect HTTP 200** và **Response is a list** đã tick; tên suite gợi ý, sửa thành `Course API` → **Save to suite**. Mở dòng `GET /profile` → **Add to suite** → chọn đúng suite `Course API` → **Save to suite**.
+3. Tab **Suites** → **Course API**. Danh sách *What Run suite will send* có đúng 2 request. Bấm **Authorize http://localhost:4715** → **Allow** trong hộp thoại thật của Chrome.
+4. Trên trang fixture bấm **Good** (hoặc **Reset**), rồi **Run suite** (bấm một lần). Kết quả: hai bước **PASS**, mỗi bước có check *Expect HTTP 200* và *Response is a list/object* đều PASS. Bấm **Set as baseline**: header suite ghi **Baseline: <giờ>**.
+
+**Mỗi lần chạy lại (tạo đúng một New failure, rồi quay về)**
+5. Trên trang fixture bấm **Changed**. (Không cần Start/Add lại gì; suite và baseline nằm sẵn trong panel, kể cả sau khi đóng và mở lại panel.)
+6. Panel → **Suites** → **Course API** → **Run suite**. Đầu kết quả phải ghi đúng **1 new failure** và dưới đó **New failure in: GET /courses**. Mở mục đó: *Baseline*: PASS, expected `array`, actual `array`. *This run*: FAIL, expected `array`, actual `object`, *Expected a list, received an object. HTTP 200.* Mở **evidence** của cả hai bên (body `[{"id":1}]` so với `{"items":[]}`). Bước **GET /profile** vẫn PASS (nằm trong *1 unchanged*). Bước đầu của danh sách kết quả hiện **First failure: GET /courses**: HTTP 200 không bao giờ được hiện là PASS.
+7. Bấm **Reset** trên trang fixture → **Run suite** → **Matches baseline · No new failures** (không có nhóm *Fixed*).
+
+**Tuỳ chọn (kiểm nhãn khác)**
+8. *Changed*: ở **Suites** bấm **Edit** trên bước `GET /profile`, thêm Query `v` = `1`, **Save step**, **Run suite** → nhóm **Changed** cho bước đó (lý do: Request changed since the baseline), không phải lỗi. Bỏ query `v` để quay lại.
+9. *Fixed*: bấm **Changed** → Run suite → **Set as baseline** (panel hỏi một lần *Replace the baseline…* → **Replace baseline**) → **Reset** → Run suite → **1 fixed**. Sau đó bấm **Set as baseline** lại trên run Good để trở về trạng thái bước 5-7.
+10. *Stop / double click*: bấm đúp **Run suite**: chỉ một run (fixture nhận mỗi request đúng một lần). **Stop** có ở lúc run đang chạy: các bước chưa tới ghi **NOT RUN** và dòng đầu ghi *Stopped: N of M done, K not run*.
+
+Ghi kết quả (PASS/FAIL và ghi chú) vào `uat/UAT-result.md`.
+
 ---
 
 ## 0. Chuẩn bị

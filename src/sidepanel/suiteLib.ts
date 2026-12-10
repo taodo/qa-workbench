@@ -58,12 +58,17 @@ export const VERDICT_ICON = { PASS: '✓', FAIL: '✗', INCONCLUSIVE: '?', NOT_R
 
 export const show = (v: Json | undefined) => v === undefined ? '—' : typeof v === 'string' ? (v === '' ? '(empty)' : v) : JSON.stringify(v);
 
-/** The plain sentence for a failed check: its reason, plus the HTTP status when the reason does not already say it. */
+const TYPE_WORDS: Record<string, string> = { array: 'a list', object: 'an object', string: 'a string', number: 'a number', boolean: 'a boolean', null: 'null' };
+/** The plain sentence for a failed check, from expected and actual ("Expected a list, received an object. HTTP 200."); the core's reason is the fallback. */
 export function failureSentence(step: StepResult, check: CheckResult): string {
-  const reason = check.reason.trim();
-  const status = step.http ? ` HTTP ${step.http.status}.` : '';
-  const base = reason || `${check.label}: expected ${show(check.expected)}, received ${show(check.actual)}.`;
-  return /HTTP \d{3}/.test(base) || !status ? base : `${base.replace(/\.?$/, '.')}${status}`;
+  const http = step.http ? ` HTTP ${step.http.status}.` : '';
+  const { expected, actual } = check;
+  if (typeof expected === 'string' && typeof actual === 'string' && expected in TYPE_WORDS && actual in TYPE_WORDS) {
+    return `Expected ${TYPE_WORDS[expected]}, received ${TYPE_WORDS[actual]}.${http}`;
+  }
+  if (typeof expected === 'number' && typeof actual === 'number') return `Expected HTTP ${expected}, received HTTP ${actual}.`;
+  const reason = check.reason.trim() || `${check.label}: expected ${show(expected)}, received ${show(actual)}.`;
+  return /HTTP \d{3}/.test(reason) || !http ? reason : `${reason.replace(/\.?$/, '.')}${http}`;
 }
 
 export function firstProblem(run: SuiteRun): { step: StepResult; check: CheckResult | null } | null {

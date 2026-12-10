@@ -67,12 +67,14 @@ function ComparisonCard({ cmp, run }: { cmp: RunComparison; run: SuiteRun }) {
     suiteCall<'suite.getRun'>({ type: 'suite.getRun', runId: cmp.baselineRunId }).then(r => { if (alive) setBaselineRun(r.run); }, () => { if (alive) setLoadFailed(true); });
     return () => { alive = false; };
   }, [cmp.baselineRunId, wantsBaseline]);
+  const newSteps = [...new Set(cmp.items.filter(i => i.label === 'new-failure').map(i => i.stepName))];
   const bad = cmp.counts['new-failure'] > 0;
   const good = !bad && cmp.headline.startsWith('Matches baseline');
   return (
     <section className={`suite-compare ${bad ? 'cmp-bad' : good ? 'cmp-ok' : ''}`} aria-label="Comparison with baseline" data-testid="comparison">
       <h4>Compared with baseline · {stamp(cmp.baselineAt)}</h4>
       <p className="cmp-headline" role="status" data-testid="cmp-headline">{cmp.headline}</p>
+      {newSteps.length > 0 && <p className="bad small" data-testid="cmp-new-steps">New failure in: {newSteps.join(', ')}</p>}
       {COMPARE_ORDER.map(label => {
         const items = cmp.items.filter(i => i.label === label);
         if (!items.length) return null;
@@ -98,12 +100,12 @@ function ItemDetail({ item, run, baselineRun, loadFailed }: { item: CheckCompari
       <div className="cmp-sides">
         <div className="cmp-side" data-testid="cmp-baseline">
           <p><strong>Baseline</strong></p>
-          {item.baseline ? <ul className="suite-check-results"><CheckLine check={item.baseline} /></ul> : <p className="hint small">Not in the baseline run.</p>}
+          {item.baseline ? <ul className="suite-check-results"><CheckLine check={item.baseline} step={baselineStep} /></ul> : <p className="hint small">Not in the baseline run.</p>}
           {item.baseline && (baselineStep ? <Evidence evidence={baselineStep.evidence} label="Baseline evidence" /> : <p className="hint small">{loadFailed ? 'The baseline run could not be loaded.' : 'Loading baseline evidence…'}</p>)}
         </div>
         <div className="cmp-side" data-testid="cmp-current">
           <p><strong>This run</strong></p>
-          {item.current ? <ul className="suite-check-results"><CheckLine check={item.current} /></ul> : <p className="hint small">Not in this run.</p>}
+          {item.current ? <ul className="suite-check-results"><CheckLine check={item.current} step={currentStep} /></ul> : <p className="hint small">Not in this run.</p>}
           {item.current && currentStep && <Evidence evidence={currentStep.evidence} label="This run evidence" />}
         </div>
       </div>

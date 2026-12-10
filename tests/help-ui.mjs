@@ -12,7 +12,7 @@ await mkdir(evidence, { recursive: true });
 const lines = ['# M5-H help UI (Playwright, built extension)', ''];
 const failures = [];
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-const SECTIONS = ['getting-started', 'live-capture', 'assertions', 'findings', 'api-workspace', 'performance-lab', 'export', 'limitations'];
+const SECTIONS = ['getting-started', 'live-capture', 'assertions', 'findings', 'api-workspace', 'performance-lab', 'suites', 'export', 'limitations'];
 const HEADINGS = ['What is this feature?', 'When should a QA use it?', 'How to use it', 'How to read the result', 'Common issues'];
 const server = http.createServer((req, res) => {
   if (req.url.startsWith('/api')) { res.writeHead(200, { 'Content-Type': 'application/json' }).end('{"items":[{"id":1}]}'); return; }
@@ -124,6 +124,16 @@ try {
     assert.equal(external.length, before, `external requests: ${external.slice(before).join(', ')}`);
     return `${imgs.length} images, all decoded (${Math.min(...imgs.map(i => i.w))}-${Math.max(...imgs.map(i => i.w))} px wide), alt text present`;
   });
+  await check('Suites & Baseline: 6-step walkthrough with real screenshots, result table and the panel button opens it', async () => {
+    await guide.goto(helpUrl + '#suites');
+    assert.equal(await guide.locator('#suites #su-how ~ ol.steps').first().locator('> li').count(), 6);
+    const imgs = await guide.locator('#suites figure img').evaluateAll(all => all.map(i => ({ src: i.getAttribute('src'), w: i.naturalWidth, alt: i.alt })));
+    assert.deepEqual(imgs.map(i => i.src), ['img/su-1-add-to-suite.png', 'img/su-2-suite-steps-run.png', 'img/su-3-run-pass.png', 'img/su-4-baseline-set.png', 'img/su-5-new-failure.png', 'img/su-6-matches-baseline.png']);
+    for (const i of imgs) assert.ok(i.w > 0, 'broken image ' + i.src);
+    const text = await guide.locator('#suites').innerText();
+    for (const t of ['Add to suite', 'Run suite', 'Set as baseline', '1 new failure', 'Matches baseline']) assert.ok(text.includes(t), 'missing: ' + t);
+    return '6 steps, 6 images, key terms present';
+  });
   await check('narrow window (360 px): no horizontal overflow in any section; navigation reachable', async () => {
     await guide.setViewportSize({ width: 360, height: 700 });
     for (const id of SECTIONS) {
@@ -133,7 +143,7 @@ try {
     }
     await guide.goto(helpUrl + '#api-workspace'); await guide.screenshot({ path: path.join(evidence, 'help-360-api-workspace.png') });
     await guide.setViewportSize({ width: 1180, height: 800 });
-    return '8 sections fit 360 px';
+    return `${SECTIONS.length} sections fit 360 px`;
   });
   await check('screenshots of the guide pages for the evidence folder', async () => {
     const take = async (hash, selector, name) => {

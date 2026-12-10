@@ -348,7 +348,8 @@ async function runBaselineChecks() {
   await check('M6 E: Changed run shows exactly one New failure first, with baseline vs current expected/actual and both evidence', async () => {
     await outcomes({ 'Course list': 'fail' });
     await runNow();
-    assert.equal(await T('cmp-headline').innerText(), '1 new failure · Course list');
+    assert.equal(await T('cmp-headline').innerText(), '1 new failure');
+    assert.equal(await T('cmp-new-steps').innerText(), 'New failure in: Course list');
     const groups = await panel.locator('[data-testid=cmp-group]').evaluateAll(els => els.map(e => e.dataset.label));
     assert.deepEqual(groups, ['new-failure']);
     assert.match(await T('cmp-unchanged').innerText(), /2 unchanged/);
@@ -363,7 +364,7 @@ async function runBaselineChecks() {
     assert.match(await item.getByTestId('cmp-current').innerText(), /"error":"not a list"/);
     await T('comparison').scrollIntoViewIfNeeded();
     await shotEl(T('run-result'), 'm6-3-new-failure.png', evidenceM6);
-    return 'headline "1 new failure · Course list"; Profile step stays PASS (unchanged)';
+    return 'headline "1 new failure" + "New failure in: Course list"; Profile step stays PASS (unchanged)';
   });
   await check('M6 E: Reset run shows "Matches baseline · No new failures" and no Fixed group', async () => {
     await outcomes({});

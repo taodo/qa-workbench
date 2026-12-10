@@ -21,8 +21,9 @@
   <a href="#findings"><span class="num">4</span>Findings &amp; Bug Reports</a>
   <a href="#api-workspace"><span class="num">5</span>API Workspace</a>
   <a href="#performance-lab"><span class="num">6</span>Performance Lab</a>
-  <a href="#export"><span class="num">7</span>Export Session &amp; Results</a>
-  <a href="#limitations"><span class="num">8</span>Capabilities &amp; Limitations</a>
+  <a href="#suites"><span class="num">7</span>Suites &amp; Baseline</a>
+  <a href="#export"><span class="num">8</span>Export Session &amp; Results</a>
+  <a href="#limitations"><span class="num">9</span>Capabilities &amp; Limitations</a>
 </nav>
 <main class="guide">
 
@@ -383,8 +384,60 @@ Pass each secret with <code>-e &lt;name&gt;="&lt;value&gt;"</code>. k6 may renam
 </section>
 
 <!-- ============================================================ 7 -->
+<section class="guide-section" id="suites">
+<h2>7. Suites &amp; Baseline</h2>
+<p class="lead">Keep a few GET requests, run them again with one click, and see which check passed or failed, and what is new since the run you trust.</p>
+
+<h3 id="su-what">What is this feature?</h3>
+<p>A <strong>suite</strong> is a short list of <strong>GET</strong> requests, each with <strong>checks</strong> in plain words (for example <em>Expect HTTP 200</em> and <em>Response is a list</em>). <span class="ui">Run suite</span> sends each request once, in order, from the extension (no page cookies) and tells you for every check: PASS, FAIL, INCONCLUSIVE, BLOCKED or NOT RUN. An <strong>HTTP 200</strong> alone is never shown as PASS: only the checks decide.</p>
+<p>A <strong>baseline</strong> is a completed run that <em>you</em> choose as "this is how it should look". Later runs are compared with it, so you see what is <em>new</em> instead of re-reading every result.</p>
+
+<h3 id="su-when">When should a QA use it?</h3>
+<p><strong>Example.</strong> The course list API <code>GET /courses</code> must return a list, and <code>GET /profile</code> an object. After each deployment you want to know in a minute whether that is still true. The classic regression: the server still answers <code>HTTP 200</code>, but <code>/courses</code> now returns an object instead of a list. The status looks fine; the check <em>Response is a list</em> fails. Suites are for read-only GETs. Anything that writes data, or a load test, stays in API Workspace and <a href="#performance-lab">Performance Lab</a>.</p>
+
+<h3 id="su-how">How to use it (6 steps)</h3>
+<ol class="steps">
+  <li><strong>Choose a request and click <span class="ui">Add to suite</span>.</strong> Record the page, open the row <code>GET /courses</code> in the Timeline and click <span class="ui">Add to suite</span> (next to <span class="ui">Open in API Workspace</span>). In API Workspace the same button appears under the result after you <span class="ui">Send</span>: it adds the request <em>exactly as it was sent</em>, even if you edited the draft afterwards. Only GET is supported; for any other method the panel says why instead.
+    <figure><img src="img/su-1-add-to-suite.png" alt="Add to suite sheet" width="720"><figcaption>(1) Step name, (2) <span class="ui">Will send: GET …</span>, the exact request (masked values stay masked), (3) suggested checks in words: tick what must always be true, (4) the suite (a suggested name for the first one), (5) <span class="ui">Save to suite</span>. If the sample was not a 2xx, you must confirm the status you expect first. A captured session cookie is flagged: suites send without page cookies.</figcaption></figure>
+    <p>Add a second request the same way (here <code>GET /profile</code>) and pick the same suite.</p></li>
+  <li><strong>Open <span class="ui">Suites</span> and look at what will be sent.</strong> The list under <span class="ui">What Run suite will send</span> is exactly what a run does: each request and its checks. Rename the suite or a step, edit a query or an expected status, or remove a step here. If a request used a masked value (a key or token), a field asks for it: it is used for this run only, held in memory and cleared when the run starts. The first time, click <span class="ui">Authorize &lt;origin&gt;</span> (Chrome asks once).
+    <figure><img src="img/su-2-suite-steps-run.png" alt="Suite steps and Run card" width="720"><figcaption>(1) The steps: request and checks, (2) the origin Run will send to, authorized once, (3) <span class="ui">Run suite</span>.</figcaption></figure></li>
+  <li><strong>Click <span class="ui">Run suite</span> once.</strong> One click is one run; the button is disabled while it runs. <span class="ui">Stop</span> ends the run after the request in flight: the steps not reached show <span class="ui">NOT RUN</span> and the headline says how many were done and how many remain.
+    <figure><img src="img/su-3-run-pass.png" alt="Run result: all steps passed" width="720"><figcaption>(1) Headline, (2) one line per step with its state, (3) <span class="ui">Set as baseline</span> (completed runs only). Open a step to see each check with expected and actual, then the evidence (status, masked headers, body) collapsed.</figcaption></figure></li>
+  <li><strong>Click <span class="ui">Set as baseline</span> on the run you trust.</strong> Nothing becomes a baseline by itself. The suite header then shows <span class="ui">Baseline: &lt;time&gt;</span>. Setting a new baseline later asks once before it replaces the old one.
+    <figure><img src="img/su-4-baseline-set.png" alt="Baseline set" width="720"><figcaption>(1) <span class="ui">Baseline: …</span> in the suite header, (2) this run is the baseline.</figcaption></figure></li>
+  <li><strong>Run again after a change and read the comparison.</strong> At the top of the result: a headline such as <span class="ui">1 new failure</span>, with the step named under it, then the items grouped as <em>New failure</em>, <em>Still failing</em>, <em>Fixed</em>, <em>Changed</em>, <em>Added</em>, <em>Removed</em> and <em>Not compared</em> (with the reason). Open an item to see the baseline and this run side by side: expected, actual and the evidence of both runs.
+    <figure><img src="img/su-5-new-failure.png" alt="Comparison with one new failure" width="720"><figcaption>(1) <span class="ui">1 new failure</span>, (2) the group, (3) baseline: <span class="ui">Response is a list</span> was PASS (actual <code>array</code>), (4) this run: FAIL, actual <code>object</code>, HTTP 200.</figcaption></figure></li>
+  <li><strong>Run again when it is fixed.</strong> <span class="ui">Matches baseline · No new failures</span> means every check that passed in the baseline passes now and nothing changed. A check that failed in the baseline and passes now is <em>Fixed</em>.
+    <figure><img src="img/su-6-matches-baseline.png" alt="Matches baseline" width="720"><figcaption>(1) Matches baseline · No new failures.</figcaption></figure></li>
+</ol>
+
+<h3 id="su-read">How to read the result</h3>
+<table>
+<tr><th>You see</th><th>It means</th></tr>
+<tr><td><span class="verdict-pass">PASS</span></td><td>Every check of the step passed. (The HTTP status is one check, not the verdict.)</td></tr>
+<tr><td><span class="verdict-fail">FAIL</span> / ERROR</td><td>A check failed, or no response arrived (timeout, network error). The first failure and its reason are shown first, for example <em>Expected a list, received an object. HTTP 200.</em></td></tr>
+<tr><td><span class="verdict-ne">INCONCLUSIVE</span></td><td>The check could not be decided (for example the body was not readable JSON). Not a pass.</td></tr>
+<tr><td>BLOCKED</td><td>Nothing was sent: the origin is not authorized or a masked value was not filled in.</td></tr>
+<tr><td>NOT RUN</td><td>The step was not reached (the run was stopped).</td></tr>
+<tr><td>New failure / Still failing / Fixed</td><td>Passed → failed / failed → failed / failed → passed, compared with the baseline.</td></tr>
+<tr><td>Changed</td><td>You edited the step's request or check since the baseline, so the two results are not like for like. It is not a failure.</td></tr>
+<tr><td>Added / Removed / Not compared</td><td>The step or check exists on one side only, or one side has no PASS/FAIL (for example the run was stopped). The reason is shown.</td></tr>
+</table>
+
+<h3 id="su-issues">Common issues</h3>
+<ul>
+<li><strong>Run suite is disabled.</strong> A masked value is missing, an origin is not authorized yet, or the suite has no steps. The line under the button says which.</li>
+<li><strong>401 or a different answer than in the page.</strong> Suites send without the page's cookies. If the request relied on a session cookie, the step carries a warning; add the credential as a header in API Workspace first.</li>
+<li><strong>A POST or other write request has no Add to suite.</strong> Suites are GET-only on purpose.</li>
+<li><strong>Your secrets.</strong> A value typed for a run is never saved in the suite, the run, the baseline or an export. Evidence shows masked headers and bodies.</li>
+<li><strong>The suite survives Clear and Start new session.</strong> Suites, runs and the baseline are stored separately from the capture.</li>
+</ul>
+</section>
+
+<!-- ============================================================ 8 -->
 <section class="guide-section" id="export">
-<h2>7. Export Session &amp; Results</h2>
+<h2>8. Export Session &amp; Results</h2>
 <p class="lead">Save what you found as text you can attach to a ticket or share. Exports omit the values you typed for Send and mask recognized sensitive data, but you should still read an export before sharing it.</p>
 
 <h3 id="ex-what">What is this feature?</h3>
@@ -416,9 +469,9 @@ Pass each secret with <code>-e &lt;name&gt;="&lt;value&gt;"</code>. k6 may renam
 </ul>
 </section>
 
-<!-- ============================================================ 8 -->
+<!-- ============================================================ 9 -->
 <section class="guide-section" id="limitations">
-<h2>8. Current Capabilities &amp; Limitations</h2>
+<h2>9. Current Capabilities &amp; Limitations</h2>
 <p class="lead">What QA Workbench does automatically today, what it does not do yet, and how to read "no issues".</p>
 
 <h3 id="cl-what">What is this feature?</h3>
@@ -429,6 +482,7 @@ Pass each secret with <code>-e &lt;name&gt;="&lt;value&gt;"</code>. k6 may renam
 <tr><td><strong>Automatic technical error detection</strong></td><td>HTTP 4xx and 5xx, network failures (not counting canceled requests), console errors and uncaught exceptions are found without any setup.</td></tr>
 <tr><td><strong>Automatic assertion evaluation during capture</strong></td><td>With a Capture profile selected before Start, matching responses get PASS, FAIL or INCONCLUSIVE as they arrive.</td></tr>
 <tr><td><strong>Automatic issue grouping and summary</strong></td><td>After Stop (or after an interruption, or after a result import) repeated problems are grouped, with links to evidence, "not defects" and which checks ran.</td></tr>
+<tr><td><strong>Suite runs and baseline comparison</strong></td><td>One click sends the GET requests of a suite and evaluates your checks. Against a baseline you set, the result shows what is new, fixed or changed.</td></tr>
 <tr><td><strong>Performance plan generation</strong></td><td>A scenario becomes a JMeter <code>.jmx</code> plan or a k6 script, with the command to run it. The load itself is generated by JMeter or k6.</td></tr>
 <tr><td><strong>Automatic threshold evaluation after result import</strong></td><td>Imported JMeter or k6 results are scored against your p95 and error-rate thresholds.</td></tr>
 </table>
@@ -453,7 +507,7 @@ Pass each secret with <code>-e &lt;name&gt;="&lt;value&gt;"</code>. k6 may renam
 <div class="callout bad"><strong>Unavailable</strong>
 <ul>
 <li><strong>UI record and replay</strong> (recording clicks and replaying a browser session).</li>
-<li><strong>Automated API test-suite execution</strong> (running many saved requests with assertions as a suite).</li>
+<li><strong>Write requests, data-driven or chained steps in suites.</strong> A suite runs plain GET requests, one by one, with checks you pick (see <a href="#suites">Suites &amp; Baseline</a>). POST/PUT/PATCH/DELETE, loops over data, and load inside a suite are not available.</li>
 <li><strong>Scheduled execution</strong> (running anything on a timer).</li>
 <li>Cloud or distributed load generation, WebSocket frame capture and AI-assisted investigation.</li>
 </ul></div>

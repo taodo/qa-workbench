@@ -14,7 +14,7 @@ export const suiteStubScript = base => `(() => {
   const verdictFor = (check, outcome) => {
     const bad = outcome === 'fail';
     if (check.kind === 'status') return { checkId: check.id, label: check.label, checkFingerprint: JSON.stringify(['s', check.values]), verdict: 'PASS', expected: check.values[0], actual: check.values[0], reason: 'HTTP ' + check.values[0] };
-    if (bad) return { checkId: check.id, label: check.label, checkFingerprint: JSON.stringify(['t', check.path, check.type]), verdict: 'FAIL', expected: check.type, actual: check.type === 'array' ? 'object' : 'array', reason: 'Expected a list, received an object. HTTP 200.' };
+    if (bad) return { checkId: check.id, label: check.label, checkFingerprint: JSON.stringify(['t', check.path, check.type]), verdict: 'FAIL', expected: check.type, actual: check.type === 'array' ? 'object' : 'array', reason: 'Unexpected field type. HTTP 200.' };
     if (outcome === 'inconclusive') return { checkId: check.id, label: check.label, checkFingerprint: JSON.stringify(['t', check.path, check.type]), verdict: 'INCONCLUSIVE', expected: check.type, actual: null, reason: 'The body could not be read as JSON.' };
     return { checkId: check.id, label: check.label, checkFingerprint: JSON.stringify(['t', check.path, check.type]), verdict: 'PASS', expected: check.type, actual: check.type, reason: '' };
   };
@@ -49,7 +49,7 @@ export const suiteStubScript = base => `(() => {
     const names = { 'new-failure': 'new failure', 'still-failing': 'still failing', fixed: 'fixed', changed: 'changed', added: 'added', removed: 'removed', 'not-compared': 'not compared' };
     const parts = Object.keys(names).filter(k => counts[k]).map(k => counts[k] + ' ' + names[k] + (k === 'new-failure' && counts[k] > 1 ? 's' : ''));
     const first = items.find(i => i.label === 'new-failure');
-    const headline = parts.length ? parts.join(' · ') + (first ? ' · ' + first.stepName : '') : 'Matches baseline · No new failures';
+    const headline = parts.length ? parts.join(' · ') : 'Matches baseline · No new failures';
     return { suiteId: suite.id, baselineRunId: base.id, baselineAt: suite.baseline.setAt, currentRunId: cur.id, items, counts, headline };
   };
   const handle = async m => {
