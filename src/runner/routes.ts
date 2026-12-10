@@ -13,8 +13,11 @@ const failure = (code: RunnerErrorCode, message: string): RunnerFailure => ({ ok
 const active = (state: RunStatus['state']) => state === 'preparing' || state === 'running';
 
 async function native<T>(payload: Payload<RunnerRequest>): Promise<T | RunnerFailure> {
-  if (!await chrome.permissions.contains({ permissions: ['nativeMessaging'] })) {
-    return failure('permission-missing', 'Choose Connect runner to grant Native Messaging permission.');
+  // nativeMessaging is a required permission (lead, 2026-12-10): Chrome does not expose sendNativeMessage to an
+  // already-running service worker after an optional grant, so a runtime grant could not work until a restart.
+  if (typeof chrome.runtime.sendNativeMessage !== 'function' ||
+      !await chrome.permissions.contains({ permissions: ['nativeMessaging'] })) {
+    return failure('permission-missing', 'Native Messaging is not available to the extension. Reload QA Workbench in chrome://extensions, then Check again.');
   }
   return new Promise(resolve => {
     chrome.runtime.sendNativeMessage(RUNNER_HOST_NAME, { ...payload, protocol: RUNNER_PROTOCOL_VERSION },

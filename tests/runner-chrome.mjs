@@ -58,11 +58,8 @@ try {
   await cp('dist', extension, { recursive: true });
   const path = join(extension, 'manifest.json');
   const manifest = JSON.parse(await readFile(path, 'utf8'));
-  assert.ok(manifest.optional_permissions.includes('nativeMessaging'));
-  // Exercise the real Chrome pipes without depending on user interaction with the permission dialog.
-  manifest.optional_permissions = manifest.optional_permissions.filter(name => name !== 'nativeMessaging');
-  manifest.permissions.push('nativeMessaging');
-  await writeFile(path, JSON.stringify(manifest));
+  // nativeMessaging is a required permission in the production manifest; the copy is used unchanged.
+  assert.ok(manifest.permissions.includes('nativeMessaging'));
   context = await launch();
   let connection = await control(context);
   const cdp = await context.newCDPSession(connection.page);

@@ -39,7 +39,7 @@ export type PanelRunState = RunState | 'analyzing';
 
 export type RunnerErrorCode =
   | 'not-installed'        // chrome.runtime.lastError: host not found / not allowed
-  | 'permission-missing'   // optional nativeMessaging permission not granted
+  | 'permission-missing'   // nativeMessaging unavailable to the extension (required permission; reload the extension)
   | 'protocol-mismatch'
   | 'engine-unavailable'
   | 'target-not-allowed'
