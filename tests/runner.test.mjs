@@ -65,6 +65,7 @@ test('uses the sanitized sent snapshot and appends without modifying the current
   const fresh = addSentRequest(null, draft, 'new', 'sent-event');
   assert.deepEqual(fresh.steps[0].source, { kind: 'sent', eventId: 'sent-event' });
   assert.deepEqual(fresh.workload, { virtualUsers: 2, rampUpSeconds: 2, durationSeconds: 10 });
+  assert.deepEqual(fresh.thresholds, { p95Ms: 1000, errorRatePct: 5 });
   assert.equal(fresh.steps[0].draft.query[0].value, '2');
   const next = addSentRequest(fresh, draftFor('http://[::1]:4713'), 'append');
   assert.deepEqual(next.steps[0], fresh.steps[0]);

@@ -107,7 +107,8 @@ export function addSentRequest(current: Scenario | null, draft: RequestDraft, mo
   if (mode === 'append' && !current) throw new Error('There is no existing scenario to append to.');
   const incoming = scenarioFromRequests([draft]);
   const scenario = mode === 'new'
-    ? { ...incoming, id: 'default', steps: [], variables: [] }
+    // Demo preset (Tao, 2026-12-10): 2 VU, 2 s ramp-up, 10 s; example thresholds so the first run shows verdicts. All editable.
+    ? { ...incoming, id: 'default', steps: [], variables: [], thresholds: { p95Ms: 1000, errorRatePct: 5 } }
     : { ...current!, steps: [...current!.steps], variables: [...current!.variables] };
   const [step] = incoming.steps;
   if (!step.draft.url || !incoming.baseUrl) throw new Error('The sent request has no valid HTTP(S) URL.');
