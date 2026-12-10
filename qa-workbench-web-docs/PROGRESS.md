@@ -350,3 +350,10 @@ Giữ lịch sử theo thứ tự thời gian. Khi sửa kết luận cũ, thêm
   - Hạn chế M4 trước đó vẫn còn.
 - Trạng thái: M5 + M5-S IMPLEMENTED / TESTED / REVIEWED, **READY FOR HUMAN UAT**. M4 vẫn UAT PENDING. Không UAT_APPROVED, không INTEGRATED, chưa merge, chưa push, M6 chưa mở.
 
+## 2026-12-10 — UAT feedback M5-UX1 + M5-UX2: sẵn sàng UAT tiếp
+- Human evidence của Tao: đổi limit 1 → 2, gửi lại thành công, thấy diff "Added items.1" (PASS chức năng cho ca này); Export JSON/Markdown dùng được. M4/M5 vẫn đang UAT; chưa có quyết định nghiệm thu.
+- M5-UX1: nút Expand/Collapse cạnh tiêu đề Timeline; số dòng Collapsed → Expanded: 400x700 2→10, 400x620 2→8, side panel native 360x655 1→6. Giữ filter, dòng đang mở, vị trí đọc; recording và Stop vẫn hoạt động.
+- M5-UX2: trước Send hiển thị thay đổi so với request gốc (vd "Query limit: 1 → 2"), nút "Send edited request"/"Send request again"; thiếu masked value thì nêu tên cạnh Send kèm link tới đúng ô; sau Send hiển thị kết quả + tóm tắt ("items: 1 → 2 elements") trước headers, phân biệt bản gốc với lần gửi lại, giữ "Detailed differences".
+- Tested code c599a26 (chỉ src/sidepanel), evidence f0974c1. dist sha256 (27 file, sắp theo path, nối nội dung) d79f4b13f00451f125d0d8355adf6a393a48a067aefcce686ff8b797b938fea8, lead đã tính lại và khớp.
+- Test: npm test 56/56, ux-ui 6, workspace-ui 15 (lead đã chạy lại), panel 13, e-ui 5, perf-ui 23, tab-context-ui 7, workspace-e2e 26, perf-e2e 14, native-ux 9, native-m4m5 11. Clip: evidence/M5/ui/ux2-send-flow.gif. Chi tiết: evidence/M5/ui/uat-feedback-ux.md.
+- Giới hạn: khi Expanded, header/summary và các select filter bị ẩn (filter vẫn áp dụng, dòng đếm "X of Y" vẫn hiện); clip là chuỗi 5 khung hình, không phải video liền.
