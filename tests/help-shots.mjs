@@ -197,7 +197,7 @@ try {
   say('import verdicts: ' + verdicts);
   assert.ok(await panel.count('[data-testid=threshold-verdicts] [data-status=FAIL]'), 'the real smoke result has a failed threshold');
   await shot('pl-6-result-fail', { region: ['[data-testid=run-results] h3', '[data-testid=metrics-steps]'], pad: 6,
-    marks: ['[data-testid=metrics-overall]', '[data-testid=threshold-verdicts] [data-status=FAIL]', '[data-testid=threshold-verdicts] [data-status=PASS]', '[data-testid=metrics-steps]'] });
+    marks: ['[data-testid=metrics-overall]', '[data-testid=threshold-verdicts] [data-status=PASS]', '[data-testid=threshold-verdicts] [data-status=FAIL]', '[data-testid=metrics-steps]'] });
   await until('run summary', async () => panel.count('[data-testid=issue-summary]'));
   await panel.clickText('Export Markdown');
   await shot('pl-7-summary', { region: ['[data-testid=issue-summary]', '[data-testid=export-session]'], pad: 6,
