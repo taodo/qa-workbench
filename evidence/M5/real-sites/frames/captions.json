@@ -1,0 +1,92 @@
+[
+  {
+    "file": "01-dummyjson-recording.png",
+    "text": "Real site dummyjson.com, recording this tab only",
+    "hold": 1
+  },
+  {
+    "file": "02-dummyjson-picker.png",
+    "text": "A person picks \"products\" in the \"Try it yourself\" box of the page",
+    "hold": 1
+  },
+  {
+    "file": "03-dummyjson-captured.png",
+    "text": "The page calls GET /products; the Timeline captures it",
+    "hold": 2
+  },
+  {
+    "file": "04-dummyjson-row-open.png",
+    "text": "Request details, then \"Open in API Workspace\"",
+    "hold": 1
+  },
+  {
+    "file": "05-permission-dummyjson.png",
+    "text": "Chrome asks to allow dummyjson.com for re-sending (once per site)",
+    "hold": 2
+  },
+  {
+    "file": "06-dummyjson-edited.png",
+    "text": "Edited limit 3 → 5: shown before sending; button says \"Send edited request\"",
+    "hold": 2
+  },
+  {
+    "file": "07-dummyjson-result.png",
+    "text": "Sent once. HTTP status: 200 → 200 (same) products: 3 → 5 elements limit: 3 → 5",
+    "hold": 3
+  },
+  {
+    "file": "08-dummyjson-blocked.png",
+    "text": "Load on a public site is blocked: runner allows this computer only",
+    "hold": 3
+  },
+  {
+    "file": "09-wikipedia-search.png",
+    "text": "Real site en.wikipedia.org: the search box calls /rest.php/v1/search/title",
+    "hold": 2
+  },
+  {
+    "file": "10-permission-en.png",
+    "text": "Chrome asks to allow en.wikipedia.org for re-sending (once per site)",
+    "hold": 2
+  },
+  {
+    "file": "11-wikipedia-edited.png",
+    "text": "limit 10 → 3 shown before sending",
+    "hold": 2
+  },
+  {
+    "file": "12-wikipedia-result.png",
+    "text": "Sent once. HTTP status: 200 → 200 (same) pages: 10 → 3 elements",
+    "hold": 3
+  },
+  {
+    "file": "13-local-captured.png",
+    "text": "Part C, load test: the project's local test API (never a public site)",
+    "hold": 1
+  },
+  {
+    "file": "14-permission-localhost.png",
+    "text": "Chrome asks to allow localhost:61119 for re-sending (once per site)",
+    "hold": 2
+  },
+  {
+    "file": "15-local-result.png",
+    "text": "Sent once. HTTP status: 200 → 200 (same) items: 1 → 2 elements apiToken: masked or unavailable on one",
+    "hold": 2
+  },
+  {
+    "file": "16-local-prerun.png",
+    "text": "What will run: GET /inventory?limit=2 on localhost, 2 users, 10 s, thresholds",
+    "hold": 3
+  },
+  {
+    "file": "17-local-running.png",
+    "text": "Running locally with JMeter (Stop is available)",
+    "hold": 1
+  },
+  {
+    "file": "18-local-report.png",
+    "text": "Report: Completed, 66 samples, 0 errors, p95 3 ms → PASS",
+    "hold": 4
+  }
+]
