@@ -338,7 +338,7 @@ export function App() {
         </>}
         <button type="button" aria-pressed={view === 'workspace'} data-testid="nav-workspace" onClick={() => setView('workspace')}>API Workspace</button>
         <button type="button" aria-pressed={view === 'perf'} data-testid="nav-perf" onClick={() => setView('perf')}>Performance Lab</button>
-        <HelpButton className="help-link help-nav" section={helpSection}
+        <HelpButton className="help-link help-in-nav" section={helpSection}
           title="Opens the illustrated guide for this view in a new tab. Your recording, filters and drafts stay as they are." />
       </nav>
       {view === 'workspace' && <WorkspaceView target={wsTarget} setTarget={setWsTarget} />}

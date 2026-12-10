@@ -13,6 +13,7 @@ body { font-size: 15px; line-height: 1.55; }
 .help-nav .num { display: inline-block; width: 1.4em; color: inherit; opacity: .75; }
 .help-nav .prio { font-size: 11px; opacity: .8; margin-left: 4px; }
 main.guide { min-width: 0; }
+.guide-section, .guide h3 { scroll-margin-top: 64px; }
 .guide-section { display: none; }
 .guide-section.on { display: block; }
 .guide h2 { font-size: 24px; margin: 0 0 6px; }
