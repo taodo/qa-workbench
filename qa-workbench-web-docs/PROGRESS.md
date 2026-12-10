@@ -379,3 +379,8 @@ Giữ lịch sử theo thứ tự thời gian. Khi sửa kết luận cũ, thêm
 - Lead chạy toàn luồng trên site của Tao: capture GET /api/courses?language=ENG → Workspace sửa ENG → VIE → Send (HTTP 200) → Test performance → bị chặn cho tới khi chạy runner:allow → Run locally JMeter (2 VU, 2 s, 10 s, think 500 ms): 27 request, 0 lỗi, p95 666 ms, PASS; result.jtl 27 dòng HTTP 200. Evidence: evidence/M5/site-run (scenes, report.md; video MP4 dựng bằng scripts/render-video.mjs, không commit vì 44 MB).
 - Lỗi phát hiện: khi đang ghi, App re-render mỗi giây làm effect poll của RunLocal bị huỷ/tạo lại trước khi tick → "Elapsed 0 s" suốt lần chạy. Sửa 64527e3 (callback giữ trong ref); runner-ui thêm kiểm tra đồng hồ ≥ 2 s. npm test 62/62, runner-ui, perf-ui PASS; chạy lại trên site: Elapsed 8 s giữa lần chạy.
 - Tested 64527e3. dist sha256 6772b88409100931510a122d3decebf39979f6c0432007857b80c4e836264a8f. Chưa merge/push; quyết định UAT vẫn của Tao.
+
+## 2026-12-10 — Tích hợp M4 + M5 vào main local (owner approved merge)
+- Tao duyệt merge M4 và M5. Trước merge: ancestry tuyến tính main 42151e4 ≤ m4-api-workspace 9f3437e ≤ m5-performance-lab; working tree sạch. Full native-runner regression sau fix 64527e3: 15/15 trên Chrome thật + runner thật + fixture local (evidence/M5/runner/lead-rerun-native-runner-64527e3.log, dist 6772b884…).
+- main fast-forward: 42151e4 → 9f3437e (M4) → d8bada6 (M5). SHA tích hợp M4: 9f3437e; M4+M5: d8bada6. Quyết định: "owner approved merge". Human UAT từng bước M4/M5 chưa có kết quả ghi riêng → DEFERRED, không ghi UAT_APPROVED. Chưa push.
+- Mở API Regression Automation + M6 Suite Run Compare (phạm vi M6 mới: so sánh run với baseline của suite). Contract ở Architecture.md; nhánh m6-suite-regression từ main.

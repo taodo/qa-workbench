@@ -205,3 +205,88 @@ Mục tiêu: sau một lần setup runner, manual QA chạy lại bài test và 
 **UX (Sonnet).** Cùng một màn hình trước Run: method, host, route từng step, engine (JMeter mặc định; k6 nếu runner báo có), VU, ramp-up, duration, think time, thresholds, ô nhập secret theo đúng tên (chỉ trong bộ nhớ), danh sách lý do chặn kèm cách sửa, target thực tế (vd `http://[::1]:4713`). "Run locally" → Preparing → Running (Stop) → Analyzing → Completed / Failed / Canceled / Timed out. Kết quả đưa lên đầu: samples, errors, error rate, p95, throughput, threshold vượt kèm expected/actual; tách "engine đã chạy xong" với verdict PASS/FAIL; run dừng hoặc lỗi ghi rõ phạm vi dữ liệu. Giữ Export JSON/Markdown.
 
 **Ngoài phạm vi:** scheduler, cloud/distributed runner, UI record/replay, regression suite, redesign panel. Mọi phép thử tải tự động của agent chỉ chạy trên fixture local.
+
+## API Regression Automation + M6 Suite Run Compare (Tao duyệt 2026-12-10)
+
+**Phạm vi.** Mục tiêu: QA lưu vài GET request độc lập thành một suite, chạy lại bằng một nút và đọc check nào đạt hoặc trượt. M6 so sánh run hiện tại với baseline do chính QA chọn cho suite đó. Manual capture chỉ là nguồn để chọn request.
+- V1 chỉ hỗ trợ GET, chạy tuần tự.
+- Không làm: scheduler, CI, DSL, data-driven, POST workflow, record/replay, load trong suite (JMeter/k6 vẫn thuộc Performance Lab), dashboard baseline riêng.
+- Generic cho mọi web API; ví dụ /api/courses chỉ là demo.
+
+**Contract dữ liệu (lead; code: `src/suite/types.ts`, worker chỉ được bổ sung).**
+
+Suite: `{ id, name, steps: SuiteStep[], baseline: BaselineRef | null, createdAt, updatedAt }`
+- `BaselineRef = { runId, setAt }`. Mỗi suite có một baseline đang dùng. Chỉ đổi khi QA bấm Set as baseline trên một run `completed`; không tự lấy run đầu hay run gần nhất.
+
+SuiteStep: `{ id, name, draft: RequestDraft, checks: SuiteCheck[], source, warnings? }`
+- `id` ổn định, không tái sử dụng. Đổi tên hoặc sắp lại thứ tự không đổi `id`.
+- `draft` là snapshot của M4:
+  - từ kết quả Send: đúng request đã gửi, kể cả khi draft bị sửa sau đó;
+  - từ request đã capture hoặc saved request: lấy request tương ứng.
+- Giá trị nhạy cảm giữ dạng `{{redacted:name}}`.
+- `source = { kind: 'sent' | 'captured' | 'saved', eventId?, savedId? }`.
+- `warnings`: `'session-cookie'` khi request gốc có Cookie mà Send (credentials omit) không gửi lại được. Panel giải thích ngay tại bước.
+
+SuiteCheck: `{ id, label } & ({ kind: 'status', values: number[] } | { kind: 'type', path: string[], type: FieldType })`
+- Tái dùng rule `status` và `type` của rule engine hiện có. Path `[]` là root.
+- `label` là câu dễ đọc: "Expect HTTP 200", "Response is a list", "items is a list".
+- Suggest:
+  - Status: response 2xx → `Expect HTTP <status>`, đã chọn. Response không phải 2xx → đề xuất nhưng QA phải xác nhận expected status trước khi lưu.
+  - JSON đọc được → kiểu của root, và các field mảng/object ở cấp một (chưa chọn, trừ root).
+  - Không đề xuất count, ID, timestamp hay giá trị động.
+
+Fingerprint:
+- `requestFingerprint(step)` = JSON ổn định của method, url, query, headers, body (placeholder giữ nguyên).
+- `checkFingerprint(check)` = JSON ổn định của check, bỏ `id` và `label`.
+- Hai fingerprint này được lưu trong kết quả run, dùng để nhận ra Changed.
+
+SuiteRun: `{ id, suiteId, suiteName, requestId, startedAt, endedAt?, state: 'running' | 'completed' | 'stopped', steps: StepResult[] }`
+- Mỗi step của suite có sẵn một `StepResult` theo thứ tự ngay khi run bắt đầu, `state` ban đầu là `'not-run'`.
+
+StepResult: `{ stepId, name, requestFingerprint, display: { method, url }, state, http?: { status, durationMs }, error?: { kind, message }, checks: CheckResult[], evidence }`
+- `state`: `'passed' | 'failed' | 'inconclusive' | 'error' | 'blocked' | 'not-run'`.
+- `evidence`: headers và body đã qua masker M4, cắt theo cap Send; hoặc `null`.
+- Timeout/network-error: step `error`, check status FAIL (actual: "no response: timeout…"), các check JSON INCONCLUSIVE.
+- Blocked (thiếu quyền host, thiếu secret): step `blocked`, không gửi, check không được đánh giá.
+
+CheckResult: `{ checkId, label, checkFingerprint, verdict: 'PASS' | 'FAIL' | 'INCONCLUSIVE' | 'NOT_RUN', expected, actual, reason }`
+- HTTP 200 chỉ chứng minh check status.
+
+So sánh (`compareRuns(baseline, current)` thuần, ghép theo `stepId` + `checkId`):
+
+| Trường hợp | Nhãn |
+|---|---|
+| step chỉ có ở current / chỉ có ở baseline | added / removed |
+| `requestFingerprint` khác | changed (mọi check của step) |
+| `checkFingerprint` khác | changed |
+| check chỉ có ở một bên | added / removed |
+| bên nào cũng chưa có verdict PASS/FAIL (NOT_RUN, INCONCLUSIVE, step blocked/not-run, run stopped) | not-compared, kèm lý do |
+| PASS → FAIL | new-failure |
+| FAIL → FAIL | still-failing |
+| FAIL → PASS | fixed |
+| PASS → PASS | unchanged |
+
+- Headline chỉ đếm nhãn khác 0, theo thứ tự new failure, still failing, fixed, changed, added, removed, not compared. Ví dụ: "1 new failure · 1 still failing · 1 fixed".
+- Không có new failure, still failing, changed, added, removed hay not compared: "Matches baseline · No new failures".
+- Một bước chưa chạy không bao giờ được tính là fixed.
+
+**Thực thi.**
+- Run chạy trong service worker. Mỗi bước gửi đúng một lần qua `sendRequest` của M4: credentials omit, host permission, 30 s, cap 64 KiB.
+- Mỗi suite chỉ có một run đang chạy. `requestId` chống double-click.
+- Một bước FAIL không dừng các bước sau.
+- Stop: bước đang chạy kết thúc hoặc bị huỷ; các bước còn lại giữ `not-run`, run `stopped`.
+- Tiến độ ghi vào IndexedDB sau mỗi bước. Panel đọc qua route.
+- Giá trị secret (`replacements`) đi theo lệnh run, chỉ nằm trong bộ nhớ. Không lưu vào suite, run, baseline hay report.
+
+**Lưu trữ.**
+- IndexedDB v6 thêm store `suites` và `suiteRuns` (index `bySuite`).
+- Giữ 20 run gần nhất mỗi suite, cộng run baseline (không bao giờ bị prune).
+- Không phụ thuộc session capture: Clear hoặc Start mới không xoá suite, run hay baseline.
+
+**Routes:** `suite.list`, `suite.get`, `suite.save`, `suite.delete`, `suite.run`, `suite.stop`, `suite.getRun`, `suite.listRuns`, `suite.setBaseline`, `suite.compare`.
+
+**Phân quyền ghi.**
+- Sol: `src/suite/**` (types.ts chỉ bổ sung), `src/store` (v6), `src/background` (routes `suite.*`), `fixtures/suite.mjs`, tests logic, `evidence/AR/core`, `evidence/M6/core`.
+- Sonnet: `src/sidepanel`, `src/help`, tests UI/native, `evidence/AR/ui`, `evidence/M6/ui`, `uat/`.
+- Lead: TASKS.md, PROGRESS.md, Architecture.md.
+- Fixture `fixtures/suite.mjs`: GET `/courses` (list), GET `/profile` (object). Trạng thái Good / Changed (`/courses` trả object, vẫn HTTP 200) / Reset. Chuyển trạng thái bằng `POST /__state`, chỉ local.
