@@ -3,7 +3,8 @@ import { toolbarIconPixels } from './toolbar-icon.js';
 
 const title = 'Open QA Workbench';
 const popup = 'popup/index.html';
-const defaultIcon = { 16: 'icons/icon-16.png', 32: 'icons/icon-32.png' };
+// Absolute: a relative path resolves against /background/ in the service worker and fails to fetch.
+const defaultIcon = { 16: '/icons/icon-16.png', 32: '/icons/icon-32.png' };
 const frameCount = 12;
 const frameDelay = 1200 / frameCount;
 const minOpacity = 0.56;
