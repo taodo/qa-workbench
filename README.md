@@ -47,7 +47,7 @@ You need Node.js (tested with v24), npm and Chrome. JMeter and k6 are not needed
 3. **Record.** Open `http://127.0.0.1:4716/` and click the QA Workbench icon; the side panel opens (Full panel is the default). Click **Start recording**. Chrome shows a bar saying QA Workbench started debugging this browser; that is how the tab is recorded.
 4. On the page, click **GET /api/orders** three times (the demo server answers HTTP 500), then click **Stop recording** in the panel.
 5. **Read the report.** The panel opens on **Report**: one group **HTTP 500 × 3** for `GET 127.0.0.1:4716/api/orders`, and "Custom assertions did not run" because no capture profile was chosen.
-6. **Investigate.** Click **Investigate failure** on that group. The panel shows *Will send once: GET http://127.0.0.1:4716/api/orders*. The first time, click **Authorize http://127.0.0.1** and **Allow** in Chrome's dialog. Then click **Send once and check**.
+6. **Investigate.** Click **Investigate failure** on that group. The panel shows `Will send once: GET http://127.0.0.1:4716/api/orders`. The first time, click **`Authorize http://127.0.0.1`** and **Allow** in Chrome's dialog. Then click **Send once and check**.
 7. **Result:** **Reproduced**, *1 request sent*, original HTTP 500, this attempt HTTP 500.
 
 To see the other verdicts, use the *Server state* buttons on the page and investigate again: **Recover (HTTP 200)** gives *Not reproduced on this attempt*, **Require login (HTTP 401)** gives *Inconclusive* (blocked by authentication). The full walkthrough, including Lite mode, is in the in-app **How to use** and in section 5c of the [UAT guide](uat/UAT-guide.md).
