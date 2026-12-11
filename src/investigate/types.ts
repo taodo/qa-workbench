@@ -52,6 +52,8 @@ export interface SessionReport {
   summary: IssueSummary;
   groupCount: number;
   occurrenceCount: number;
+  /** Message for a session with no findings. */
+  headline?: string;
   /** e.g. technical checks, profile assertions ("Custom assertions did not run" when no profile). */
   checked: CheckedItem[];
   /** Per group: whether Investigate failure can replay it, and why not. */

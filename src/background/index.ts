@@ -7,11 +7,13 @@ import type { LocalRunInfo } from '../runner/types.js';
 import { summarizePerfRun, summarizeWebSession } from '../summary/index.js';
 import type { ExportScope } from '../summary/types.js';
 import { suiteCommands, suiteRoute } from '../suite/routes.js';
-import { deleteScenario, getPerfRun, getScenario, getSessionProfile, listPerfRuns, listScenarios, savePerfRun, saveScenario } from '../store/index.js';
+import { deleteScenario, getPerfRun, getScenario, listPerfRuns, listScenarios, savePerfRun, saveScenario } from '../store/index.js';
 import { Recorder } from '../capture/recorder.js';
 import { requestRoute } from '../normalize/index.js';
 import { redactText } from '../shared/masking.js';
-import type { PanelIntent, RecordingStatus, UiCommand } from '../investigate/types.js';
+import { findings, planFinding, readWebSession } from '../investigate/plan.js';
+import { sessionReport } from '../investigate/report.js';
+import type { InvestigateCommand, PanelIntent, RecordingStatus, UiCommand } from '../investigate/types.js';
 import type { CaptureCommand, CaptureNotification, CaptureReply } from '../shared/events.js';
 import { clearSession, closeOrphanedSession, listEvents, getCurrentSession, recordEvent,
   getRequestDetail, listSavedRequests, getSavedRequest, saveRequest, deleteSavedRequest } from '../store/index.js';
@@ -262,11 +264,25 @@ const perfCommands = new Set<PerfCommand['type']>([
 
 async function webSession(id: string) {
   await flush();
-  const session = await getCurrentSession();
-  if (!session || session.sessionId !== id || session.state === 'recording') throw new Error('Select a completed web session.');
-  const [rows, profile] = await Promise.all([listEvents(id), getSessionProfile(id)]);
-  if (!rows.length) throw new Error('The web session is no longer available.');
-  return { events: rows.map(row => row.event), profile };
+  return readWebSession(id);
+}
+
+const investigateCommands = new Set<InvestigateCommand['type']>(['report.get', 'investigate.plan']);
+
+async function investigate(message: InvestigateCommand) {
+  try {
+    await ready;
+    await flush();
+    switch (message.type) {
+      case 'report.get': return { ok: true, report: await sessionReport(message.sessionId) };
+      case 'investigate.plan': {
+        const context = findings(await readWebSession(message.sessionId));
+        return { ok: true, plan: (await planFinding(context, message.groupKey)).plan };
+      }
+    }
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : 'The investigation command could not be completed.' };
+  }
 }
 
 async function importedRun(id: string) {
@@ -367,6 +383,10 @@ async function perf(message: PerfCommand) {
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
   if (sender.id === chrome.runtime.id && uiCommands.has(message?.type)) {
     void ui(message).then(respond);
+    return true;
+  }
+  if (sender.id === chrome.runtime.id && investigateCommands.has(message?.type)) {
+    void investigate(message).then(respond);
     return true;
   }
   if (sender.id === chrome.runtime.id && suiteCommands.has(message?.type)) {
