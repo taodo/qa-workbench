@@ -161,14 +161,14 @@ Hai flow là API giả (fixture): D có CORS, E không CORS. Làm lần lượt 
 
 ## 5c. RI: Lite popup + Session report + Investigate failure
 
-Không cần DevTools. Một terminal giữ chạy: `npm run build` rồi `node fixtures/report.mjs` (in `http://127.0.0.1:<cổng>`; dữ liệu giả, chỉ chạy local). Trang có nút **orders** (GET /api/orders → HTTP 500), **items**, **checkout** (POST → 500) và **console**. Bật Chrome với thư mục `dist` rồi **ghim** icon QA Workbench lên thanh công cụ (menu Extensions → ⋮ → Pin).
+Không cần DevTools. Một terminal giữ chạy: `npm run uat:report` (build rồi in `Session report fixture: http://127.0.0.1:4716/`; dữ liệu giả, chỉ chạy local; Ctrl+C để tắt). Trang có nút **GET /api/orders** (mặc định HTTP 500), **GET /api/items**, **POST /api/checkout** (HTTP 500), **Log console error**, và khung *Server state*: **Fail (HTTP 500)**, **Recover (HTTP 200)**, **Require login (HTTP 401)**. Bật Chrome với thư mục `dist` rồi **ghim** icon QA Workbench lên thanh công cụ (menu Extensions → ⋮ → Pin).
 1. Mở trang fixture. Mở panel → **Settings** → **Toolbar click: Quick popup (Lite)**. Đóng panel.
 2. Bấm icon: popup nhỏ ghi **tên tab sẽ ghi** → **Start recording**. Popup đóng, icon có **chấm đỏ**; rê chuột vào icon: "Recording: <tên tab> … click to stop".
-3. Bấm **orders** 3 lần, **checkout**, **console**. Mở tab khác (đang active). Bấm icon: popup vẫn ghi **tab fixture** (không phải tab đang xem) → **Stop recording**.
+3. Bấm **GET /api/orders** 3 lần, **POST /api/checkout**, **Log console error**. Mở tab khác (đang active). Bấm icon: popup vẫn ghi **tab fixture** (không phải tab đang xem) → **Stop recording**.
 4. Panel mở ngay ở **Report** của phiên vừa dừng: tên website, giờ ghi, "N issue groups · M occurrences"; nhóm **HTTP 500 × 3** (GET /api/orders), POST checkout, console error; dòng "Custom assertions did not run".
-5. Nhóm orders → **Investigate failure** → **Authorize origin** (hộp thoại thật của Chrome → Allow) → **Send**: **Reproduced**, "1 request sent". Trang fixture `GET /__count` chỉ tăng đúng **GET /api/orders +1**.
+5. Nhóm orders → **Investigate failure** → **Authorize origin** (hộp thoại thật của Chrome → Allow) → **Send**: **Reproduced**, "1 request sent". Mở `http://127.0.0.1:4716/__count` ở tab khác: **GET /api/orders** chỉ tăng đúng **1** so với trước khi bấm (không có request nào khác từ Investigate).
 6. Nhóm checkout và console → **Investigate failure**: **Not replayed**, "0 requests sent" (POST và console không bao giờ được gửi lại).
-7. Mở `POST /__state` với `{"orders":200}` (hoặc sửa fixture) rồi Investigate lại: **Not reproduced on this attempt**.
+7. Trên trang fixture bấm **Recover (HTTP 200)** rồi Investigate lại nhóm orders: **Not reproduced on this attempt** (1 request). Bấm **Require login (HTTP 401)** rồi Investigate lại: **Inconclusive**, câu giải thích nói replay bị chặn ở xác thực (HTTP 401) còn lỗi gốc là HTTP 500. Bấm **Fail (HTTP 500)** để quay lại **Reproduced**.
 8. Sau khi xem report, icon vẫn mở popup (Lite). Trong popup bấm **Use Full panel**: icon mở panel; Start/Stop trong panel cũng dừng ở Report.
 
 ## 6. Agent KHÔNG kiểm được / giới hạn

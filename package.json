@@ -33,7 +33,8 @@
     "test:report-ui": "npm run build && node tests/report-ui.mjs",
     "test:report-native": "npm run build && node tests/native-report.mjs",
     "render:report-clip": "node tests/native/render-report-clip.mjs",
-    "uat:suite": "node tests/suite-uat-launch.mjs"
+    "uat:suite": "node tests/suite-uat-launch.mjs",
+    "uat:report": "npm run build && node fixtures/report.mjs 4716"
   },
   "devDependencies": {
     "@types/chrome": "0.1.31",

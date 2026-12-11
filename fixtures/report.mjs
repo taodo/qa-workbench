@@ -11,6 +11,11 @@ const page = `<!doctype html>
 <button id="checkout">POST /api/checkout</button>
 <button id="console">Log console error</button>
 <p id="status" role="status"></p>
+<fieldset><legend>Server state for GET /api/orders (UAT)</legend>
+<button id="state-500">Fail (HTTP 500)</button>
+<button id="state-200">Recover (HTTP 200)</button>
+<button id="state-401">Require login (HTTP 401)</button>
+<span id="state" role="status"></span></fieldset>
 <script>
 async function send(method, path) {
   const response = await fetch(path, { method });
@@ -20,10 +25,14 @@ async function send(method, path) {
 document.querySelector('#orders').onclick = () => send('GET', '/api/orders');
 document.querySelector('#items').onclick = () => send('GET', '/api/items');
 document.querySelector('#checkout').onclick = () => send('POST', '/api/checkout');
+for (const code of [500, 200, 401]) document.querySelector('#state-' + code).onclick = async () => {
+  const response = await fetch('/__state', { method: 'POST', body: JSON.stringify({ orders: code }) });
+  document.querySelector('#state').textContent = response.ok ? 'GET /api/orders now answers HTTP ' + code : 'Could not change the state';
+};
 document.querySelector('#console').onclick = () => console.error('Fixture console error');
 </script>`;
 
-export async function start() {
+export async function start(port = 0) {
   let orders = 500;
   const hits = new Map();
   const server = createServer(async (request, response) => {
@@ -79,7 +88,7 @@ export async function start() {
   });
   await new Promise((resolve, reject) => {
     server.once('error', reject);
-    server.listen(0, '127.0.0.1', resolve);
+    server.listen(port, '127.0.0.1', resolve);
   });
   const origin = 'http://127.0.0.1:' + server.address().port;
   return { origin, close: () => new Promise((resolve, reject) => {
@@ -88,6 +97,6 @@ export async function start() {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const fixture = await start();
-  process.stdout.write(fixture.origin + '\n');
+  const fixture = await start(Number(process.argv[2] ?? 0));
+  process.stdout.write('Session report fixture: ' + fixture.origin + '/  (Ctrl+C to stop)\n');
 }
