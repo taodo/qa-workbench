@@ -34,7 +34,9 @@
     "test:report-native": "npm run build && node tests/native-report.mjs",
     "render:report-clip": "node tests/native/render-report-clip.mjs",
     "uat:suite": "node tests/suite-uat-launch.mjs",
-    "uat:report": "npm run build && node fixtures/report.mjs 4716"
+    "uat:report": "npm run build && node fixtures/report.mjs 4716",
+    "test:nav-scroll-ui": "npm run build && node tests/nav-scroll-ui.mjs",
+    "test:icons-native": "npm run build && node tests/native-icons.mjs"
   },
   "devDependencies": {
     "@types/chrome": "0.1.31",

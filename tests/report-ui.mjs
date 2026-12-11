@@ -4,6 +4,7 @@ import { mkdir, mkdtemp, realpath, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { chromium } from 'playwright';
+import { assertDisabled, assertFocusRing, assertHover, assertRecognisable } from './native/button-styles.mjs';
 
 // RI-U2 (+ the panel part of RI-U1): Session report, Investigate failure, mode setting and the finding-card buttons at 360 px.
 // REAL extension build, real recorder and store for the session; the RI worker routes (ui.*, report.*, investigate.*) are STUBBED here
@@ -121,19 +122,26 @@ try {
   await panel.addInitScript(stubScript);
   await panel.goto(origin + 'sidepanel/index.html?tabId=' + tabId);
 
-  await check('M1 Settings: Toolbar click Full / Lite, shown with its meaning, sent as ui.setMode, switches back', async () => {
-    await T('settings').locator('summary').click();
+  await check('M1 Mode choice under the title: two radios (Full panel / Quick popup (Lite)), one click, one set only, hint line, no Settings disclosure; Lite then Full sent as ui.setMode; kept after reload', async () => {
     await panel.waitForFunction(() => document.querySelector('[data-testid=mode-full]')?.checked === true);
+    assert.equal(await panel.locator('input[type=radio]').count(), 2, 'exactly one radio set in the whole panel');
+    assert.equal(await T('settings').count(), 0, 'no Settings disclosure');
+    const place = await panel.evaluate(() => { const h = document.querySelector('h1').getBoundingClientRect(), r = document.querySelector('[data-testid=mode-choice]').getBoundingClientRect(), hint = document.querySelector('[data-testid=mode-hint]').getBoundingClientRect(); return { h1: h.bottom, radios: [r.top, r.bottom], hint: hint.top, right: Math.max(r.right, hint.right) }; });
+    assert.ok(place.radios[0] >= place.h1 - 2 && place.radios[0] - place.h1 < 40, `radios right under the title ${JSON.stringify(place)}`);
+    assert.ok(place.hint >= place.radios[1] - 2 && place.hint - place.radios[1] < 12, 'the hint is directly under the radios');
+    assert.ok(place.right <= 360, 'wraps inside 360 px');
+    assert.equal((await T('mode-hint').innerText()).trim(), 'You can close the full panel while recording.');
+    assert.deepEqual(await panel.locator('[data-testid=mode-choice] label').allInnerTexts(), ['Full panel', 'Quick popup (Lite)']);
     await T('mode-lite').check();
     assert.deepEqual((await calls('ui.setMode')).map(c => c.mode), ['lite']);
-    assert.match(await T('settings').innerText(), /Quick popup \(Lite\)/);
-    await shot('01-settings-lite.png');
+    await shot('01-mode-choice-lite.png');
     await T('mode-full').check();
     assert.deepEqual((await calls('ui.setMode')).map(c => c.mode), ['lite', 'full']);
+    await T('mode-lite').check();
     await panel.reload();
-    await T('settings').locator('summary').click();
-    await panel.waitForFunction(() => document.querySelector('[data-testid=mode-full]')?.checked === true);
-    return 'two radios with their meaning; Lite then Full sent as ui.setMode';
+    await panel.waitForFunction(() => document.querySelector('[data-testid=mode-lite]')?.checked === true);
+    await T('mode-full').check();
+    return 'two radios under the title, hint below, one set; Lite and Full sent as ui.setMode; the stored choice is shown after reload';
   });
 
   /* Record a real session with a failing request so the panel has a session */
@@ -304,33 +312,60 @@ try {
     return 'error text + Try again';
   });
 
-  /* ---- Finding-card buttons: hierarchy, contrast, hover, focus ---- */
-  await check('B1 Finding card buttons: clear border on Open in API Workspace; Add to suite readable; hover and :focus-visible differ; 360 px', async () => {
-    await panel.getByRole('button', { name: 'Timeline' }).click();
+  /* ---- Finding-card buttons: recognisable before hover, one primary, hover without layout shift, focus ring, disabled ---- */
+  await check('B1 Report finding card: Investigate failure (the one primary), View timeline, Open evidence, Copy report, Open in API Workspace, Add to suite are recognisable before hover (text >= 4.5:1, border >= 3:1, fill differs); hover changes colour only; focus ring; Send disabled looks disabled', async () => {
+    await panel.evaluate(() => { window.__stub.clean = false; window.__stub.save(); });
+    await sleep(500); await panel.reload();
+    await T('report-group').first().waitFor();
+    const out = [];
+    const g = T('report-group').first();
+    for (const grp of await T('report-group').all()) assert.equal(await grp.locator('button.primary').count(), 1, 'exactly one primary button per finding card');
+    out.push(await assertRecognisable(g.getByTestId('investigate'), 'Investigate failure', 'primary'));
+    out.push(await assertRecognisable(g.getByTestId('view-timeline'), 'View timeline'));
+    out.push(await assertRecognisable(g.getByTestId('open-evidence'), 'Open evidence'));
+    out.push(await assertRecognisable(T('report-copy'), 'Copy report'));
+    const verdict = g.getByTestId('investigate-result');
+    out.push(await assertRecognisable(verdict.getByTestId('inv-open-workspace'), 'Open in API Workspace'));
+    out.push(await assertRecognisable(verdict.getByTestId('inv-add-to-suite'), 'Add to suite'));
+    out.push(await assertHover(panel, g.getByTestId('investigate'), 'Investigate failure'));
+    out.push(await assertHover(panel, g.getByTestId('view-timeline'), 'View timeline'));
+    out.push(await assertHover(panel, verdict.getByTestId('inv-add-to-suite'), 'Add to suite'));
+    out.push(await assertFocusRing(panel, g.getByTestId('view-timeline'), 'View timeline'));
+    await g.getByTestId('investigate').click();
+    await T('inv-send').waitFor();
+    out.push(await assertDisabled(panel, T('inv-send'), T('report-copy'), 'Send (needs a value)'));
+    await shot('08-finding-buttons.png');
+    return out.join('; ');
+  });
+  await check('B2 Timeline row buttons: Open in API Workspace, Take screenshot, Copy report, Add to suite, Map this request (when present) are recognisable and keep their box on hover', async () => {
+    await panel.locator('nav.views').getByRole('button', { name: 'Timeline', exact: true }).click();
     await panel.locator('li[data-kind=network]', { hasText: '/api/orders' }).first().locator('summary').first().click();
     await T('ws-open').first().waitFor();
-    await panel.locator('[data-testid=tl-add-to-suite]').first().waitFor().catch(() => {});
-    const styles = await panel.evaluate(() => {
-      const lum = c => { const [r, g, b] = c.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
-      const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); };
-      const bg = el => { for (let e = el; e; e = e.parentElement) { const c = getComputedStyle(e).backgroundColor; if (!/rgba\(0, 0, 0, 0\)|transparent/.test(c)) return c; } return 'rgb(255,255,255)'; };
-      return [...document.querySelectorAll('li[data-kind=network] button, li[data-kind=network] .suite-add button')].map(b => { const cs = getComputedStyle(b); return { text: b.textContent.trim(), contrast: ratio(cs.color, bg(b)), borderContrast: ratio(cs.borderTopColor, bg(b)) }; });
-    });
-    const by = t => styles.find(s => s.text === t);
-    assert.ok(by('Open in API Workspace'), JSON.stringify(styles));
-    for (const t of ['Open in API Workspace', 'Add to suite']) { const s = by(t); if (s) assert.ok(s.contrast >= 4.5, `${t} text contrast ${s.contrast.toFixed(2)}`); }
-    assert.ok(by('Open in API Workspace').borderContrast >= 3, `border contrast ${by('Open in API Workspace').borderContrast.toFixed(2)}`);
-    const btn = panel.locator('[data-testid=ws-open]').first();
-    const before = await btn.evaluate(b => getComputedStyle(b).backgroundColor);
-    await btn.hover();
-    assert.notEqual(before, await btn.evaluate(b => getComputedStyle(b).backgroundColor), 'hover changes the background');
-    await panel.keyboard.press('Tab');
-    await btn.focus();
-    assert.equal(await btn.evaluate(b => b.matches(':focus-visible')), true);
-    assert.match(await btn.evaluate(b => getComputedStyle(b).outlineStyle), /solid/);
-    await btn.scrollIntoViewIfNeeded();
-    await shot('08-finding-buttons.png');
-    return styles.map(s => `${s.text}: text ${s.contrast.toFixed(1)}:1, border ${s.borderContrast.toFixed(1)}:1`).join('; ');
+    const row = panel.locator('li[data-kind=network]', { hasText: '/api/orders' }).first();
+    const out = [];
+    for (const name of ['Open in API Workspace', 'Take screenshot', 'Copy report', 'Add to suite', 'Map this request']) {
+      const b = row.getByRole('button', { name, exact: true }).first();
+      if (!(await b.count())) { out.push(`${name}: not on this row`); continue; }
+      out.push(await assertRecognisable(b, name));
+      out.push(await assertHover(panel, b, name));
+    }
+    assert.ok(out.filter(x => /text \d/.test(x)).length >= 3, out.join('; '));
+    await row.scrollIntoViewIfNeeded();
+    await shot('09-row-buttons.png');
+    return out.join('; ');
+  });
+  await check('B3 Dark theme: the same buttons keep text >= 4.5:1 and border >= 3:1, hover changes colour only', async () => {
+    await panel.emulateMedia({ colorScheme: 'dark' }); await sleep(400);
+    const row = panel.locator('li[data-kind=network]', { hasText: '/api/orders' }).first();
+    const out = [];
+    for (const name of ['Open in API Workspace', 'Take screenshot', 'Copy report', 'Add to suite']) {
+      const b = row.getByRole('button', { name, exact: true }).first();
+      out.push(await assertRecognisable(b, name)); out.push(await assertHover(panel, b, name));
+    }
+    await row.scrollIntoViewIfNeeded();
+    await shot('10-row-buttons-dark.png');
+    await panel.emulateMedia({ colorScheme: 'light' });
+    return out.join('; ');
   });
 } finally {
   await writeFile(path.join(evidence, 'report-ui.md'), lines.join('\n') + '\n');

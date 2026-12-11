@@ -18,7 +18,7 @@ const intro = { type: 'title', title: 'QA Workbench: Lite mode, session report, 
   'Investigate failure: one safe GET, and a plain verdict'], sub: `Recorded ${new Date().toISOString().slice(0, 10)} · real Chrome · real toolbar, popup and side panel · local synthetic fixture (${facts.site})` };
 const outro = { type: 'title', title: 'Summary', lines: facts.summary ?? [], sub: 'Investigate sends at most one GET request, only after you authorize the website. Values you type for a replay are never stored.' };
 const all = [intro, ...scenes, outro];
-const durationOf = s => s.type === 'title' ? 7 : Math.min(9, Math.max(4.5, 2.2 + (s.say ?? '').length * 0.045));
+const durationOf = s => s.type === 'title' ? 7 : s.type === 'frames' ? Math.max(6, (s.count ?? 0) / (s.fps ?? 8) + 2.5) : s.type === 'switch' ? 1.4 + (s.count ?? 0) / (s.fps ?? 8) + 3.5 : Math.min(9, Math.max(4.5, 2.2 + (s.say ?? '').length * 0.045));
 let t = 0; for (const s of all) { s.start = t; s.dur = durationOf(s); t += s.dur; }
 const total = t;
 console.log(`${all.length} scenes, ${total.toFixed(1)} s`);
@@ -40,6 +40,10 @@ const encoded = await page.evaluate(async ({ all, total }) => {
   for (const s of all) {
     if (s.type === 'split') { s.pageImg = await load(`/${s.id}/page.png`); s.panelImg = await load(`/${s.id}/panel.png`); }
     if (s.type === 'window') s.winImg = await load(`/${s.id}/window.png`);
+    if (s.type === 'frames' || s.type === 'switch') {
+      s.imgs = []; for (let i = 0; i < s.count; i++) s.imgs.push(await load(`/${s.id}/f-${String(i).padStart(2, '0')}.png`));
+      if (s.type === 'switch') s.beforeImg = await load(`/${s.id}/before.png`);
+    }
   }
   const steps = all.filter(s => s.type !== 'title');
   const BG = '#0f172a', CARD = '#111827', ACCENT = '#f43f5e', TEXT = '#f8fafc', MUTED = '#94a3b8';
@@ -78,6 +82,26 @@ const encoded = await page.evaluate(async ({ all, total }) => {
     const img = s.winImg, ih = img.height > 1050 ? Math.round(img.height * 1015 / 1100) : img.height, top = 200, H = 1080 - top - 40, k = Math.min(1824 / img.width, H / ih);
     shadowImg(img, 0, 0, img.width, ih, (1920 - img.width * k) / 2, top, img.width * k, ih * k);
   }
+  // The toolbar icon at 1:1 pixels, zoomed with hard pixel edges (no smoothing), looping through the captured frames.
+  function drawFrames(s, time) {
+    const idx = Math.floor((time - s.start) * s.fps) % s.imgs.length, img = s.imgs[idx], k = s.zoom ?? 8;
+    const w = img.width * k, h = img.height * k, x = (1920 - w) / 2, y = 260;
+    g.save(); g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 30; g.fillStyle = '#fff'; g.fillRect(x, y, w, h); g.restore();
+    g.imageSmoothingEnabled = false; g.drawImage(img, x, y, w, h); g.imageSmoothingEnabled = true;
+    g.fillStyle = MUTED; g.font = '600 24px Segoe UI'; g.textAlign = 'center';
+    g.fillText(`Real toolbar, ${img.width} × ${img.height} px area at 1:1, shown ${k}× · frame ${idx + 1} / ${s.imgs.length}`, 960, y + h + 44); g.textAlign = 'left';
+  }
+  // Before the click (left, still) and the panel right after it (right, animated): the chosen section is shown, the panel does not jump.
+  function drawSwitch(s, time) {
+    const t = time - s.start, H = 1080 - 200 - 60, img0 = s.beforeImg;
+    const idx = t < 1.4 ? -1 : Math.min(s.imgs.length - 1, Math.floor((t - 1.4) * s.fps)), after = idx < 0 ? img0 : s.imgs[idx];
+    const k = H / img0.height, w = img0.width * k;
+    for (const [i, img, label] of [[0, img0, 'Before the click: scrolled down in the report'], [1, after, idx < 0 ? 'Click: View timeline' : 'After the click: the Timeline starts below the status strip']]) {
+      const x = i === 0 ? 960 - 60 - w : 960 + 60;
+      shadowImg(img, 0, 0, img.width, img.height, x, 200, w, H);
+      g.fillStyle = MUTED; g.font = '600 22px Segoe UI'; g.textAlign = i === 0 ? 'right' : 'left'; g.fillText(label, i === 0 ? x + w : x, 192); g.textAlign = 'left';
+    }
+  }
   function drawCard(s) {
     const x = 160, y = 250, w = 1600, h = 600;
     g.fillStyle = '#020617'; rr(x, y, w, h, 18); g.fill(); g.strokeStyle = '#334155'; g.lineWidth = 2; g.stroke();
@@ -95,7 +119,7 @@ const encoded = await page.evaluate(async ({ all, total }) => {
   }
   function drawScene(s, time) {
     g.fillStyle = BG; g.fillRect(0, 0, 1920, 1080);
-    if (s.type === 'title') drawTitle(s); else { header(s); if (s.type === 'split') drawSplit(s, time); else if (s.type === 'window') drawWindow(s); else drawCard(s); }
+    if (s.type === 'title') drawTitle(s); else { header(s); if (s.type === 'split') drawSplit(s, time); else if (s.type === 'window') drawWindow(s); else if (s.type === 'frames') drawFrames(s, time); else if (s.type === 'switch') drawSwitch(s, time); else drawCard(s); }
   }
   function frame(time) {
     const i = all.findIndex(s => time < s.start + s.dur); const s = all[i === -1 ? all.length - 1 : i];

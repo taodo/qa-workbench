@@ -34,19 +34,10 @@ export function ReportView({ sessionId, onTimeline, onEvidence }: {
   const [results, setResults] = useState<Map<string, InvestigateResult>>(new Map());
   const [copied, setCopied] = useState<string | null>(null);
   const [reloads, setReloads] = useState(0);
-  const top = useRef<HTMLElement>(null);
-  const ready = load.state === 'ready';
-  // The report is the point of Stop: bring it to the top of the panel once it is there.
-  // Back to the very top, so the status strip and the view switch above the report stay in view (scrollIntoView would hide them).
-  useEffect(() => {
-    if (!ready) return;
-    for (let el: HTMLElement | null = top.current; el; el = el.parentElement) el.scrollTop = 0;
-    window.scrollTo(0, 0);
-  }, [ready]);
-
   useEffect(() => {
     let alive = true;
-    setLoad({ state: 'loading' });
+    // A report that is already shown stays on screen while it is read again (no short "Loading…" page that would collapse the scroll position).
+    setLoad(current => current.state === 'ready' && current.report.sessionId === sessionId ? current : { state: 'loading' });
     (async () => {
       // "Finishing…" while Stop is still flushing events, then the report is read once.
       for (let i = 0; i < 100 && alive; i++) {
@@ -87,7 +78,7 @@ export function ReportView({ sessionId, onTimeline, onEvidence }: {
   const site = [report.tab.title, report.tab.host].filter(Boolean).join(' · ') || 'Unknown page';
   const length = report.endedAt ? duration(report.endedAt - report.startedAt) : null;
   return (
-    <section className="report" ref={top} aria-label="Session report" data-testid="report" data-session-id={report.sessionId}>
+    <section className="report" aria-label="Session report" data-testid="report" data-session-id={report.sessionId}>
       <div className="view-head"><h2>Session report</h2><HelpButton section="report" label="How to use the report" /></div>
       <p className="report-site wrap" data-testid="report-site"><strong>{site}</strong></p>
       <p className="hint" data-testid="report-time">Recorded {clock(report.startedAt)}{report.endedAt ? ` – ${clock(report.endedAt)}` : ''}{length ? ` (${length})` : ''}</p>

@@ -1,10 +1,13 @@
 :root {
   --bg: #f7f8fa; --fg: #1b1f24; --muted: #57606a; --line: #d0d7de; --card: #fff;
   --line-strong: #6e7781; --accent: #0b5fff; --accent-fg: #fff; --ok: #1a7f37; --bad: #b42318; --warn: #9a6700;
+  /* Buttons (RI-U6): tinted fill + accent border + dark accent text, clearly different from the panel (#f7f8fa) and the cards (#fff) before any hover. */
+  --btn-bg: #e4edff; --btn-bg-hover: #cfdffd; --btn-border: #0b5fff; --btn-fg: #0a3a94; --btn-primary-hover: #0848c4;
 }
 @media (prefers-color-scheme: dark) {
   :root { --bg: #14171a; --fg: #e6e9ec; --muted: #9aa4af; --line: #2f363d; --card: #1c2025; --line-strong: #8b949e;
-    --accent: #4c8dff; --accent-fg: #0b0d10; --ok: #56d364; --bad: #ff7b72; --warn: #e3b341; }
+    --accent: #4c8dff; --accent-fg: #0b0d10; --ok: #56d364; --bad: #ff7b72; --warn: #e3b341;
+    --btn-bg: #223a66; --btn-bg-hover: #2d4b84; --btn-border: #6ea1ff; --btn-fg: #d6e4ff; --btn-primary-hover: #78a8ff; }
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg);
@@ -21,11 +24,16 @@ h2 { font-size: 13px; margin: 0 0 4px; }
 .facts dt { color: var(--muted); }
 .facts dd { margin: 0; overflow-wrap: anywhere; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
-button { font: inherit; padding: 6px 12px; border: 1px solid var(--line); border-radius: 6px;
-  background: var(--card); color: var(--fg); cursor: pointer; min-height: 32px; }
+button { font: inherit; padding: 6px 12px; border: 1px solid var(--btn-border); border-radius: 6px;
+  background: var(--btn-bg); color: var(--btn-fg); cursor: pointer; min-height: 32px; transition: background-color .12s, border-color .12s; }
+button:hover:not(:disabled):not(.link):not(.group-head):not(.jump):not(.primary):not(.danger):not([aria-pressed="true"]) { background: var(--btn-bg-hover); }
+.jump:hover:not(:disabled) { background: var(--btn-primary-hover); }
 button.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); font-weight: 600; }
-button.danger { border-color: var(--bad); color: var(--bad); }
-button:disabled { opacity: .55; cursor: not-allowed; }
+button.primary:hover:not(:disabled) { background: var(--btn-primary-hover); border-color: var(--btn-primary-hover); }
+button.danger { border-color: var(--bad); color: var(--bad); background: color-mix(in srgb, var(--bad) 8%, var(--card)); }
+button.danger:hover:not(:disabled) { background: color-mix(in srgb, var(--bad) 18%, var(--card)); }
+/* Disabled: flat, muted, no hover, not-allowed cursor (even the primary button loses its fill). */
+button:disabled, button.primary:disabled, button.danger:disabled { background: var(--bg); color: var(--muted); border-color: var(--line); border-style: dashed; cursor: not-allowed; opacity: .8; font-weight: inherit; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .hint, .empty { color: var(--muted); margin: 0; }
 .error { color: var(--bad); margin: 0; font-weight: 600; }
@@ -76,7 +84,8 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 [hidden] { display: none !important; }
 .timeline-host { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .views, .filters { display: flex; flex-wrap: wrap; gap: 6px; }
-button[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); font-weight: 600; }
+button[aria-pressed="true"], button[aria-pressed="true"]:hover:not(:disabled) { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); font-weight: 600; }
+button[aria-pressed="true"]:hover:not(:disabled) { background: var(--btn-primary-hover); border-color: var(--btn-primary-hover); }
 .findings { display: flex; flex-direction: column; flex: 1; min-height: 0; gap: 6px; }
 .counts { margin: 0; overflow-wrap: anywhere; }
 .finding-list { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; }
@@ -111,7 +120,7 @@ button[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg)
 .notice { border: 1px solid var(--warn); border-radius: 6px; padding: 6px 8px; color: var(--fg); }
 .timeline button.map { margin: 2px 0 2px 8px; }
 .editing-profile > .create-list, .editing-profile > .no-match { display: none; }
-.link { border: 0; background: none; padding: 0 2px; min-height: 0; color: var(--accent); text-decoration: underline; }
+.link, .link:disabled { border: 0; background: none; padding: 0 2px; min-height: 0; color: var(--accent); text-decoration: underline; }
 .http { white-space: nowrap; }
 .http-neutral { color: var(--muted); }
 .http-error { color: var(--warn); font-weight: 600; }
@@ -374,19 +383,7 @@ button[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg)
 .suite-origins { display: grid; gap: 4px; }
 .suite-origins p { margin: 0; }
 
-/* ---- Finding card buttons (RI-U2): primary = Investigate failure; normal = clear border; secondary = quiet but readable ---- */
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-.tech-finding button, .timeline li button, .findings-wrap button, .report-group button, .inv-result button, .copy button, .bug button, .suite-add button {
-  border-color: var(--line-strong); background: var(--card); color: var(--fg); transition: background-color .12s, border-color .12s; }
-.tech-finding button:hover:not(:disabled), .timeline li button:hover:not(:disabled), .findings-wrap button:hover:not(:disabled),
-.report-group button:hover:not(:disabled), .inv-result button:hover:not(:disabled), .copy button:hover:not(:disabled), .bug button:hover:not(:disabled),
-.suite-add button:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 10%, var(--card)); border-color: var(--accent); }
-.tech-finding button.primary, .timeline li button.primary, .findings-wrap button.primary, .report-group button.primary, .copy button.primary, .bug button.primary {
-  background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
-.report-group button.primary:hover:not(:disabled), .copy button.primary:hover:not(:disabled), .bug button.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 85%, #000); border-color: var(--accent); }
-.suite-add button, .timeline button.map, .timeline li .suite-add button, .timeline li button.map, .tech-finding .suite-add button, .inv-result .suite-add button { background: transparent; color: var(--accent); border-color: var(--line); font-weight: 600; }
-.tech-finding button:focus-visible, .timeline li button:focus-visible, .findings-wrap button:focus-visible, .report-group button:focus-visible,
-.inv-result button:focus-visible, .copy button:focus-visible, .bug button:focus-visible, .suite-add button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .card-buttons { margin: 6px 0 2px; }
 
 /* ---- Session report ---- */
@@ -414,11 +411,13 @@ button[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg)
 .inv-checks { margin: 0; padding-left: 16px; }
 .inv-facts { margin: 0; }
 
-/* ---- Settings (toolbar click mode) ---- */
-.settings { border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; background: var(--card); }
-.settings summary { cursor: pointer; }
-.mode-choice { border: 0; margin: 4px 0 0; padding: 0; display: grid; gap: 6px; min-width: 0; }
-.mode-choice legend { font-weight: 600; padding: 0; margin-bottom: 2px; }
-.mode-choice label { display: flex; gap: 8px; align-items: flex-start; }
-.mode-choice input { margin-top: 3px; }
+/* ---- Full / Lite choice under the title (RI-U6) ---- */
+.mode-pick { display: grid; gap: 2px; min-width: 0; }
+.mode-choice { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 2px 14px; min-width: 0; }
+.mode-choice label { display: inline-flex; gap: 6px; align-items: center; min-height: 24px; cursor: pointer; }
+.mode-choice input { margin: 0; accent-color: var(--accent); width: 15px; height: 15px; }
+.mode-choice:disabled label { cursor: default; opacity: .7; }
 .inv-result [data-testid="inv-excerpt"] { max-height: 4.2em; overflow: auto; font-size: 12px; }
+
+.brand { display: flex; align-items: center; gap: 6px; }
+.brand .logo { flex: none; width: 20px; height: 20px; }

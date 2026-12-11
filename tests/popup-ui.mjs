@@ -4,6 +4,7 @@ import { mkdir, mkdtemp, realpath, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { chromium } from 'playwright';
+import { assertDisabled, assertFocusRing, assertHover, assertRecognisable } from './native/button-styles.mjs';
 
 // RI-U1: the Lite popup (320 px wide) in the REAL extension build. The popup page is opened as a tab; chrome.tabs.query, chrome.sidePanel.open,
 // window.close and the ui.* worker routes are STUBBED per scenario (init script, only in this test). ui.clear is routed to the real session.clear.
@@ -82,6 +83,9 @@ try {
     assert.equal(await T('popup-use-full').getAttribute('role'), 'switch');
     assert.equal(await T('popup-use-full').getAttribute('aria-checked'), 'false');
     await shot('p1-popup-start.png');
+    lines.push('  - ' + await assertRecognisable(T('popup-start'), 'Start recording', 'primary'));
+    lines.push('  - ' + await assertHover(popup, T('popup-start'), 'Start recording'));
+    lines.push('  - ' + await assertFocusRing(popup, T('popup-start'), 'Start recording'));
     const width = await popup.evaluate(() => document.documentElement.scrollWidth);
     assert.ok(width <= 320, 'no horizontal overflow ' + width);
     return 'tab name, Start enabled, switch, no Clear';
@@ -107,6 +111,7 @@ try {
   await check('P4 A page that cannot be recorded (not http/https): Start is disabled and says what to do', async () => {
     await openPopup({ activeTab: { id: 8, windowId: 3, title: 'New Tab', url: 'chrome://newtab/' }, status: notRecording });
     assert.equal(await T('popup-start').isDisabled(), true);
+    lines.push('  - ' + await assertDisabled(popup, T('popup-start'), null, 'Start recording (no http page)'));
     assert.match(await T('popup-no-http').innerText(), /Open the page you want to test/);
     return 'Start disabled + instruction';
   });
@@ -119,6 +124,8 @@ try {
     assert.doesNotMatch(await T('popup-recorded-tab').innerText(), /Shop checkout/);
     assert.equal(await T('popup-start').count(), 0);
     await shot('p5-popup-recording.png');
+    lines.push('  - ' + await assertRecognisable(T('popup-stop'), 'Stop recording', 'danger'));
+    lines.push('  - ' + await assertHover(popup, T('popup-stop'), 'Stop recording'));
     await T('popup-stop').click();
     await popup.waitForFunction(() => window.__log.some(l => l.what === 'window.close'));
     const l = await log();
@@ -161,6 +168,8 @@ try {
   await check('P8 Stopped session: Clear session asks with the panel wording, then clears through the same session.clear', async () => {
     assert.ok(sessionId, 'seeded a stopped session');
     await openPopup({ activeTab, status: { recording: false, sessionId, tabTitle: 'Shop checkout', host: '127.0.0.1' } });
+    lines.push('  - ' + await assertRecognisable(T('popup-clear'), 'Clear session'));
+    lines.push('  - ' + await assertHover(popup, T('popup-clear'), 'Clear session'));
     await T('popup-clear').click();
     assert.match(await T('popup-confirm-clear').innerText(), /Delete this session and its \d+ events from this browser\?/);
     await shot('p8-popup-confirm-clear.png');
@@ -181,6 +190,20 @@ try {
     assert.equal(l.find(x => x.what === 'ui.setMode').message.mode, 'full');
     assert.ok(l.find(x => x.what === 'sidePanel.open').seq < l.find(x => x.what === 'ui.setMode').seq);
     return 'sidePanel.open → ui.setMode full → close';
+  });
+  await check('P10 Dark theme: Start, Stop and "Use Full panel" stay readable (text >= 4.5:1, border >= 3:1) and hover keeps the box', async () => {
+    const out = [];
+    await openPopup({ activeTab, status: notRecording });
+    await popup.emulateMedia({ colorScheme: 'dark' }); await sleep(400);
+    out.push(await assertRecognisable(T('popup-start'), 'Start recording (dark)', 'primary'));
+    out.push(await assertHover(popup, T('popup-start'), 'Start recording (dark)'));
+    await shot('p10-popup-start-dark.png');
+    await openPopup({ activeTab, status: { recording: true, sessionId: 'sess-dark', tabId: 5, tabTitle: 'Orders admin', host: 'admin.example.test', startedAt: Date.now() - 5000 } });
+    await popup.emulateMedia({ colorScheme: 'dark' }); await sleep(400);
+    out.push(await assertRecognisable(T('popup-stop'), 'Stop recording (dark)', 'danger'));
+    out.push(await assertHover(popup, T('popup-stop'), 'Stop recording (dark)'));
+    await shot('p10-popup-recording-dark.png');
+    return out.join('; ');
   });
 } finally {
   await writeFile(path.join(evidence, 'popup-ui.md'), lines.join('\n') + '\n');

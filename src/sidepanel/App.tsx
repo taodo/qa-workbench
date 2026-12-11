@@ -23,6 +23,7 @@ import type { WorkspaceTarget } from './Workspace.js';
 import { PerfLabView } from './Perf.js';
 import { ReportView } from './Report.js';
 import { ModeSetting } from './ModeSetting.js';
+import { useViewAlign } from './viewScroll.js';
 import { ui } from './reportLib.js';
 import { SuitesOpenContext, SuitesView } from './Suites.js';
 import { ExportBar, IssueSummaryCard, useSummary } from './Summary.js';
@@ -205,6 +206,9 @@ export function App() {
   }, [takeIntent]);
   const lastState = useRef<{ id?: string; state: string }>({ state: 'idle' });
   const [openEvidence, setOpenEvidence] = useState<{ id: string; n: number } | null>(null);
+  // After a view switch the chosen section starts just below the sticky status strip (or stays put when already visible).
+  const panelRef = useRef<HTMLElement>(null);
+  const align = useViewAlign(panelRef, view === 'report' ? `report:${reportId ?? sessionId ?? ''}` : view);
   const ended = !!session && state !== 'recording';
   const helpSection: HelpSection = view === 'report' ? 'report' : view === 'workspace' ? 'api-workspace' : view === 'perf' ? 'performance-lab' : view === 'suites' ? 'suites'
     : !session ? 'getting-started' : view === 'findings' ? 'findings' : 'live-capture';
@@ -240,6 +244,8 @@ export function App() {
   }, []);
 
   useEffect(() => { if (state === 'recording') setConfirmClear(false); }, [state]);
+  // The report exists only for a finished session: a new recording on top of the report view would show an empty body.
+  useEffect(() => { if (state === 'recording' && view === 'report') setView('timeline'); }, [state, view]);
   useEffect(() => {
     const before = lastState.current;
     lastState.current = { id: sessionId, state };
@@ -274,11 +280,15 @@ export function App() {
   useEffect(() => {
     if (!openEvidence || view !== 'timeline') return;
     const timer = setTimeout(() => {
+      align.current.cancel();   // the evidence row is scrolled into view on purpose, below
       const li = [...document.querySelectorAll<HTMLElement>('[data-event-id]')].find(el => el.dataset.eventId === openEvidence.id);
       if (!li) { setEvidenceMissing(openEvidence.id); return; }
       setEvidenceMissing(null);
       const details = li.querySelector('details'); if (details) details.open = true;
       li.scrollIntoView({ block: 'center' });
+      // A tall opened row loses its summary line when centered: bring its top back into the list.
+      const list = li.closest<HTMLElement>('.timeline');
+      if (list) { const lost = list.getBoundingClientRect().top - li.getBoundingClientRect().top; if (lost > 0) list.scrollTop -= lost; }
       li.dataset.evidence = 'true'; setTimeout(() => delete li.dataset.evidence, 4000);
     }, 50);
     return () => clearTimeout(timer);
@@ -296,9 +306,9 @@ export function App() {
     <WorkspaceOpenContext.Provider value={openInWorkspace}>
     <PerfOpenContext.Provider value={openPerf}>
     <SuitesOpenContext.Provider value={openSuites}>
-    <main className={['panel', editor && 'editing-profile', expanded && view === 'timeline' && 'tl-expanded'].filter(Boolean).join(' ')}>
+    <main ref={panelRef} className={['panel', editor && 'editing-profile', expanded && view === 'timeline' && 'tl-expanded'].filter(Boolean).join(' ')}>
       <header className="head">
-        <h1>QA Workbench</h1>
+        <h1 className="brand"><img className="logo" src="../icons/icon-32.png" width="20" height="20" alt="" />QA Workbench</h1>
         <ModeSetting />
         {/* The report opens straight at the findings: the session facts, profile picker and counters stay on the other views. */}
         {view !== 'report' && <>
@@ -583,7 +593,9 @@ function Timeline({ rows, total, filtering, onSample, expanded, onToggleExpanded
     }
     onToggleExpanded();
   };
+  const mounted = useRef(false);
   useLayoutEffect(() => {
+    if (!mounted.current) { mounted.current = true; return; }   // only a real Expand / Collapse moves things; mounting must not scroll the panel
     const el = box.current, kept = anchor.current;
     anchor.current = null;
     if (el && following) el.scrollTop = el.scrollHeight;

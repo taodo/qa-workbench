@@ -5,8 +5,10 @@
 #   -Mode click : click the button named -Name (exact, case-insensitive) anywhere in the Chrome window, popups included
 #   -Mode toolbar : click the PINNED extension button on the toolbar (name starts with -Name, default "QA Workbench")
 #   -Mode hover : rest the mouse on that pinned button for 2 s and save the screen area under the window top (-Height px, default 220) to -Out: shows the tooltip
+#   -Mode burst : capture -Count frames (default 20) every -IntervalMs (default 100) of a -Width x -Height (default 120 x 56) area centred on the pinned button (name starts with -Name), 1:1 pixels, to "<Out>-NN.png".
+#                 The mouse is parked away from the icon first (a hovered button changes colour).
 #   -Height N with -Mode shot : save only the top N pixels of the window (the toolbar strip)
-param([Parameter(Mandatory)][int]$ChromePid, [ValidateSet('action', 'shot', 'dump', 'click', 'toolbar', 'hover')][string]$Mode, [string]$Out, [string]$Name, [int]$Height = 0)
+param([Parameter(Mandatory)][int]$ChromePid, [ValidateSet('action', 'shot', 'dump', 'click', 'toolbar', 'hover', 'burst')][string]$Mode, [string]$Out, [string]$Name, [int]$Height = 0, [int]$Width = 0, [int]$Count = 20, [int]$IntervalMs = 100)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing
 Add-Type @'
@@ -62,6 +64,25 @@ if ($Mode -eq 'click') {
   }
   if (-not $hit) { throw "Button '$Name' not found" }
   ClickEl $hit; "clicked: $Name"; exit 0
+}
+if ($Mode -eq 'burst') {
+  $label = if ($Name) { $Name } else { 'QA Workbench' }
+  $btn = Find $win $label $true
+  if (-not $btn) { throw "Pinned toolbar button '$label' not found (is the extension pinned?)" }
+  $b = $btn.Current.BoundingRectangle; $r = $win.Current.BoundingRectangle
+  $w = if ($Width -gt 0) { $Width } else { 120 }; $h = if ($Height -gt 0) { $Height } else { 56 }
+  $x = [int]($b.X + $b.Width / 2 - $w / 2); $y = [int]($b.Y + $b.Height / 2 - $h / 2)
+  [Mouse]::SetCursorPos([int]($r.X + 200), [int]($r.Y + 500)) | Out-Null
+  Start-Sleep -Milliseconds 500
+  for ($i = 0; $i -lt $Count; $i++) {
+    $bmp = New-Object System.Drawing.Bitmap($w, $h)
+    $g = [System.Drawing.Graphics]::FromImage($bmp)
+    $g.CopyFromScreen($x, $y, 0, 0, $bmp.Size)
+    $bmp.Save(($Out + '-' + $i.ToString('00') + '.png'), [System.Drawing.Imaging.ImageFormat]::Png)
+    $g.Dispose(); $bmp.Dispose()
+    if ($i -lt $Count - 1) { Start-Sleep -Milliseconds $IntervalMs }
+  }
+  "burst: $Count frames of $w x $h at $x,$y (button: $($btn.Current.Name))"; exit 0
 }
 if ($Mode -eq 'toolbar' -or $Mode -eq 'hover') {
   $label = if ($Name) { $Name } else { 'QA Workbench' }

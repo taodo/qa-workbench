@@ -69,7 +69,7 @@ export function Popup() {
 
   return (
     <main className="popup" data-testid="popup" data-recording={recording}>
-      <h1>QA Workbench</h1>
+      <h1 className="brand"><img className="logo" src="../icons/icon-32.png" width="20" height="20" alt="" />QA Workbench</h1>
       {!ready && <p className="hint" role="status">Loading…</p>}
       {ready && recording && (
         <section aria-label="Recording">
