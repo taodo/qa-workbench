@@ -236,7 +236,11 @@ function VerdictCard({ result, group, plan, onEvidence }: { result: InvestigateR
           {excerpt && <><dt>Response</dt><dd className="mono wrap" data-testid="inv-excerpt">{excerpt}</dd></>}
         </>}
       </dl>
-      {result.checks.length > 0 && <ul className="inv-checks" data-testid="inv-checks">{result.checks.map(c => (
+      {result.checks.length > 0 && <ul className="inv-checks" data-testid="inv-checks">{result.checks.map(c => c.checkFingerprint.startsWith('http-class:') ? (
+        // The status-class check asks "same failure as before?": PASS under a red Reproduced reads as a contradiction, so it is worded as that question.
+        <li key={c.checkId} data-verdict={c.verdict} data-testid="inv-same-failure"><strong>Same failure as the original</strong>: {c.verdict === 'PASS' ? 'yes' : 'no'}
+          <span className="hint small wrap"> · HTTP {String(c.actual)}{result.original.status !== undefined ? `, original HTTP ${result.original.status}` : ''}</span></li>
+      ) : (
         <li key={c.checkId} data-verdict={c.verdict}><strong>{c.label}</strong>: {c.verdict}
           <span className="hint small wrap"> · expected {JSON.stringify(c.expected)}, actual {JSON.stringify(c.actual)}{c.reason ? ` · ${c.reason}` : ''}</span></li>))}</ul>}
       <div className="actions card-buttons">

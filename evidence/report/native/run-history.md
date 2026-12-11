@@ -9,3 +9,4 @@ The story failed and then passed on retry in step 11 only. Both outcomes are rec
 | 6 | **11/11 PASS** | After the scroll fix. |
 | 7 | steps 1-10 PASS, **step 11 FAIL** | After the report header was shortened (session facts hidden on the report view) the pointer click on "Start new session" at computed coordinates did not start a session; the screenshot shows the button on screen and the state still "Ended". The Full-path step now clicks Start/Stop through the DOM (it proves Full works, not pointer accuracy; the icon and popup clicks stay real). |
 | 8 | **11/11 PASS** (exit 0) | Final run, the evidence in this folder and the help images come from it. |
+| 9 | **11/11 PASS** (exit 0), first try | RI-U4: status-class check shown as "Same failure as the original: yes · HTTP 500, original HTTP 500" (no PASS under red Reproduced); popup-build helper dropped. report-ui 14/14, popup-ui 9/9, help-ui PASS. |

@@ -6,7 +6,6 @@ import path from 'node:path';
 import { chromium } from 'playwright';
 import { start as startFixture } from '../fixtures/report.mjs';
 import { Cdp, makeUi, sleep, until } from './native/help-lib.mjs';
-import { buildPopup } from './native/popup-build.mjs';
 
 // RI-U3 native story in a REAL Chrome (Chrome for Testing), the real extension build, real side panel and the real Lite popup, the local fixtures/report.mjs.
 //   Lite -> click the toolbar icon -> Start (popup closes) -> test -> switch to ANOTHER tab -> click the icon: the popup names the ORIGINAL tab ->
@@ -21,7 +20,6 @@ for (const dir of [scenesDir, frames]) { try { rmSync(dir, { recursive: true, fo
 for (const dir of [evidence, frames, scenesDir]) mkdirSync(dir, { recursive: true });
 const helpImg = process.env.QAW_HELP_IMG ?? 'src/help/img';
 mkdirSync(helpImg, { recursive: true });
-await buildPopup();
 const PORT = 9354;
 const SECRET_HEADER = 'QAW_FAKE_SECRET_9902';
 
@@ -234,6 +232,8 @@ try {
     await until('verdict', async () => (await verdictOf(index)) !== '', 80);
     const after = await counts();
     assert.equal(await verdictOf(index), 'reproduced');
+    assert.match(await panel.text('[data-testid=inv-checks]'), /Same failure as the original: yes\s*·\s*HTTP 500, original HTTP 500/);
+    assert.doesNotMatch(await panel.text('[data-testid=investigate-result]'), /PASS/);
     assert.equal((after['GET /api/orders'] ?? 0) - (before['GET /api/orders'] ?? 0), 1, 'exactly one more GET /api/orders');
     assert.equal(after['POST /api/checkout'] ?? 0, 0, 'no POST was sent');
     assert.deepEqual(Object.keys(after).filter(k => k !== 'GET /api/orders'), [], 'nothing else reached the fixture: ' + JSON.stringify(after));

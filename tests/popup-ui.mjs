@@ -4,13 +4,11 @@ import { mkdir, mkdtemp, realpath, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { chromium } from 'playwright';
-import { buildPopup } from './native/popup-build.mjs';
 
 // RI-U1: the Lite popup (320 px wide) in the REAL extension build. The popup page is opened as a tab; chrome.tabs.query, chrome.sidePanel.open,
 // window.close and the ui.* worker routes are STUBBED per scenario (init script, only in this test). ui.clear is routed to the real session.clear.
 const evidence = 'evidence/report/ui';
 await mkdir(evidence, { recursive: true });
-await buildPopup();
 const lines = ['# Lite popup UI (Playwright, 320 px, real extension build, stubbed ui.* worker)', ''];
 const failures = [];
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));

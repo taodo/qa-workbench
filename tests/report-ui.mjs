@@ -66,7 +66,7 @@ const stubScript = `(() => {
     const result = (m, over) => ({ id: 'r-' + m.requestId, sessionId: m.sessionId, groupKey: m.groupKey, originalEventId: ordersId, requestId: m.requestId, at: Date.now(), requestsSent: 1, checks: [], ...over });
     s.runs[keys.orders] = m => result(m, { verdict: 'not-reproduced', headline: 'Not reproduced on this attempt', explanation: 'The request returned HTTP 200 this time and the related check passed; the original was HTTP 500.',
       original: { status: 500, summary: 'GET /api/orders returned HTTP 500' }, replay: { status: 200, durationMs: 41, excerpt: '[{"id":1,"token":"[REDACTED]"}]' },
-      checks: [{ checkId: 'status', label: 'HTTP status is not 5xx', checkFingerprint: 'f', verdict: 'PASS', expected: 'not 5xx', actual: 200, reason: '' }] });
+      checks: [{ checkId: 'status', label: 'HTTP status is not 5xx', checkFingerprint: 'http-class:5xx', verdict: 'FAIL', expected: '5xx', actual: 200, reason: '' }] });
     s.runs[keys.note] = m => result(m, { verdict: 'reproduced', headline: 'Reproduced', explanation: 'The response is still an object instead of a list.',
       original: { status: 200, summary: 'GET /api/items: expected an array, got an object' }, replay: { status: 200, durationMs: 30 },
       checks: [{ checkId: 'rule-list', label: 'Response is a list', checkFingerprint: 'g', verdict: 'FAIL', expected: 'an array', actual: 'an object', reason: 'Unexpected field type.' }] });
@@ -211,7 +211,7 @@ try {
     assert.match(await card.getByTestId('inv-original').innerText(), /HTTP 500/);
     assert.match(await card.getByTestId('inv-replay').innerText(), /HTTP 200 · 41 ms/);
     assert.match(await card.getByTestId('inv-excerpt').innerText(), /\[REDACTED\]/);
-    assert.match(await card.getByTestId('inv-checks').innerText(), /HTTP status is not 5xx: PASS/);
+    assert.match(await card.getByTestId('inv-checks').innerText(), /Same failure as the original: no[\s\S]*HTTP 200, original HTTP 500/);
     assert.equal(await card.getByTestId('inv-open-workspace').count(), 1);
     await card.getByTestId('inv-add-to-suite').waitFor();
     await card.scrollIntoViewIfNeeded();
