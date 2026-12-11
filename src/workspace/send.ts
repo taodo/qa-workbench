@@ -19,6 +19,7 @@ interface SendOptions {
   contains?: HasPermission;
   timeoutMs?: number;
   redirect?: RequestRedirect;
+  cache?: RequestCache;
   getOnly?: boolean;
   additionalMaskedValues?: readonly string[];
 }
@@ -85,6 +86,7 @@ export async function sendRequest(command: SendCommand, options: SendOptions = {
       response = await fetchRequest(request.url.href, {
         method: request.method, headers: request.headers.map(({ name, value }): [string, string] => [name, value]),
         body: request.body, credentials: 'omit', redirect: options.redirect ?? 'follow', signal: controller.signal,
+        ...(options.cache ? { cache: options.cache } : {}),
       });
       if (!Number.isInteger(response.status) || response.status < 100 || response.status > 599) throw new Error('Missing HTTP status');
     } catch {

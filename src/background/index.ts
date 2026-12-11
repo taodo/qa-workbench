@@ -13,9 +13,10 @@ import { requestRoute } from '../normalize/index.js';
 import { redactText } from '../shared/masking.js';
 import { findings, planFinding, readWebSession } from '../investigate/plan.js';
 import { sessionReport } from '../investigate/report.js';
+import { runInvestigation } from '../investigate/run.js';
 import type { InvestigateCommand, PanelIntent, RecordingStatus, UiCommand } from '../investigate/types.js';
 import type { CaptureCommand, CaptureNotification, CaptureReply } from '../shared/events.js';
-import { clearSession, closeOrphanedSession, listEvents, getCurrentSession, recordEvent,
+import { clearSession, closeOrphanedSession, listEvents, getCurrentSession, listInvestigations, recordEvent,
   getRequestDetail, listSavedRequests, getSavedRequest, saveRequest, deleteSavedRequest } from '../store/index.js';
 import { getOriginInfo, sendRequest } from '../workspace/send.js';
 import type { RequestDraft, WorkspaceCommand, WorkspaceReply } from '../workspace/types.js';
@@ -267,7 +268,9 @@ async function webSession(id: string) {
   return readWebSession(id);
 }
 
-const investigateCommands = new Set<InvestigateCommand['type']>(['report.get', 'investigate.plan']);
+const investigateCommands = new Set<InvestigateCommand['type']>([
+  'report.get', 'investigate.plan', 'investigate.run', 'investigate.list',
+]);
 
 async function investigate(message: InvestigateCommand) {
   try {
@@ -279,6 +282,8 @@ async function investigate(message: InvestigateCommand) {
         const context = findings(await readWebSession(message.sessionId));
         return { ok: true, plan: (await planFinding(context, message.groupKey)).plan };
       }
+      case 'investigate.run': return { ok: true, result: await runInvestigation(message) };
+      case 'investigate.list': return { ok: true, results: await listInvestigations(message.sessionId) };
     }
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : 'The investigation command could not be completed.' };

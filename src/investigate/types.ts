@@ -108,6 +108,9 @@ export interface InvestigateResult {
   /** One readable sentence, e.g. "Replay was blocked by authentication (HTTP 401); the original failure was HTTP 500." */
   explanation: string;
   requestsSent: 0 | 1;
+  /** Requirements that prevented this attempt from sending. */
+  needsOrigin?: string;
+  needsValues?: string[];
   original: { status?: number; summary: string };
   replay?: { status?: number; durationMs?: number; error?: string; responseRef?: string };
   checks: CheckResult[];

@@ -60,7 +60,7 @@ async function dumpDatabase() {
   }
 }
 
-test('suite v5 to v6 migration preserves records from every existing store', async () => {
+test('suite v5 to v7 migration preserves records from every existing store', async () => {
   const opening = indexedDB.open(DB_NAME, 5);
   opening.onupgradeneeded = () => {
     const db = opening.result;
@@ -88,10 +88,11 @@ test('suite v5 to v6 migration preserves records from every existing store', asy
   old.close();
   assert.deepEqual((await call({ type: 'suite.list' })).suites, []);
   const db = await requestResult(indexedDB.open(DB_NAME));
-  assert.equal(db.version, 6);
+  assert.equal(db.version, 7);
   assert.equal(db.transaction('suiteRuns').objectStore('suiteRuns').index('bySuite').keyPath, 'suiteId');
+  assert.equal(db.transaction('investigations').objectStore('investigations').index('bySession').keyPath, 'sessionId');
   db.close();
-  assert.deepEqual(await dumpDatabase(), { ...expected, suites: [], suiteRuns: [] });
+  assert.deepEqual(await dumpDatabase(), { ...expected, suites: [], suiteRuns: [], investigations: [] });
 });
 
 test('suite runner sends each sequential step once, de-duplicates and continues after FAIL', async t => {

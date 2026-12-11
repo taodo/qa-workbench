@@ -19,6 +19,11 @@ export function requiredPlaceholderNames(draft: RequestDraft): string[] {
   return [...new Set(fields.flatMap(field => [...field.matchAll(placeholderPattern)].map(match => match[1])))];
 }
 
+export function placeholderValue(replacements: PlaceholderValues, name: string): string | undefined {
+  const value = Object.hasOwn(replacements, name) ? replacements[name] : undefined;
+  if (typeof value === 'string' && value.trim() && value.replace(placeholderPattern, '') === value) return value;
+}
+
 export const draftFromDetail: DraftFromDetail = detail => ({
   sourceEventId: detail.eventId, method: detail.method,
   url: 'value' in detail.url ? detail.url.value.split('/').map((segment, index) =>
@@ -45,8 +50,8 @@ export function resolveDraft(draft: RequestDraft, replacements: PlaceholderValue
   const missing = new Set<string>();
   const substitute = (input: string, field: DraftIssue['field'], encode = (value: string) => value) =>
     input.replace(placeholderPattern, (marker, name: string) => {
-      const value = Object.hasOwn(replacements, name) ? replacements[name] : undefined;
-      if (typeof value === 'string' && value.trim() && value.replace(placeholderPattern, '') === value) {
+      const value = placeholderValue(replacements, name);
+      if (value !== undefined) {
         usedValues.add(value);
         return encode(value);
       }

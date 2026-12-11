@@ -1,5 +1,6 @@
 import { normalizeScenario } from '../perf/scenario.js';
 import type { PerfRun, Scenario } from '../perf/types.js';
+import type { InvestigateResult } from '../investigate/types.js';
 import type { Profile } from '../profiles/index.js';
 import { EVENT_VERSION } from '../shared/events.js';
 import type { CaptureEvent, CaptureStatusEvent } from '../shared/events.js';
@@ -48,7 +49,7 @@ let dbPromise: Promise<IDBDatabase> | undefined;
 
 function open(): Promise<IDBDatabase> {
   dbPromise ??= new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, 6);
+    const request = indexedDB.open(DB_NAME, 7);
     request.onupgradeneeded = event => {
       const db = request.result;
       if (event.oldVersion < 1) {
@@ -75,6 +76,9 @@ function open(): Promise<IDBDatabase> {
       if (event.oldVersion < 6) {
         db.createObjectStore('suites', { keyPath: 'id' });
         db.createObjectStore('suiteRuns', { keyPath: 'id' }).createIndex('bySuite', 'suiteId');
+      }
+      if (event.oldVersion < 7) {
+        db.createObjectStore('investigations', { keyPath: 'id' }).createIndex('bySession', 'sessionId');
       }
     };
     request.onsuccess = () => {
@@ -149,7 +153,7 @@ function removeSessionEvents(tx: IDBTransaction, sessionId: string) {
 }
 
 function removeSessionExtras(tx: IDBTransaction, sessionId: string) {
-  for (const name of ['annotations', 'attachments', 'requestDetails']) {
+  for (const name of ['annotations', 'attachments', 'requestDetails', 'investigations']) {
     const store = tx.objectStore(name);
     const request = store.index('bySession').openKeyCursor(IDBKeyRange.only(sessionId));
     request.onsuccess = () => {
@@ -161,6 +165,8 @@ function removeSessionExtras(tx: IDBTransaction, sessionId: string) {
   }
 }
 
+const sessionStores = ['sessions', 'events', 'meta', 'annotations', 'attachments', 'requestDetails', 'investigations'];
+
 function eventUid(event: CaptureEvent): string {
   return event.kind === 'network' ? event.id : crypto.randomUUID();
 }
@@ -168,7 +174,7 @@ function eventUid(event: CaptureEvent): string {
 /** Persist one event. A started status begins the session and replaces any previous one. */
 export async function recordEvent(event: CaptureEvent, detail?: RequestDetail, tab?: SessionMeta['tab']): Promise<void> {
   const db = await open();
-  const tx = db.transaction(['sessions', 'events', 'meta', 'annotations', 'attachments', 'requestDetails'], 'readwrite');
+  const tx = db.transaction(sessionStores, 'readwrite');
   const sessions = tx.objectStore('sessions');
   const meta = tx.objectStore('meta');
   const finished = done(tx);
@@ -260,7 +266,7 @@ export async function setUiState<T extends object>(sessionId: string, patch: Par
 /** Deletes one session's data and unsets it as current. */
 export async function clearSession(sessionId: string): Promise<void> {
   const db = await open();
-  const tx = db.transaction(['sessions', 'events', 'meta', 'annotations', 'attachments', 'requestDetails'], 'readwrite');
+  const tx = db.transaction(sessionStores, 'readwrite');
   const finished = done(tx);
   tx.objectStore('sessions').delete(sessionId);
   removeSessionEvents(tx, sessionId);
@@ -278,6 +284,50 @@ export async function clearSession(sessionId: string): Promise<void> {
 export async function getRequestDetail(eventId: string): Promise<RequestDetail | null> {
   const db = await open();
   return (await wrap(db.transaction('requestDetails').objectStore('requestDetails').get(eventId))) ?? null;
+}
+
+interface StoredInvestigation extends InvestigateResult {
+  /** Other click ids sharing this result because their requests overlapped in flight. */
+  aliases?: string[];
+}
+
+async function investigationsBySession(sessionId: string): Promise<StoredInvestigation[]> {
+  const db = await open();
+  const records = db.transaction('investigations').objectStore('investigations');
+  return wrap(records.index('bySession').getAll(sessionId));
+}
+
+function publicInvestigation({ aliases: _aliases, ...result }: StoredInvestigation): InvestigateResult {
+  return result;
+}
+
+export async function getInvestigation(sessionId: string, groupKey: string, requestId: string) {
+  const rows = await investigationsBySession(sessionId);
+  const row = rows.find(record => record.groupKey === groupKey &&
+    (record.requestId === requestId || record.aliases?.includes(requestId)));
+  return row ? publicInvestigation(row) : null;
+}
+
+export async function listInvestigations(sessionId: string): Promise<InvestigateResult[]> {
+  return (await investigationsBySession(sessionId)).sort((left, right) => right.at - left.at).map(publicInvestigation);
+}
+
+/** Clearing or replacing the session while a replay is in flight cannot resurrect its results. */
+export async function saveInvestigation(result: InvestigateResult, requestId = result.requestId): Promise<void> {
+  const db = await open();
+  const tx = db.transaction(['sessions', 'investigations'], 'readwrite');
+  const finished = done(tx);
+  if (await wrap(tx.objectStore('sessions').getKey(result.sessionId)) !== undefined) {
+    const store = tx.objectStore('investigations');
+    if (requestId === result.requestId) store.put(result);
+    else {
+      const stored = await wrap(store.get(result.id)) as StoredInvestigation | undefined;
+      if (stored && !stored.aliases?.includes(requestId)) {
+        store.put({ ...stored, aliases: [...stored.aliases ?? [], requestId] });
+      }
+    }
+  }
+  await finished;
 }
 
 export async function listSavedRequests(): Promise<SavedRequest[]> {

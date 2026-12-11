@@ -72,7 +72,7 @@ export async function planFinding(context: SessionFindings, groupKey: string): P
     const needsValues = requiredPlaceholderNames(draft);
     const checks = [statusCheck, ...(rule ? [ruleCheck(rule)] : [])];
     return { group, event, rule, plan: { sessionId, groupKey, replayable: true, eventId: event.id, draft, checks,
-      ...(origin.granted ? {} : { needsOrigin: origin.permissionPattern }),
+      ...(origin.granted ? {} : { needsOrigin: origin.permissionPattern.slice(0, -2) }),
       ...(needsValues.length ? { needsValues } : {}),
     } };
   }
