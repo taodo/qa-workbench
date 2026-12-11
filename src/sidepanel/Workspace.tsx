@@ -58,7 +58,7 @@ export function WorkspaceEntry({ event, open }: { event: NetworkEvent; open: (ev
 }
 
 /** A captured request as an Add-to-suite sample: its draft, and the response the QA saw. */
-function capturedSample(detail: RequestDetail): SuiteSample | null {
+export function capturedSample(detail: RequestDetail): SuiteSample | null {
   const r = detail.response;
   const body = r.body.status === 'captured' || r.body.status === 'redacted' ? r.body.value : null;
   const cookie = (detail.headers.status === 'captured' || detail.headers.status === 'redacted') && detail.headers.value.some(h => /^cookie$/i.test(h.name));

@@ -21,6 +21,9 @@ import { TabContext } from './TabContext.js';
 import { PerfOpenContext, WorkspaceEntry, WorkspaceOpenContext, WorkspaceView } from './Workspace.js';
 import type { WorkspaceTarget } from './Workspace.js';
 import { PerfLabView } from './Perf.js';
+import { ReportView } from './Report.js';
+import { ModeSetting } from './ModeSetting.js';
+import { ui } from './reportLib.js';
 import { SuitesOpenContext, SuitesView } from './Suites.js';
 import { ExportBar, IssueSummaryCard, useSummary } from './Summary.js';
 import { perf } from './perfLib.js';
@@ -161,7 +164,7 @@ export function App() {
   const chosen = profiles.find(profile => profile.id === selected);
   const state = session?.state ?? 'idle';
   const now = useNow(state === 'recording');
-  const [view, setView] = useState<'timeline' | 'findings' | 'workspace' | 'perf' | 'suites'>('timeline');
+  const [view, setView] = useState<'timeline' | 'findings' | 'workspace' | 'perf' | 'suites' | 'report'>('timeline');
   const [suiteOpen, setSuiteOpen] = useState<string | null>(null);
   const openSuites = useCallback((suiteId?: string) => { setSuiteOpen(suiteId ?? null); setView('suites'); }, []);
   const [expanded, setExpanded] = useState(false);
@@ -189,9 +192,21 @@ export function App() {
   useEffect(() => {
     if (sessionId && uiReady === sessionId) void setUiState(sessionId, { view, wsTarget }).catch(() => {});
   }, [view, wsTarget, uiReady, sessionId]);
+  // Session report: Stop (Full) lands on the report of the session just stopped; Lite opens the panel with an intent (ui.takeIntent).
+  const [reportId, setReportId] = useState<string | null>(null);
+  const takeIntent = useCallback(() => {
+    ui.takeIntent().then(intent => { if (intent?.view === 'report') { setReportId(intent.sessionId); setView('report'); } }, () => {});
+  }, []);
+  useEffect(() => {
+    takeIntent();
+    const onVisible = () => { if (document.visibilityState === 'visible') takeIntent(); };
+    window.addEventListener('focus', takeIntent); document.addEventListener('visibilitychange', onVisible);
+    return () => { window.removeEventListener('focus', takeIntent); document.removeEventListener('visibilitychange', onVisible); };
+  }, [takeIntent]);
+  const lastState = useRef<{ id?: string; state: string }>({ state: 'idle' });
   const [openEvidence, setOpenEvidence] = useState<{ id: string; n: number } | null>(null);
   const ended = !!session && state !== 'recording';
-  const helpSection: HelpSection = view === 'workspace' ? 'api-workspace' : view === 'perf' ? 'performance-lab' : view === 'suites' ? 'suites'
+  const helpSection: HelpSection = view === 'report' ? 'report' : view === 'workspace' ? 'api-workspace' : view === 'perf' ? 'performance-lab' : view === 'suites' ? 'suites'
     : !session ? 'getting-started' : view === 'findings' ? 'findings' : 'live-capture';
   const webSummary = useSummary(ended && sessionId ? () => perf.webSummary(sessionId) : null, ended && sessionId ? `${sessionId}:${state}` : '');
   const extras = useExtras(sessionId);
@@ -225,6 +240,11 @@ export function App() {
   }, []);
 
   useEffect(() => { if (state === 'recording') setConfirmClear(false); }, [state]);
+  useEffect(() => {
+    const before = lastState.current;
+    lastState.current = { id: sessionId, state };
+    if (before.state === 'recording' && before.id === sessionId && state === 'stopped' && sessionId) { setReportId(sessionId); setView('report'); }
+  }, [state, sessionId]);
 
   const start = () => target && run({
     type: 'capture.start', tabId: target.tabId,
@@ -279,6 +299,7 @@ export function App() {
     <main className={['panel', editor && 'editing-profile', expanded && view === 'timeline' && 'tl-expanded'].filter(Boolean).join(' ')}>
       <header className="head">
         <h1>QA Workbench</h1>
+        <ModeSetting />
         {loaded && <Detail session={session} target={target} elapsed={elapsed} events={events} />}
         {session && state !== 'recording' && target && target.tabId !== session.tabId && (
           <p className="hint" data-testid="other-tab-note">
@@ -356,9 +377,10 @@ export function App() {
         )}
         {error && <p className="error" role="alert">⚠ {error}</p>}
       </div>
-      {session && <Summary session={session} rows={rows} assertions={assertionLine(activeProfile, findingSet)} />}
+      {session && view !== 'report' && <Summary session={session} rows={rows} assertions={assertionLine(activeProfile, findingSet)} />}
       <nav className="views" aria-label="Views">
         {session && <>
+          {ended && <button type="button" aria-pressed={view === 'report'} data-testid="nav-report" onClick={() => { setReportId(null); setView('report'); }}>Report</button>}
           <button type="button" aria-pressed={view === 'timeline'} onClick={() => setView('timeline')}>Timeline</button>
           <button type="button" aria-pressed={view === 'findings'} onClick={() => setView('findings')}>
             Findings ({(findingSet ? findingSet.counts.FAIL + findingSet.counts.INCONCLUSIVE : 0) + techFindings.length})</button>
@@ -369,6 +391,8 @@ export function App() {
         <HelpButton className="help-link help-in-nav" section={helpSection}
           title="Opens the illustrated guide for this view in a new tab. Your recording, filters and drafts stay as they are." />
       </nav>
+      {view === 'report' && session && ended && <ReportView key={reportId ?? session.sessionId} sessionId={reportId ?? session.sessionId}
+        onTimeline={() => { setFilters(noFilters); setView('timeline'); }} onEvidence={showRow} />}
       {view === 'workspace' && <WorkspaceView key={generation.current.n} target={wsTarget} setTarget={setWsTarget} sessionId={sessionId} />}
       {view === 'suites' && <SuitesView openId={suiteOpen} setOpenId={setSuiteOpen} />}
       {view === 'perf' && <PerfLabView key={generation.current.n} captured={samples.filter(e => e.resourceType === 'Fetch' || e.resourceType === 'XHR')} notice={perfNotice} clearNotice={() => setPerfNotice(null)} />}
@@ -381,7 +405,7 @@ export function App() {
         <ExportBar kind="web-session" id={session.sessionId} noun="session" filter={exportFilter} />
       </>)}
       {creating && !editor && <CreateList samples={samples} onPick={createFromSample} close={() => setCreating(false)} />}
-      {noMatch && activeProfile && view !== 'workspace' && view !== 'perf' && view !== 'suites' && <NoMatch profile={activeProfile} samples={samples} recording={state === 'recording'}
+      {noMatch && activeProfile && view !== 'workspace' && view !== 'perf' && view !== 'suites' && view !== 'report' && <NoMatch profile={activeProfile} samples={samples} recording={state === 'recording'}
         onPick={() => { setEditor(null); setCreating(true); }}
         onEdit={() => { setCreating(false); setEditor({ profile: activeProfile }); }} />}
       {view === 'timeline' && activeProfile && !noMatch && <VerdictList events={allEvents} profile={activeProfile} />}
@@ -399,7 +423,7 @@ export function App() {
           <FilterBar rows={rows} filters={filters} setFilters={setFilters} ctx={filterCtx} ignored={ignoredHosts} addIgnored={addIgnored} removeIgnored={removeIgnored} />
           <Timeline rows={visibleRows} total={rows} filtering={isFiltering(filters, filterCtx)} onSample={editFromSample}
             expanded={expanded} onToggleExpanded={() => setExpanded(open => !open)} /></div>
-        : loaded && view !== 'workspace' && view !== 'perf' && view !== 'suites' && <p className="empty">No session. Events appear here while recording. To validate responses, record once, then use Create profile to pick a JSON request to map.</p>}
+        : loaded && view !== 'workspace' && view !== 'perf' && view !== 'suites' && view !== 'report' && <p className="empty">No session. Events appear here while recording. To validate responses, record once, then use Create profile to pick a JSON request to map.</p>}
       {editor && <ProfileEditor key={editor.profile.id + (editor.sample?.id ?? '')} initial={editor.profile}
         sample={editor.sample} samples={samples} cancel={() => setEditor(null)} save={async profile => {
           await saveProfile(profile);

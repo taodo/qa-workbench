@@ -1,5 +1,5 @@
 /** "How to use" entry points. The guide is a separate extension page (help/index.html#section), so the panel and its state are never unmounted. */
-export type HelpSection = 'getting-started' | 'live-capture' | 'assertions' | 'findings' | 'api-workspace' | 'performance-lab' | 'suites' | 'export' | 'limitations';
+export type HelpSection = 'getting-started' | 'live-capture' | 'assertions' | 'findings' | 'api-workspace' | 'performance-lab' | 'suites' | 'report' | 'export' | 'limitations';
 
 const HELP_PATH = 'help/index.html';
 const pinnedTab = Number(new URLSearchParams(location.search).get('tabId')) || null;
