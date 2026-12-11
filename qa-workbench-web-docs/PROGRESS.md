@@ -425,3 +425,10 @@ Giữ lịch sử theo thứ tự thời gian. Khi sửa kết luận cũ, thêm
 - Nguyên nhân nhảy trang (Sonnet): header + strip + nav cao 670 px trong cửa sổ 640 px, report đặt scrollTop=0, trang Loading co lại khi chuyển view.
 - Vấn đề lịch sử: MP4 20-28 MB bị commit nhầm ở 5594dce và b20fe00, xoá khỏi cây ở 52cf0f7 (file vẫn ở đĩa, untracked). Blob còn trong lịch sử local; chưa push. Viết lại lịch sử sẽ đổi các SHA đã báo (b20fe00…) nên chờ Tao quyết trước khi push.
 - Clip evidence/report/qa-workbench-report-investigate.mp4 (98 s, không commit).
+
+## 2026-12-11 — Rewrite lịch sử report-investigate (Tao duyệt): loại MP4
+- Phạm vi: chỉ ac43b8f..report-investigate (git filter-branch --index-filter, bỏ evidence/report/qa-workbench-report-investigate.mp4). main (9dc10ce) và m6-suite-regression (ac43b8f) không đổi; 3 merge commit giữ nguyên cấu trúc.
+- Backup: branch local backup/report-investigate-8e2654a (= 8e2654a). Clip sao lưu ngoài repo: D:\Project\qa-workbench-backup\report-investigate-8e2654a\ (bản trên đĩa + bản đã commit ở 5594dce và b20fe00).
+- SHA cũ → mới: tested 52cf0f7 → 7262c29; tip 8e2654a → 673102c (b20fe00 → b56f546, 5594dce → 188438e). Commit trước 5594dce (vd. Sol 25077bb, dabde71, 4a0d914, 3450e66) giữ nguyên SHA vì không đổi nội dung.
+- Kiểm tra: không còn commit nào chứa clip đó; cây file 673102c trùng 8e2654a (tree dfd7172, diff rỗng); build sạch lại cho dist sha256 bc12830f0bff9c0a1f645b6c7882068872b8ee8a11f79a2001a5dbc6c7c77a9e (khớp).
+- Phát hiện thêm, chưa xử lý (ngoài phạm vi duyệt): evidence/M6/ui/qa-workbench-suite-regression.mp4 (15,6 MB) bị lead commit nhầm ở b10abdd (trước ac43b8f) và vẫn được track trong cây của m6-suite-regression và report-investigate; không có trong main. Chờ Tao quyết.
