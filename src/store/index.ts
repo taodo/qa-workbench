@@ -25,6 +25,7 @@ export interface SessionMeta {
   interruptedReason: string | null;
   network: number;
   console: number;
+  tab?: { title?: string; host?: string; url?: string };
 }
 
 export interface StoredEvent {
@@ -165,7 +166,7 @@ function eventUid(event: CaptureEvent): string {
 }
 
 /** Persist one event. A started status begins the session and replaces any previous one. */
-export async function recordEvent(event: CaptureEvent, detail?: RequestDetail): Promise<void> {
+export async function recordEvent(event: CaptureEvent, detail?: RequestDetail, tab?: SessionMeta['tab']): Promise<void> {
   const db = await open();
   const tx = db.transaction(['sessions', 'events', 'meta', 'annotations', 'attachments', 'requestDetails'], 'readwrite');
   const sessions = tx.objectStore('sessions');
@@ -182,6 +183,7 @@ export async function recordEvent(event: CaptureEvent, detail?: RequestDetail): 
     session = {
       sessionId: event.sessionId, tabId: event.tabId, startedAt: event.timestamp, endedAt: null,
       state: 'recording', interruptedReason: null, network: 0, console: 0,
+      ...(tab ? { tab } : {}),
     };
     meta.put(event.sessionId, CURRENT);
     meta.delete('sessionProfile');

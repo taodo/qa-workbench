@@ -3,7 +3,7 @@
   "name": "QA Workbench",
   "version": "0.1.0",
   "minimum_chrome_version": "125",
-  "permissions": ["debugger", "sidePanel", "tabs", "nativeMessaging"],
+  "permissions": ["debugger", "sidePanel", "tabs", "nativeMessaging", "storage"],
   "optional_host_permissions": ["http://*/*", "https://*/*"],
   "action": { "default_title": "Open QA Workbench" },
   "side_panel": { "default_path": "sidepanel/index.html" },

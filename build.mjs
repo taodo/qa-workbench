@@ -1,4 +1,5 @@
 import { copyFile, mkdir } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import { build } from 'esbuild';
 
 await copyFile('manifest.json', 'dist/manifest.json');
@@ -16,6 +17,23 @@ await build({
 });
 await copyFile('src/sidepanel/index.html', 'dist/sidepanel/index.html');
 await copyFile('src/sidepanel/panel.css', 'dist/sidepanel/panel.css');
+
+// The popup is developed in a separate worktree and bundled once its entry is present.
+if (existsSync('src/popup/index.html') && existsSync('src/popup/main.tsx')) {
+  await mkdir('dist/popup', { recursive: true });
+  await build({
+    entryPoints: ['src/popup/main.tsx'],
+    outfile: 'dist/popup/popup.js',
+    bundle: true,
+    format: 'esm',
+    target: 'chrome125',
+    jsx: 'automatic',
+    define: { 'process.env.NODE_ENV': '"production"' },
+    logLevel: 'warning',
+  });
+  await copyFile('src/popup/index.html', 'dist/popup/index.html');
+  if (existsSync('src/popup/popup.css')) await copyFile('src/popup/popup.css', 'dist/popup/popup.css');
+}
 // M5-H: the in-app guide is a static extension page. Offline: only local files, no remote fonts or scripts.
 import { cp } from 'node:fs/promises';
 await mkdir('dist/help', { recursive: true });
