@@ -410,3 +410,10 @@ Giữ lịch sử theo thứ tự thời gian. Khi sửa kết luận cũ, thêm
 - Sonnet: native-suite, native session-reset và các UI test khác xanh. native-report: lần 5 và lần 7 fail ở bước 11 rồi pass (ghi ở evidence/report/native/run-history.md; lần 5 lộ lỗi thật: scrollIntoView che thanh trạng thái, đã sửa; lần 7 do click toạ độ, bước Full nay click qua DOM).
 - 401 → Inconclusive và assertion expected/actual được chứng minh ở unit test với fixture local (chưa có trong câu chuyện native).
 - Clip evidence/report/qa-workbench-report-investigate.mp4 (71 s, không commit).
+
+## 2026-12-11 — Human UAT feedback (Tao, Chrome thật): CHANGES REQUESTED cho Lite + Session report + Investigate
+- Bản Tao thử: report-investigate (tested b20fe00, UAT fixture ba88633). Kết quả: human UAT feedback — changes requested. Không phải UAT_APPROVED.
+- 5 điểm: (1, ưu tiên cao nhất) panel nhảy về đầu khi chuyển view trong Workbench; (2) thay icon dấu tick (dễ hiểu nhầm "pass"), cùng thiết kế toolbar và panel; (3) khi ghi chỉ MỘT chấm đỏ nhỏ góc trên phải, thở ~1,2 s, mất khi Stop; (4) radio Full panel / Quick popup (Lite) ở đầu Full panel + "You can close the full panel while recording."; (5) nút dễ nhận ra trước hover (finding card + popup), hover/focus/disabled rõ, không xê dịch.
+- Nguồn dấu đỏ thứ hai (lead): src/background/toolbar.ts đặt badge '●' (setBadgeText) ngoài chấm vẽ trong icon. Icon hiện vẽ bằng ImageData; manifest không khai báo icons nên header panel dùng icon mặc định của Chrome.
+- Clip/ảnh UAT của Tao không có trong repo; đối chiếu theo mô tả trong yêu cầu.
+- Phân công: Sol RI-C4 (icon PNG + manifest icons/default_icon, bỏ badge, chấm thở 1,2 s, chấm tĩnh khi SW bị dừng, xoá khi Stop). Sonnet RI-U6 (scroll, radio đầu panel, style nút, popup, How to use/UAT, test + clip).
