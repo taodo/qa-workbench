@@ -1,1 +1,1 @@
-{"type":"window","title":"One request, one verdict","say":"Reproduced: the same HTTP 500 happened again. The fixture counted exactly one more request."}
+{"type":"frames","title":"After Stop: the dot is gone","say":"The toolbar icon is the plain icon again. The panel shows the report.","count":6,"fps":4,"zoom":8}

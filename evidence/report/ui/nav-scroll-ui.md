@@ -1,0 +1,10 @@
+# Navigation keeps the reading position (Playwright, 360 px, real extension, local fixture)
+
+- PASS N1 Recording: switch Timeline -> Findings -> API Workspace -> Performance Lab -> Suites from a scrolled position: the chosen section starts just below the status strip: Findings: scrolled 60/60, Findings section at 87px below the strip; API Workspace: scrolled 7/7, Findings section at 87px below the strip; Performance Lab: scrolled 1874/1874, Findings section at 87px below the strip; Suites: scrolled 0/0, Findings section at 87px below the strip; Timeline: scrolled 252/252, Findings section at 87px below the strip
+- PASS N2 A section that is already visible keeps its position (no jump on a click that changes nothing visible): at the top: scrollTop 0 before and after
+- PASS N3 Recording ticks (1 s clock), new events and the summary refresh keep the reading position: scrollTop 260 -> 260 after 3 ticks and 6 new events; the element in view stayed at 213.984375px
+- PASS N4 Stop lands on the report: its first content starts just below the status strip: report at 137px below the strip, scrollTop 0
+- PASS N5 After Stop, every view switch from the bottom of the previous view shows the new section at the top: Report(4137) -> Findings (238px); Findings(1700) -> Report (137px); Report(4137) -> Timeline (238px); Timeline(1892) -> API Workspace (358px); API Workspace(228) -> Suites (358px); Suites(152) -> Report (137px)
+- PASS N6 Buttons inside the report (View timeline, Open evidence, Open in API Workspace) land on the chosen section, not at the top of the panel: View timeline -> Timeline section visible; Open evidence -> the row is shown below the strip
+- PASS N7 Reloading the report (Try again / a new load) keeps the reading position instead of collapsing to a short "Loading…" page: scrollTop 300 -> 300
+- PASS N8 Start new session from the report view: the panel shows the new recording (Timeline), not an empty body: Recording shown with the session facts and the Timeline; Stop lands on the report again

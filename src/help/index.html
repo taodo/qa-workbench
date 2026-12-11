@@ -443,16 +443,16 @@ Pass each secret with <code>-e &lt;name&gt;="&lt;value&gt;"</code>. k6 may renam
 
 <h3 id="rp-what">What is this feature?</h3>
 <p>After <span class="ui">Stop recording</span> the panel opens the <strong>Session report</strong> of the session you just recorded: the website, how long you recorded, and the problems found, grouped by cause (one endpoint that answered HTTP 500 eight times is <em>one group × 8</em>). <span class="ui">Investigate failure</span> sends <strong>one</strong> safe GET request to repeat the failing call and tells you whether the failure was <em>Reproduced</em>, <em>Not reproduced on this attempt</em>, <em>Inconclusive</em> or <em>Not replayed</em>.</p>
-<p><strong>Quick popup (Lite)</strong> is an optional way to start and stop: clicking the toolbar icon opens a small popup with <span class="ui">Start recording</span> instead of the whole panel. <strong>Open panel (Full)</strong> stays the default; you can switch in <span class="ui">Settings</span> in the panel or with <span class="ui">Use Full panel</span> in the popup.</p>
+<p><strong>Quick popup (Lite)</strong> is an optional way to start and stop: clicking the toolbar icon opens a small popup with <span class="ui">Start recording</span> instead of the whole panel. <strong>Full panel</strong> stays the default; you can switch with the two radio buttons under the <span class="ui">QA Workbench</span> title in the panel or with <span class="ui">Use Full panel</span> in the popup. You can close the full panel while recording: reopen it and it shows the same recorded tab and session.</p>
 
 <h3 id="rp-when">When should a QA use it?</h3>
 <p><strong>Example.</strong> You test a shop checkout by hand. At the end, the cart page showed a red error once. You press Stop and want to know: what failed, how often, and is it still failing now? You do not want to open five tools to find out.</p>
 
 <h3 id="rp-how">How to use it (5 steps)</h3>
 <ol class="steps">
-  <li><strong>Choose how the toolbar icon behaves (once).</strong> In the panel open <span class="ui">Settings</span> and pick <span class="ui">Quick popup (Lite)</span>. The choice is kept; pick <span class="ui">Open panel (Full)</span> to go back.
-    <figure><img src="img/rp-1-settings.png" alt="Settings: toolbar click" width="720"><figcaption>(1) <span class="ui">Settings</span>, (2) <span class="ui">Open panel (Full)</span> or <span class="ui">Quick popup (Lite)</span>.</figcaption></figure></li>
-  <li><strong>Click the icon, then <span class="ui">Start recording</span>.</strong> The popup names the tab it will record. If it starts, the popup closes and a red dot stays on the toolbar icon while recording. Hover the icon to see which tab is being recorded.
+  <li><strong>Choose how the toolbar icon behaves (once).</strong> Under the <span class="ui">QA Workbench</span> title in the panel, click <span class="ui">Quick popup (Lite)</span>. One click; the choice is kept even after you restart Chrome. Click <span class="ui">Full panel</span> to go back.
+    <figure><img src="img/rp-1-mode.png" alt="Full panel / Quick popup (Lite) radio buttons under the title" width="720"><figcaption>(1) <span class="ui">Full panel</span> or <span class="ui">Quick popup (Lite)</span>, (2) "You can close the full panel while recording."</figcaption></figure></li>
+  <li><strong>Click the icon, then <span class="ui">Start recording</span>.</strong> The popup names the tab it will record. If it starts, the popup closes and one red dot on the toolbar icon breathes slowly while recording, and it disappears after Stop. Hover the icon to see which tab is being recorded.
     <figure><img src="img/rp-2-popup-start.png" alt="Lite popup before recording" width="320"><figcaption>(1) The tab that will be recorded, (2) <span class="ui">Start recording</span>, (3) <span class="ui">Use Full panel</span>. If Start fails, the popup stays open and says why.</figcaption></figure></li>
   <li><strong>Test the website as usual, even in other tabs.</strong> Click the icon any time: the popup names the <em>recorded</em> tab, which may not be the one you are looking at.
     <figure><img src="img/rp-3-popup-recording.png" alt="Lite popup while recording" width="320"><figcaption>(1) <span class="ui">Recording</span>, (2) the recorded tab, (3) <span class="ui">Stop recording</span>.</figcaption></figure></li>
@@ -473,7 +473,7 @@ Pass each secret with <code>-e &lt;name&gt;="&lt;value&gt;"</code>. k6 may renam
 
 <h3 id="rp-issues">Common issues</h3>
 <ul>
-  <li><strong>The popup does not appear.</strong> The icon is in Full mode. Open <span class="ui">Settings</span> in the panel and choose <span class="ui">Quick popup (Lite)</span>.</li>
+  <li><strong>The popup does not appear.</strong> The icon is in Full mode. In the panel, under the title, choose <span class="ui">Quick popup (Lite)</span>.</li>
   <li><strong>Start says it cannot record.</strong> Another tool (DevTools) may already be attached to the tab, or the tab is not an http/https page. Close DevTools for that tab or open the website, then try again.</li>
   <li><strong>Investigate failure asks me to type a value.</strong> The recording masked a secret in the address or headers. Type it for this one request; Workbench does not keep it.</li>
   <li><strong>A POST or checkout failure was not replayed.</strong> Only safe GET requests are repeated. Use <span class="ui">Open evidence</span>, or API Workspace, to look at the original.</li>

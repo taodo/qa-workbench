@@ -1,1 +1,1 @@
-{"type":"window","title":"Stop: the report opens","say":"The panel opens on the report of the recorded tab: what failed, how often, and one button to check it again."}
+{"type":"window","title":"Another tab is active","say":"The popup still names the recorded tab, so it is never a guess which tab is being recorded."}

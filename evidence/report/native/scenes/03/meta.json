@@ -1,1 +1,1 @@
-{"type":"window","title":"Another tab is active","say":"The popup still names the recorded tab, so it is never a guess which tab is being recorded."}
+{"type":"frames","title":"Recording: one breathing red dot","say":"The toolbar icon at real size (zoomed 8x here). The dot breathes slowly; no badge, no second marker. The popup is closed.","count":30,"fps":10,"zoom":8}

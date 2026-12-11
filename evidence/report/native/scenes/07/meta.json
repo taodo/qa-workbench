@@ -1,1 +1,1 @@
-{"type":"window","title":"The server recovered","say":"Not reproduced on this attempt: it answered HTTP 200 this time. That does not prove it never failed."}
+{"type":"switch","title":"Switch view from a scrolled position","say":"Scrolled down in the report, View timeline: the Timeline starts right below the status strip. The panel does not jump to the top.","count":12,"fps":8}
