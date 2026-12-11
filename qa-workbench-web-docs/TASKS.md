@@ -77,3 +77,5 @@ RI-U1..U5 DONE (chờ UAT, tested b20fe00) | lead xác minh | 2026-12-11
 | RI-C4 | Icon mới (không tick), manifest icons, một chấm đỏ thở 1,2 s, bỏ badge | Sol | TODO (UAT feedback 2026-12-11) |
 | RI-U6 | Giữ vị trí cuộn khi chuyển view, radio Full/Lite đầu panel, nút rõ trước hover, cập nhật hướng dẫn, clip | Sonnet | TODO (UAT feedback 2026-12-11) |
 RI-C4 + RI-U6 DONE (chờ UAT lại, tested 52cf0f7) | lead xác minh | 2026-12-11
+
+**Trạng thái 2026-12-11:** owner approved integration and push. main = report-investigate (AR + M6 + Clear session fix + Lite/Report/Investigate + README). Human UAT chi tiết của AR, M6, Clear session fix và Lite/Report/Investigate sau vòng sửa vẫn DEFERRED (không ghi là passed).
