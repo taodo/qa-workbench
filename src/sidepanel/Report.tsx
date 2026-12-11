@@ -221,7 +221,7 @@ function ReportGroup({ sessionId, group, plan: known, result, onResult, onTimeli
 function VerdictCard({ result, group, plan, onEvidence }: { result: InvestigateResult; group: IssueGroup; plan: InvestigatePlan | undefined; onEvidence: (g: IssueGroup, ref: string) => void }) {
   const open = useContext(WorkspaceOpenContext);
   const eventId = result.originalEventId ?? plan?.eventId ?? group.evidenceRefs[0];
-  const excerpt = (result.replay as { excerpt?: string } | undefined)?.excerpt;
+  const excerpt = result.replay?.excerpt;
   return (
     <div className={`inv-result verdict-${result.verdict}`} role="status" data-testid="investigate-result" data-verdict={result.verdict} data-requests-sent={result.requestsSent}>
       <p className="inv-headline"><span aria-hidden="true">{VERDICT_ICON[result.verdict]} </span><strong data-testid="inv-headline">{result.headline}</strong></p>

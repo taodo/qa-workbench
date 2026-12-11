@@ -234,6 +234,9 @@ try {
     assert.equal(await verdictOf(index), 'reproduced');
     assert.match(await panel.text('[data-testid=inv-checks]'), /Same failure as the original: yes\s*·\s*HTTP 500, original HTTP 500/);
     assert.doesNotMatch(await panel.text('[data-testid=investigate-result]'), /PASS/);
+    const excerptText = await panel.text('[data-testid=inv-excerpt]');
+    assert.match(excerptText, /orders/, 'the Reproduced card shows the response excerpt: ' + excerptText);
+    assert.doesNotMatch(excerptText, /fixture-body-token|QAW_FAKE_SECRET_9902/, 'the excerpt is masked: ' + excerptText);
     assert.equal((after['GET /api/orders'] ?? 0) - (before['GET /api/orders'] ?? 0), 1, 'exactly one more GET /api/orders');
     assert.equal(after['POST /api/checkout'] ?? 0, 0, 'no POST was sent');
     assert.deepEqual(Object.keys(after).filter(k => k !== 'GET /api/orders'), [], 'nothing else reached the fixture: ' + JSON.stringify(after));
