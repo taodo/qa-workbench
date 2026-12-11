@@ -25,6 +25,7 @@ function addGroup(groups: Map<string, IssueGroup>, fields: Omit<IssueGroup, 'key
     group.occurrences += fields.occurrences;
     group.evidenceRefs = refs([...group.evidenceRefs, ...fields.evidenceRefs]);
   } else groups.set(key, { ...fields, key, evidenceRefs: refs(fields.evidenceRefs) });
+  return key;
 }
 
 const priority: Record<string, number> = {
@@ -39,8 +40,21 @@ function result(summary: Omit<IssueSummary, 'groups' | 'totalOccurrences'>, issu
 
 export function summarizeWebSession(events: readonly CaptureEvent[], profile: Profile | null,
   sessionId = events[0]?.sessionId ?? ''): IssueSummary {
+  return webSummary(events, profile, sessionId).summary;
+}
+
+/** Collect full occurrence membership when a caller needs to resolve an original finding. */
+export function webSummary(events: readonly CaptureEvent[], profile: Profile | null, sessionId: string,
+  occurrences?: Map<string, string[]>) {
   const session = events.filter(event => event.sessionId === sessionId);
   const groups = new Map<string, IssueGroup>();
+  const add = (fields: Omit<IssueGroup, 'key'>, eventId: string) => {
+    const key = addGroup(groups, fields);
+    if (!occurrences) return;
+    const previous = occurrences.get(key);
+    if (previous) previous.push(eventId);
+    else occurrences.set(key, [eventId]);
+  };
   const requests = new Map<string, NetworkEvent>();
   for (const event of session) {
     if (event.kind === 'network' && !requests.has(event.id)) requests.set(event.id, event);
@@ -48,9 +62,9 @@ export function summarizeWebSession(events: readonly CaptureEvent[], profile: Pr
   for (const finding of technicalFindings(session)) {
     const event = requests.get(finding.eventId);
     const http = finding.kind === 'http-4xx' || finding.kind === 'http-5xx';
-    addGroup(groups, { source: 'technical', kind: finding.kind, title: finding.title, ...requestIdentity(event),
+    add({ source: 'technical', kind: finding.kind, title: finding.title, ...requestIdentity(event),
       ...(http ? { code: String(event?.status), actual: String(event?.status) } : {}),
-      occurrences: 1, evidenceRefs: finding.evidenceRefs });
+      occurrences: 1, evidenceRefs: finding.evidenceRefs }, finding.eventId);
   }
   const notConcluded = new Map<string, NotConcluded>();
   const checks: IssueSummary['checks'] = {
@@ -63,8 +77,10 @@ export function summarizeWebSession(events: readonly CaptureEvent[], profile: Pr
   const eligible = [...requests.values()].filter(event => !event.failure?.canceled);
   count('Canceled requests', requests.size - eligible.length);
   count('Unsupported response bodies', eligible.filter(event => bodyAvailability(event).category === 'unsupported-type').length);
+  let assertionCount = 0;
   if (profile?.rules.length) {
     const findings = deriveFindings(session.filter(event => event.kind !== 'network' || !event.failure?.canceled), profile);
+    assertionCount = findings.counts.PASS + findings.counts.FAIL + findings.counts.INCONCLUSIVE;
     if (findings.checked) checks.ran.push('Custom assertions: ' + redactText(profile.name));
     else checks.notRun.push('Custom assertions: not run (no matching requests)');
     count('Skipped requests', findings.skipped);
@@ -72,9 +88,9 @@ export function summarizeWebSession(events: readonly CaptureEvent[], profile: Pr
       const code = redactText(verdict.ruleId);
       const title = redactText(rule ? describeRule(rule) : verdict.ruleId);
       if (verdict.verdict === 'FAIL') {
-        addGroup(groups, { source: 'assertion', kind: 'FAIL', code, title, ...requestIdentity(event),
+        add({ source: 'assertion', kind: 'FAIL', code, title, ...requestIdentity(event),
           occurrences: 1, expected: printable(verdict.expected), actual: printable(verdict.actual),
-          evidenceRefs: verdict.evidenceRefs });
+          evidenceRefs: verdict.evidenceRefs }, event.id);
       } else {
         const key = JSON.stringify([code, requestIdentity(event), verdict.reason]);
         const prior = notConcluded.get(key);
@@ -87,7 +103,10 @@ export function summarizeWebSession(events: readonly CaptureEvent[], profile: Pr
     }
   } else checks.notRun.push(profile
     ? 'Custom assertions: not run (no rules configured)' : 'Custom assertions: not run (no profile selected)');
-  return result({ scope: { kind: 'web-session', sessionId }, checks, notConcluded: [...notConcluded.values()] }, groups);
+  return {
+    summary: result({ scope: { kind: 'web-session', sessionId }, checks, notConcluded: [...notConcluded.values()] }, groups),
+    assertionCount,
+  };
 }
 
 const thresholdNames = { p95Ms: 'p95 response time', errorRatePct: 'Error rate' } as const;

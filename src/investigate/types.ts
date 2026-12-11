@@ -52,6 +52,8 @@ export interface SessionReport {
   summary: IssueSummary;
   groupCount: number;
   occurrenceCount: number;
+  /** Message for a session with no findings. */
+  headline?: string;
   /** e.g. technical checks, profile assertions ("Custom assertions did not run" when no profile). */
   checked: CheckedItem[];
   /** Per group: whether Investigate failure can replay it, and why not. */
@@ -106,6 +108,9 @@ export interface InvestigateResult {
   /** One readable sentence, e.g. "Replay was blocked by authentication (HTTP 401); the original failure was HTTP 500." */
   explanation: string;
   requestsSent: 0 | 1;
+  /** Requirements that prevented this attempt from sending. */
+  needsOrigin?: string;
+  needsValues?: string[];
   original: { status?: number; summary: string };
   replay?: { status?: number; durationMs?: number; error?: string; responseRef?: string };
   checks: CheckResult[];

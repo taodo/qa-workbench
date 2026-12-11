@@ -1,4 +1,4 @@
-import { httpUrl, requiresConfirmation, resolveDraft } from './index.js';
+import { httpUrl, isReplayableGet, requiresConfirmation, resolveDraft } from './index.js';
 import { bodyFormat, BODY_LIMIT_BYTES, inspectBody, maskHeaders, scrubEchoes, unavailable, unsupportedBody } from './privacy.js';
 import type { CapturedBody, DetailPart, OriginInfo, SendResult, WorkspaceCommand } from './types.js';
 
@@ -19,6 +19,7 @@ interface SendOptions {
   contains?: HasPermission;
   timeoutMs?: number;
   redirect?: RequestRedirect;
+  cache?: RequestCache;
   getOnly?: boolean;
   additionalMaskedValues?: readonly string[];
 }
@@ -57,8 +58,7 @@ export async function sendRequest(command: SendCommand, options: SendOptions = {
     return { kind: 'blocked', reason: 'validation', message: 'Fix the request before sending.', issues: resolved.issues };
   }
   const { request, usedValues } = resolved;
-  if (options.getOnly && (request.method.toUpperCase() !== 'GET' ||
-      request.headers.some(({ name }) => /^(?:x-http-method(?:-override)?|x-method-override)$/i.test(name)))) {
+  if (options.getOnly && !isReplayableGet(request)) {
     return { kind: 'blocked', reason: 'validation', message: 'Use GET without a method override header in suites.' };
   }
   if (requiresConfirmation(request.method) && command.confirmed !== true) {
@@ -86,6 +86,7 @@ export async function sendRequest(command: SendCommand, options: SendOptions = {
       response = await fetchRequest(request.url.href, {
         method: request.method, headers: request.headers.map(({ name, value }): [string, string] => [name, value]),
         body: request.body, credentials: 'omit', redirect: options.redirect ?? 'follow', signal: controller.signal,
+        ...(options.cache ? { cache: options.cache } : {}),
       });
       if (!Number.isInteger(response.status) || response.status < 100 || response.status > 599) throw new Error('Missing HTTP status');
     } catch {

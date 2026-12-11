@@ -10,6 +10,19 @@ const forbiddenMethod = /^(?:CONNECT|TRACE|TRACK)$/i;
 const forbiddenHeader = /^(?:accept-charset|accept-encoding|access-control-request-(?:headers|method)|connection|content-length|cookie2?|date|dnt|expect|host|keep-alive|origin|referer|set-cookie|te|trailer|transfer-encoding|upgrade|user-agent|via|proxy-.*|sec-.*)$/i;
 const overrideHeader = /^x-http-method(?:-override)?$|^x-method-override$/i;
 export const requiresConfirmation = (method: string) => !/^(?:GET|HEAD|OPTIONS)$/i.test(method);
+export const isReplayableGet = ({ method, headers }: Pick<RequestDraft, 'method' | 'headers'>) =>
+  method.trim().toUpperCase() === 'GET' && headers.every(({ name }) => !overrideHeader.test(name.trim()));
+
+export function requiredPlaceholderNames(draft: RequestDraft): string[] {
+  const fields = [draft.url, ...draft.query.flatMap(row => [row.name, row.value]),
+    ...draft.headers.flatMap(row => [row.name, row.value]), draft.body ?? ''];
+  return [...new Set(fields.flatMap(field => [...field.matchAll(placeholderPattern)].map(match => match[1])))];
+}
+
+export function placeholderValue(replacements: PlaceholderValues, name: string): string | undefined {
+  const value = Object.hasOwn(replacements, name) ? replacements[name] : undefined;
+  if (typeof value === 'string' && value.trim() && value.replace(placeholderPattern, '') === value) return value;
+}
 
 export const draftFromDetail: DraftFromDetail = detail => ({
   sourceEventId: detail.eventId, method: detail.method,
@@ -37,8 +50,8 @@ export function resolveDraft(draft: RequestDraft, replacements: PlaceholderValue
   const missing = new Set<string>();
   const substitute = (input: string, field: DraftIssue['field'], encode = (value: string) => value) =>
     input.replace(placeholderPattern, (marker, name: string) => {
-      const value = Object.hasOwn(replacements, name) ? replacements[name] : undefined;
-      if (typeof value === 'string' && value.trim() && value.replace(placeholderPattern, '') === value) {
+      const value = placeholderValue(replacements, name);
+      if (value !== undefined) {
         usedValues.add(value);
         return encode(value);
       }

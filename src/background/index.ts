@@ -7,25 +7,37 @@ import type { LocalRunInfo } from '../runner/types.js';
 import { summarizePerfRun, summarizeWebSession } from '../summary/index.js';
 import type { ExportScope } from '../summary/types.js';
 import { suiteCommands, suiteRoute } from '../suite/routes.js';
-import { deleteScenario, getPerfRun, getScenario, getSessionProfile, listPerfRuns, listScenarios, savePerfRun, saveScenario } from '../store/index.js';
+import { deleteScenario, getPerfRun, getScenario, listPerfRuns, listScenarios, savePerfRun, saveScenario } from '../store/index.js';
 import { Recorder } from '../capture/recorder.js';
+import { requestRoute } from '../normalize/index.js';
+import { redactText } from '../shared/masking.js';
+import { findings, planFinding, readWebSession } from '../investigate/plan.js';
+import { sessionReport } from '../investigate/report.js';
+import { runInvestigation } from '../investigate/run.js';
+import type { InvestigateCommand, PanelIntent, RecordingStatus, UiCommand } from '../investigate/types.js';
 import type { CaptureCommand, CaptureNotification, CaptureReply } from '../shared/events.js';
-import { clearSession, closeOrphanedSession, listEvents, getCurrentSession, recordEvent,
+import { clearSession, closeOrphanedSession, listEvents, getCurrentSession, listInvestigations, recordEvent,
   getRequestDetail, listSavedRequests, getSavedRequest, saveRequest, deleteSavedRequest } from '../store/index.js';
 import { getOriginInfo, sendRequest } from '../workspace/send.js';
 import type { RequestDraft, WorkspaceCommand, WorkspaceReply } from '../workspace/types.js';
 import type { ScreenshotCommand, ScreenshotReply } from '../store/index.js';
+import { getMode, setMode, showRecording, toolbarReady } from './toolbar.js';
 
 /** Panel-only command: delete a session's stored data. Not part of the frozen capture contract. */
 interface ClearCommand { type: 'session.clear'; sessionId: string }
 
-// Toolbar icon click opens the native side panel (panel behavior wiring only).
-chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true })
-  .catch(error => console.error('Side panel behavior failed', error));
-
 let recorder: Recorder | undefined;
 let busy = false;
 let recording = false;
+let activeSessionId: string | undefined;
+let finishing: string | undefined;
+
+let intentQueue: Promise<unknown> = Promise.resolve();
+function withIntent<T>(operation: () => Promise<T>): Promise<T> {
+  const next = intentQueue.then(operation);
+  intentQueue = next.catch(() => {});
+  return next;
+}
 
 // Events are persisted in emit order. Reply to commands only after the queue drains.
 let persisted: Promise<unknown> = Promise.resolve();
@@ -35,6 +47,28 @@ const flush = () => persisted;
 const ready = closeOrphanedSession().then(tabId => {
   if (tabId !== null) return chrome.debugger.detach({ tabId }).catch(() => {});
 }).catch(error => console.error('Session recovery failed', error));
+
+async function tabInfo(tabId: number) {
+  // Debugger attach reports inaccessible tabs. Missing display metadata need not block capture.
+  const tab = await chrome.tabs.get(tabId).catch(() => null);
+  const title = tab?.title ? redactText(tab.title.replace(/\s+/g, ' ')).slice(0, 160) : undefined;
+  const route = requestRoute(tab?.url ?? '');
+  return {
+    ...(title ? { title } : {}),
+    ...(route ? { host: route.host, url: new URL(tab!.url!).protocol + '//' + route.host + route.route } : {}),
+  };
+}
+
+async function status(): Promise<RecordingStatus> {
+  const session = await getCurrentSession();
+  if (!session) return { recording: false };
+  return {
+    recording: recording && activeSessionId === session.sessionId,
+    sessionId: session.sessionId, tabId: session.tabId, startedAt: session.startedAt,
+    tabTitle: session.tab?.title, host: session.tab?.host,
+    finishing: finishing === session.sessionId,
+  };
+}
 
 async function snapshot(): Promise<CaptureReply> {
   if (recorder) return { ok: true, events: recorder.events };
@@ -71,33 +105,46 @@ async function screenshot(message: ScreenshotCommand): Promise<ScreenshotReply> 
   }
 }
 
-async function command(message: CaptureCommand | ClearCommand): Promise<CaptureReply> {
+type StopCommand = Extract<UiCommand, { type: 'ui.stop' }>;
+
+async function command(message: CaptureCommand | ClearCommand | StopCommand): Promise<CaptureReply> {
   await ready;
   if (message.type === 'capture.snapshot') { await flush(); return snapshot(); }
-  if (message.type === 'session.clear') {
-    if (recording) return { ok: false, error: 'Stop capture before clearing the session' };
-    await flush();
-    await clearSession(message.sessionId);
-    // The working perf scenario belongs to the session that built it; results history stays.
-    await deleteScenario('default');
-    for (const scenario of await listScenarios()) if (scenario.sessionId === message.sessionId) await deleteScenario(scenario.id);
-    if (recorder?.events.some(event => event.sessionId === message.sessionId)) recorder = undefined;
-    return { ok: true, events: [] };
+  if (message.type === 'ui.stop' && (!recording || activeSessionId !== message.sessionId)) {
+    return { ok: false, error: 'This session is no longer recording.' };
   }
   if (busy) return { ok: false, error: 'Capture transition in progress' };
+  if (message.type === 'session.clear' && recording) {
+    return { ok: false, error: 'Stop capture before clearing the session' };
+  }
   if (message.type === 'capture.start' && recording) {
     return { ok: false, error: 'Capture already running' };
   }
   busy = true;
   try {
+    if (message.type === 'session.clear') {
+      await flush();
+      await clearSession(message.sessionId);
+      // The working perf scenario belongs to the session that built it; results history stays.
+      await deleteScenario('default');
+      for (const scenario of await listScenarios()) if (scenario.sessionId === message.sessionId) await deleteScenario(scenario.id);
+      if (recorder?.events.some(event => event.sessionId === message.sessionId)) recorder = undefined;
+      return { ok: true, events: [] };
+    }
     if (message.type === 'capture.start') {
       if (!Number.isInteger(message.tabId) || message.tabId < 0) {
         return { ok: false, error: 'Select a valid tab' };
       }
+      const tab = await tabInfo(message.tabId);
       const previous = recorder;
       recorder = new Recorder(message.tabId, message.options ?? {}, (event, detail) => {
-        if (event.kind === 'capture-status') recording = event.status === 'started';
-        persisted = persisted.then(() => recordEvent(event, detail))
+        const started = event.kind === 'capture-status' && event.status === 'started';
+        if (event.kind === 'capture-status') {
+          recording = started;
+          activeSessionId = started ? event.sessionId : undefined;
+          void showRecording({ recording, tabTitle: tab.title, host: tab.host });
+        }
+        persisted = persisted.then(() => recordEvent(event, detail, started ? tab : undefined))
           .catch(error => console.error('Persisting event failed', error));
         const notification: CaptureNotification = { type: 'capture.event', event };
         void chrome.runtime.sendMessage(notification).catch(() => {});
@@ -108,13 +155,51 @@ async function command(message: CaptureCommand | ClearCommand): Promise<CaptureR
         recorder = previous;
         throw error;
       }
-    } else await recorder?.stop();
+    } else if (recording && activeSessionId) {
+      finishing = activeSessionId;
+      const intent: PanelIntent = { view: 'report', sessionId: activeSessionId, at: Date.now() };
+      await withIntent(() => chrome.storage.session.set({ panelIntent: intent }))
+        .catch(error => console.error('Session report intent failed', error));
+      await recorder?.stop();
+    }
     await flush();
     return { ok: true, events: recorder?.events ?? [] };
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : 'Capture command failed' };
   } finally {
+    finishing = undefined;
     busy = false;
+  }
+}
+
+const uiCommands = new Set<UiCommand['type']>([
+  'ui.getMode', 'ui.setMode', 'ui.status', 'ui.start', 'ui.stop', 'ui.clear', 'ui.takeIntent',
+]);
+
+async function ui(message: UiCommand) {
+  try {
+    await ready;
+    await toolbarReady;
+    switch (message.type) {
+      case 'ui.getMode': return { ok: true, mode: getMode() };
+      case 'ui.setMode':
+        if (message.mode !== 'full' && message.mode !== 'lite') return { ok: false, error: 'Select Full or Lite mode.' };
+        await setMode(message.mode);
+        return { ok: true, mode: getMode() };
+      case 'ui.status': return { ok: true, status: await status() };
+      case 'ui.start': return command({ type: 'capture.start', tabId: message.tabId });
+      case 'ui.stop': return command(message);
+      case 'ui.clear': return command({ type: 'session.clear', sessionId: message.sessionId });
+      case 'ui.takeIntent': return await withIntent(async () => {
+        const { panelIntent } = await chrome.storage.session.get('panelIntent') as { panelIntent?: PanelIntent };
+        if (!panelIntent) return { ok: true, intent: null };
+        await chrome.storage.session.remove('panelIntent');
+        const session = await getCurrentSession();
+        return { ok: true, intent: session?.sessionId === panelIntent.sessionId ? panelIntent : null };
+      });
+    }
+  } catch {
+    return { ok: false, error: 'The Workbench UI command could not be completed.' };
   }
 }
 
@@ -180,11 +265,29 @@ const perfCommands = new Set<PerfCommand['type']>([
 
 async function webSession(id: string) {
   await flush();
-  const session = await getCurrentSession();
-  if (!session || session.sessionId !== id || session.state === 'recording') throw new Error('Select a completed web session.');
-  const [rows, profile] = await Promise.all([listEvents(id), getSessionProfile(id)]);
-  if (!rows.length) throw new Error('The web session is no longer available.');
-  return { events: rows.map(row => row.event), profile };
+  return readWebSession(id);
+}
+
+const investigateCommands = new Set<InvestigateCommand['type']>([
+  'report.get', 'investigate.plan', 'investigate.run', 'investigate.list',
+]);
+
+async function investigate(message: InvestigateCommand) {
+  try {
+    await ready;
+    await flush();
+    switch (message.type) {
+      case 'report.get': return { ok: true, report: await sessionReport(message.sessionId) };
+      case 'investigate.plan': {
+        const context = findings(await readWebSession(message.sessionId));
+        return { ok: true, plan: (await planFinding(context, message.groupKey)).plan };
+      }
+      case 'investigate.run': return { ok: true, result: await runInvestigation(message) };
+      case 'investigate.list': return { ok: true, results: await listInvestigations(message.sessionId) };
+    }
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : 'The investigation command could not be completed.' };
+  }
 }
 
 async function importedRun(id: string) {
@@ -283,6 +386,14 @@ async function perf(message: PerfCommand) {
 }
 
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
+  if (sender.id === chrome.runtime.id && uiCommands.has(message?.type)) {
+    void ui(message).then(respond);
+    return true;
+  }
+  if (sender.id === chrome.runtime.id && investigateCommands.has(message?.type)) {
+    void investigate(message).then(respond);
+    return true;
+  }
   if (sender.id === chrome.runtime.id && suiteCommands.has(message?.type)) {
     void suiteRoute(message).then(respond);
     return true;

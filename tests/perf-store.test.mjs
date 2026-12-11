@@ -14,7 +14,7 @@ const completion = transaction => new Promise((resolve, reject) => {
   transaction.onabort = () => reject(transaction.error);
 });
 
-test('v4 upgrades through v6 with every existing store and record intact; scenario and run CRUD', async () => {
+test('v4 upgrades through v7 with every existing store and record intact; scenario and run CRUD', async () => {
   const sessionId = 'session-v4';
   const eventId = 'event-v4';
   const token = 'OnlyTest219_Secret';
@@ -60,7 +60,7 @@ test('v4 upgrades through v6 with every existing store and record intact; scenar
   assert.deepEqual(await getRequestDetail(eventId), detail);
   assert.deepEqual(await listEvents(sessionId), [captured]);
   const upgraded = await requestResult(indexedDB.open(DB_NAME));
-  assert.equal(upgraded.version, 6);
+  assert.equal(upgraded.version, 7);
   const check = upgraded.transaction([...Object.keys(values), 'meta']);
   const reread = await Promise.all(Object.keys(values).map(store => requestResult(check.objectStore(store).getAll())));
   assert.deepEqual(reread, Object.values(values).map(value => [value]));
