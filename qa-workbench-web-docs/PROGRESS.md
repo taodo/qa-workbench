@@ -405,7 +405,7 @@ Giữ lịch sử theo thứ tự thời gian. Khi sửa kết luận cũ, thêm
 
 ## 2026-12-11 — Lite + Session report + Investigate failure: READY FOR HUMAN UAT
 - Nhánh report-investigate (từ m6-suite-regression ac43b8f). Contract c054879. Sol: RI-C1 25077bb, RI-C2 dabde71, RI-C3 4a0d914 (merge c934e94), RI-C3b excerpt 3450e66 (merge f69f975). Sonnet: RI-U1 88050d0, RI-U2 7c165e9, RI-U3 149cd9a, RI-U4 5594dce, RI-U5 b20fe00. Lead 74a7fee (typecheck popup).
-- Tested code b20fe00; lead c4-fixture commit chỉ đổi fixture/UAT (test:investigate 13/13, native-report 11/11 chạy lại sau đổi). Build: npm run build. dist sha256 cd92b790dba61ec50be1cf3c9524da503c7651f5439f3b2d8254d9b6c4154c3b.
+- Tested code b20fe00; lead ba88633 chỉ đổi fixture/UAT (test:investigate 13/13, native-report 11/11 chạy lại sau đổi). Build: npm run build. dist sha256 cd92b790dba61ec50be1cf3c9524da503c7651f5439f3b2d8254d9b6c4154c3b.
 - Lead chạy lại: npm test 91/91, test:suite 15/15, test:investigate 13/13, report-ui, popup-ui, session-reset-ui, suite-ui, workspace-ui exit 0; native-report 11/11 lần đầu trong Chrome thật (Lite → Start → popup đóng → chấm đỏ trên toolbar thật, 2 ảnh cách 2 s + tooltip → đổi tab → popup nêu tab gốc → Stop → report tab gốc → Investigate 500 lặp: đúng +1 GET; POST/console 0; server phục hồi: Not reproduced; vẫn Lite; Full vẫn chạy).
 - Sonnet: native-suite, native session-reset và các UI test khác xanh. native-report: lần 5 và lần 7 fail ở bước 11 rồi pass (ghi ở evidence/report/native/run-history.md; lần 5 lộ lỗi thật: scrollIntoView che thanh trạng thái, đã sửa; lần 7 do click toạ độ, bước Full nay click qua DOM).
 - 401 → Inconclusive và assertion expected/actual được chứng minh ở unit test với fixture local (chưa có trong câu chuyện native).
