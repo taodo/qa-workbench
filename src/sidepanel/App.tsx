@@ -300,6 +300,8 @@ export function App() {
       <header className="head">
         <h1>QA Workbench</h1>
         <ModeSetting />
+        {/* The report opens straight at the findings: the session facts, profile picker and counters stay on the other views. */}
+        {view !== 'report' && <>
         {loaded && <Detail session={session} target={target} elapsed={elapsed} events={events} />}
         {session && state !== 'recording' && target && target.tabId !== session.tabId && (
           <p className="hint" data-testid="other-tab-note">
@@ -331,6 +333,7 @@ export function App() {
             {techFindings.length > 0 && <> ({[...new Set(techFindings.map(item => item.kind))].join(', ')})</>}
           </p>
         )}
+        </>}
       </header>
       <div className="strip" data-testid="strip">
         <div className="strip-row">

@@ -188,6 +188,7 @@ try {
     assert.equal(await T('inv-value-path-3').getAttribute('type'), 'password');
     await T('inv-value-path-3').fill(TYPED);
     assert.equal(await T('inv-send').isDisabled(), false);
+    await T('inv-send').scrollIntoViewIfNeeded();
     const box = await T('inv-send').boundingBox();
     await panel.mouse.click(box.x + box.width / 2, box.y + box.height / 2); await panel.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
     await T('investigate-result').waitFor();

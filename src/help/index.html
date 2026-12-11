@@ -22,8 +22,9 @@
   <a href="#api-workspace"><span class="num">5</span>API Workspace</a>
   <a href="#performance-lab"><span class="num">6</span>Performance Lab</a>
   <a href="#suites"><span class="num">7</span>Suites &amp; Baseline</a>
-  <a href="#export"><span class="num">8</span>Export Session &amp; Results</a>
-  <a href="#limitations"><span class="num">9</span>Capabilities &amp; Limitations</a>
+  <a href="#report"><span class="num">8</span>Session Report &amp; Investigate</a>
+  <a href="#export"><span class="num">9</span>Export Session &amp; Results</a>
+  <a href="#limitations"><span class="num">10</span>Capabilities &amp; Limitations</a>
 </nav>
 <main class="guide">
 
@@ -436,8 +437,52 @@ Pass each secret with <code>-e &lt;name&gt;="&lt;value&gt;"</code>. k6 may renam
 </section>
 
 <!-- ============================================================ 8 -->
+<section class="guide-section" id="report">
+<h2>8. Session Report &amp; Investigate failure</h2>
+<p class="lead">Record a normal test, press Stop, and read what failed. Then click one button to check whether it happens again, without knowing API Workspace or Suites.</p>
+
+<h3 id="rp-what">What is this feature?</h3>
+<p>After <span class="ui">Stop recording</span> the panel opens the <strong>Session report</strong> of the session you just recorded: the website, how long you recorded, and the problems found, grouped by cause (one endpoint that answered HTTP 500 eight times is <em>one group × 8</em>). <span class="ui">Investigate failure</span> sends <strong>one</strong> safe GET request to repeat the failing call and tells you whether the failure was <em>Reproduced</em>, <em>Not reproduced on this attempt</em>, <em>Inconclusive</em> or <em>Not replayed</em>.</p>
+<p><strong>Quick popup (Lite)</strong> is an optional way to start and stop: clicking the toolbar icon opens a small popup with <span class="ui">Start recording</span> instead of the whole panel. <strong>Open panel (Full)</strong> stays the default; you can switch in <span class="ui">Settings</span> in the panel or with <span class="ui">Use Full panel</span> in the popup.</p>
+
+<h3 id="rp-when">When should a QA use it?</h3>
+<p><strong>Example.</strong> You test a shop checkout by hand. At the end, the cart page showed a red error once. You press Stop and want to know: what failed, how often, and is it still failing now? You do not want to open five tools to find out.</p>
+
+<h3 id="rp-how">How to use it (5 steps)</h3>
+<ol class="steps">
+  <li><strong>Choose how the toolbar icon behaves (once).</strong> In the panel open <span class="ui">Settings</span> and pick <span class="ui">Quick popup (Lite)</span>. The choice is kept; pick <span class="ui">Open panel (Full)</span> to go back.
+    <figure><img src="img/rp-1-settings.png" alt="Settings: toolbar click" width="720"><figcaption>(1) <span class="ui">Settings</span>, (2) <span class="ui">Open panel (Full)</span> or <span class="ui">Quick popup (Lite)</span>.</figcaption></figure></li>
+  <li><strong>Click the icon, then <span class="ui">Start recording</span>.</strong> The popup names the tab it will record. If it starts, the popup closes and a red dot stays on the toolbar icon while recording. Hover the icon to see which tab is being recorded.
+    <figure><img src="img/rp-2-popup-start.png" alt="Lite popup before recording" width="320"><figcaption>(1) The tab that will be recorded, (2) <span class="ui">Start recording</span>, (3) <span class="ui">Use Full panel</span>. If Start fails, the popup stays open and says why.</figcaption></figure></li>
+  <li><strong>Test the website as usual, even in other tabs.</strong> Click the icon any time: the popup names the <em>recorded</em> tab, which may not be the one you are looking at.
+    <figure><img src="img/rp-3-popup-recording.png" alt="Lite popup while recording" width="320"><figcaption>(1) <span class="ui">Recording</span>, (2) the recorded tab, (3) <span class="ui">Stop recording</span>.</figcaption></figure></li>
+  <li><strong>Click <span class="ui">Stop recording</span>.</strong> The panel opens on the report of that session ("Finishing…" appears for a moment while the last events are saved). In Full mode, Stop in the panel shows the same report.
+    <figure><img src="img/rp-4-report.png" alt="Session report" width="720"><figcaption>(1) Website and time, (2) <span class="ui">N issue groups · M occurrences</span>, (3) one card per group with the error and the endpoint, (4) <span class="ui">Investigate failure</span>, <span class="ui">View timeline</span>, <span class="ui">Open evidence</span>, (5) what Workbench checked. With no issues you see <span class="ui">No issues found by the checks that ran</span> and the list of checks, including <em>Custom assertions did not run</em> when no profile was selected.</figcaption></figure></li>
+  <li><strong>Click <span class="ui">Investigate failure</span> on a group.</strong> The card first shows exactly what will be sent (one GET), asks to authorize the website the first time and for any masked value (a token, an id) that was hidden in the recording. Typed values are used for this one request and never stored. Then click <span class="ui">Send once and check</span>: one request, one verdict next to the problem.
+    <figure><img src="img/rp-5-investigate.png" alt="Investigate failure verdict" width="720"><figcaption>(1) What will be sent, (2) the verdict, (3) the original failure and this attempt side by side, (4) <span class="ui">Open in API Workspace</span> and <span class="ui">Add to suite</span> if you want to keep working with it.</figcaption></figure></li>
+</ol>
+
+<h3 id="rp-read">How to read the result</h3>
+<table>
+<tr><th>Verdict</th><th>It means</th></tr>
+<tr><td><span class="verdict-fail">Reproduced</span></td><td>The same failure happened again (for example HTTP 500 again, or the check still fails). It is worth a bug report.</td></tr>
+<tr><td><span class="verdict-pass">Not reproduced on this attempt</span></td><td>The request now answered normally. The problem may be intermittent or already fixed; it does not prove it never happened.</td></tr>
+<tr><td><span class="verdict-ne">Inconclusive</span></td><td>The repeat could not decide: for example it was blocked by authentication (HTTP 401/403), timed out, or the answer could not be read.</td></tr>
+<tr><td>Not replayed</td><td>Nothing was sent (0 requests): the problem has no request to repeat (a console error), or it was not a GET, or the request detail was not kept. <span class="ui">Open evidence</span> shows the original.</td></tr>
+</table>
+
+<h3 id="rp-issues">Common issues</h3>
+<ul>
+  <li><strong>The popup does not appear.</strong> The icon is in Full mode. Open <span class="ui">Settings</span> in the panel and choose <span class="ui">Quick popup (Lite)</span>.</li>
+  <li><strong>Start says it cannot record.</strong> Another tool (DevTools) may already be attached to the tab, or the tab is not an http/https page. Close DevTools for that tab or open the website, then try again.</li>
+  <li><strong>Investigate failure asks me to type a value.</strong> The recording masked a secret in the address or headers. Type it for this one request; Workbench does not keep it.</li>
+  <li><strong>A POST or checkout failure was not replayed.</strong> Only safe GET requests are repeated. Use <span class="ui">Open evidence</span>, or API Workspace, to look at the original.</li>
+</ul>
+</section>
+
+<!-- ============================================================ 9 -->
 <section class="guide-section" id="export">
-<h2>8. Export Session &amp; Results</h2>
+<h2>9. Export Session &amp; Results</h2>
 <p class="lead">Save what you found as text you can attach to a ticket or share. Exports omit the values you typed for Send and mask recognized sensitive data, but you should still read an export before sharing it.</p>
 
 <h3 id="ex-what">What is this feature?</h3>
@@ -469,9 +514,9 @@ Pass each secret with <code>-e &lt;name&gt;="&lt;value&gt;"</code>. k6 may renam
 </ul>
 </section>
 
-<!-- ============================================================ 9 -->
+<!-- ============================================================ 10 -->
 <section class="guide-section" id="limitations">
-<h2>9. Current Capabilities &amp; Limitations</h2>
+<h2>10. Current Capabilities &amp; Limitations</h2>
 <p class="lead">What QA Workbench does automatically today, what it does not do yet, and how to read "no issues".</p>
 
 <h3 id="cl-what">What is this feature?</h3>

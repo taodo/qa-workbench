@@ -37,7 +37,12 @@ export function ReportView({ sessionId, onTimeline, onEvidence }: {
   const top = useRef<HTMLElement>(null);
   const ready = load.state === 'ready';
   // The report is the point of Stop: bring it to the top of the panel once it is there.
-  useEffect(() => { if (ready) top.current?.scrollIntoView({ block: 'start' }); }, [ready]);
+  // Back to the very top, so the status strip and the view switch above the report stay in view (scrollIntoView would hide them).
+  useEffect(() => {
+    if (!ready) return;
+    for (let el: HTMLElement | null = top.current; el; el = el.parentElement) el.scrollTop = 0;
+    window.scrollTo(0, 0);
+  }, [ready]);
 
   useEffect(() => {
     let alive = true;
@@ -223,11 +228,11 @@ function VerdictCard({ result, group, plan, onEvidence }: { result: InvestigateR
       <p className="wrap" data-testid="inv-explanation">{result.explanation}</p>
       <p className="hint small" data-testid="inv-sent">{plural(result.requestsSent, 'request')} sent{result.requestsSent === 0 ? ' by this check' : ''}.</p>
       <dl className="facts inv-facts">
-        <dt>Original</dt><dd className="wrap" data-testid="inv-original">{result.original.summary}{result.original.status !== undefined ? ` (HTTP ${result.original.status})` : ''}</dd>
+        <dt>Original</dt><dd className="wrap" data-testid="inv-original">{result.original.summary}{result.original.status !== undefined && !result.original.summary.includes(String(result.original.status)) ? ` (HTTP ${result.original.status})` : ''}</dd>
         {result.replay && <>
           <dt>This attempt</dt>
           <dd className="wrap" data-testid="inv-replay">{result.replay.error ? result.replay.error
-            : `HTTP ${result.replay.status ?? 'no response'}${result.replay.durationMs !== undefined ? ` · ${result.replay.durationMs} ms` : ''}`}</dd>
+            : `HTTP ${result.replay.status ?? 'no response'}${result.replay.durationMs !== undefined ? ` · ${Math.round(result.replay.durationMs)} ms` : ''}`}</dd>
           {excerpt && <><dt>Response</dt><dd className="mono wrap" data-testid="inv-excerpt">{excerpt}</dd></>}
         </>}
       </dl>

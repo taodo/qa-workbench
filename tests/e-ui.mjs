@@ -91,6 +91,7 @@ try {
   await sleep(600);
   await panel.getByRole('button', { name: 'Stop recording' }).click();
   await panel.getByText('Ended').first().waitFor();
+  await panel.getByRole('button', { name: 'Timeline', exact: true }).click(); // Stop now lands on the session report (RI-U2); these checks read the timeline
 
   await check('E4 status is neutral "HTTP nnn"; 4xx/5xx flagged as HTTP error, never as FAIL; verdicts are badges', async () => {
     const ok = panel.locator('li[data-kind=network]').filter({ hasText: '/ledger/check' }).first();

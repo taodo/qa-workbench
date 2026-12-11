@@ -12,7 +12,7 @@ await mkdir(evidence, { recursive: true });
 const lines = ['# M5-H help UI (Playwright, built extension)', ''];
 const failures = [];
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-const SECTIONS = ['getting-started', 'live-capture', 'assertions', 'findings', 'api-workspace', 'performance-lab', 'suites', 'export', 'limitations'];
+const SECTIONS = ['getting-started', 'live-capture', 'assertions', 'findings', 'api-workspace', 'performance-lab', 'suites', 'report', 'export', 'limitations'];
 const HEADINGS = ['What is this feature?', 'When should a QA use it?', 'How to use it', 'How to read the result', 'Common issues'];
 const server = http.createServer((req, res) => {
   if (req.url.startsWith('/api')) { res.writeHead(200, { 'Content-Type': 'application/json' }).end('{"items":[{"id":1}]}'); return; }

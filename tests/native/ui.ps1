@@ -3,7 +3,10 @@
 #   -Mode shot   : save a screenshot of the Chrome window to -Out
 #   -Mode dump  : print every button / text / menu item name in the Chrome window and its popups (for the permission prompt)
 #   -Mode click : click the button named -Name (exact, case-insensitive) anywhere in the Chrome window, popups included
-param([Parameter(Mandatory)][int]$ChromePid, [ValidateSet('action', 'shot', 'dump', 'click')][string]$Mode, [string]$Out, [string]$Name)
+#   -Mode toolbar : click the PINNED extension button on the toolbar (name starts with -Name, default "QA Workbench")
+#   -Mode hover : rest the mouse on that pinned button for 2 s and save the screen area under the window top (-Height px, default 220) to -Out: shows the tooltip
+#   -Height N with -Mode shot : save only the top N pixels of the window (the toolbar strip)
+param([Parameter(Mandatory)][int]$ChromePid, [ValidateSet('action', 'shot', 'dump', 'click', 'toolbar', 'hover')][string]$Mode, [string]$Out, [string]$Name, [int]$Height = 0)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing
 Add-Type @'
@@ -37,7 +40,8 @@ if ([Mouse]::ForegroundPid() -ne $ChromePid) { throw "Test Chrome (pid $ChromePi
 Start-Sleep -Milliseconds 400
 if ($Mode -eq 'shot') {
   $r = $win.Current.BoundingRectangle
-  $bmp = New-Object System.Drawing.Bitmap([int]$r.Width, [int]$r.Height)
+  $h = if ($Height -gt 0) { [Math]::Min([int]$Height, [int]$r.Height) } else { [int]$r.Height }
+  $bmp = New-Object System.Drawing.Bitmap([int]$r.Width, $h)
   $g = [System.Drawing.Graphics]::FromImage($bmp)
   $g.CopyFromScreen([int]$r.X, [int]$r.Y, 0, 0, $bmp.Size)
   $bmp.Save($Out, [System.Drawing.Imaging.ImageFormat]::Png)
@@ -58,6 +62,22 @@ if ($Mode -eq 'click') {
   }
   if (-not $hit) { throw "Button '$Name' not found" }
   ClickEl $hit; "clicked: $Name"; exit 0
+}
+if ($Mode -eq 'toolbar' -or $Mode -eq 'hover') {
+  $label = if ($Name) { $Name } else { 'QA Workbench' }
+  $btn = Find $win $label $true
+  if (-not $btn) { throw "Pinned toolbar button '$label' not found (is the extension pinned?)" }
+  if ($Mode -eq 'toolbar') { ClickEl $btn; "clicked toolbar: $($btn.Current.Name)"; exit 0 }
+  $b = $btn.Current.BoundingRectangle
+  [Mouse]::SetCursorPos([int]($b.X + $b.Width / 2), [int]($b.Y + $b.Height / 2)) | Out-Null
+  Start-Sleep -Milliseconds 2200
+  $r = $win.Current.BoundingRectangle
+  $h = if ($Height -gt 0) { $Height } else { 220 }
+  $bmp = New-Object System.Drawing.Bitmap([int]$r.Width, $h)
+  $g = [System.Drawing.Graphics]::FromImage($bmp)
+  $g.CopyFromScreen([int]$r.X, [int]$r.Y, 0, 0, $bmp.Size)
+  $bmp.Save($Out, [System.Drawing.Imaging.ImageFormat]::Png)
+  "button: $($btn.Current.Name)"; exit 0
 }
 $menu = Find $win 'Extensions menu'
 if (-not $menu) { throw 'Extensions menu button not found' }

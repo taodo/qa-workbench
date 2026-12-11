@@ -29,6 +29,10 @@
     "test:suite-native": "node tests/native-suite.mjs",
     "test:session-reset": "npm run build && node tests/session-reset-ui.mjs",
     "test:session-reset-native": "npm run build && node tests/native-session-reset.mjs",
+    "test:popup-ui": "npm run build && node tests/popup-ui.mjs",
+    "test:report-ui": "npm run build && node tests/report-ui.mjs",
+    "test:report-native": "npm run build && node tests/native-report.mjs",
+    "render:report-clip": "node tests/native/render-report-clip.mjs",
     "uat:suite": "node tests/suite-uat-launch.mjs"
   },
   "devDependencies": {

@@ -159,6 +159,18 @@ Hai flow là API giả (fixture): D có CORS, E không CORS. Làm lần lượt 
 12. **Export:** **Export cURL** / **Export Postman** → **Copy** hoặc **Download**. cURL dùng biến `$QAW_REDACTED_…`; Postman là Collection v2.1 dùng biến `{{redacted_…}}`; cả hai **không** chứa giá trị bạn đã gõ hay token fixture (`Fixture…_Secret`).
 13. **Tab isolation:** trong lúc ghi Flow D, bấm một nút ở tab Flow E: request đó **không** vào phiên (Timeline D không có).
 
+## 5c. RI: Lite popup + Session report + Investigate failure
+
+Không cần DevTools. Một terminal giữ chạy: `npm run build` rồi `node fixtures/report.mjs` (in `http://127.0.0.1:<cổng>`; dữ liệu giả, chỉ chạy local). Trang có nút **orders** (GET /api/orders → HTTP 500), **items**, **checkout** (POST → 500) và **console**. Bật Chrome với thư mục `dist` rồi **ghim** icon QA Workbench lên thanh công cụ (menu Extensions → ⋮ → Pin).
+1. Mở trang fixture. Mở panel → **Settings** → **Toolbar click: Quick popup (Lite)**. Đóng panel.
+2. Bấm icon: popup nhỏ ghi **tên tab sẽ ghi** → **Start recording**. Popup đóng, icon có **chấm đỏ**; rê chuột vào icon: "Recording: <tên tab> … click to stop".
+3. Bấm **orders** 3 lần, **checkout**, **console**. Mở tab khác (đang active). Bấm icon: popup vẫn ghi **tab fixture** (không phải tab đang xem) → **Stop recording**.
+4. Panel mở ngay ở **Report** của phiên vừa dừng: tên website, giờ ghi, "N issue groups · M occurrences"; nhóm **HTTP 500 × 3** (GET /api/orders), POST checkout, console error; dòng "Custom assertions did not run".
+5. Nhóm orders → **Investigate failure** → **Authorize origin** (hộp thoại thật của Chrome → Allow) → **Send**: **Reproduced**, "1 request sent". Trang fixture `GET /__count` chỉ tăng đúng **GET /api/orders +1**.
+6. Nhóm checkout và console → **Investigate failure**: **Not replayed**, "0 requests sent" (POST và console không bao giờ được gửi lại).
+7. Mở `POST /__state` với `{"orders":200}` (hoặc sửa fixture) rồi Investigate lại: **Not reproduced on this attempt**.
+8. Sau khi xem report, icon vẫn mở popup (Lite). Trong popup bấm **Use Full panel**: icon mở panel; Start/Stop trong panel cũng dừng ở Report.
+
 ## 6. Agent KHÔNG kiểm được / giới hạn
 - **M4:** prompt cấp quyền origin của Chrome do agent bấm bằng UI Automation trên Chrome for Testing (`tests/native-workspace.mjs`); người vẫn cần xem trên Chrome thật. Thử với web app thật (bước 5) cho API Workspace chưa làm. Multipart/binary body đánh dấu *Unsupported*; body > 64 KiB đánh dấu *truncated/unavailable*. Chrome cấp quyền host theo mọi cổng của host đó.
 - **Cancel** trên thanh debugger infobar của Chrome khi đang ghi.
