@@ -27,7 +27,7 @@ export async function start() {
   let orders = 500;
   const hits = new Map();
   const server = createServer(async (request, response) => {
-    const path = new URL(request.url, 'http://127.0.0.1').pathname;
+    const { pathname: path, searchParams } = new URL(request.url, 'http://127.0.0.1');
     const route = request.method + ' ' + path;
     const send = (status, value) => {
       response.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' });
@@ -64,9 +64,13 @@ export async function start() {
         response.writeHead(204);
         return response.end();
       case 'GET /api/orders':
-        return send(orders, { orders: [], ok: orders === 200 });
+        return send(orders, { orders: [], ok: orders === 200, token: 'fixture-body-token', note: 'sample '.repeat(60) });
       case 'GET /api/items':
         return send(200, { items: { sample: true } });
+      case 'GET /api/unknown': {
+        const echo = searchParams.get('token') ?? '';
+        return send(404, { error: 'Unknown fixture route.', echo, encoded: encodeURIComponent(echo) });
+      }
       case 'POST /api/checkout':
         return send(500, { error: 'Fixture failure' });
       default:

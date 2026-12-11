@@ -102,6 +102,9 @@ test('8 × HTTP 500 = 1 group × 8 and a replay sends exactly one GET', async ()
   const result = await run(ordersKey, 'count-once');
   assert.equal(result.headline, 'Reproduced');
   assert.equal(result.requestsSent, 1);
+  assert.equal(result.replay.excerpt.length, 300);
+  assert.ok(result.replay.excerpt.includes('"token":"[REDACTED]"'));
+  assert.ok(!result.replay.excerpt.includes('fixture-body-token'));
   assert.deepEqual(await run(ordersKey, 'count-once'), result);
   assert.deepEqual(await count(), { 'GET /api/orders': 1 });
 });
@@ -170,7 +173,7 @@ test('concurrent clicks share one request and both IDs resolve to the stored res
 test('plan and run require permission and typed values before sending', async () => {
   await resetCount();
   const { key } = report.summary.groups.find(group => group.route === '/api/unknown');
-  const typed = 'FixtureManualSecret_940273';
+  const typed = 'Q/A check!';
   access = false;
   try {
     const pending = await plan(key);
@@ -188,9 +191,14 @@ test('plan and run require permission and typed values before sending', async ()
   assert.equal(missing.requestsSent, 0);
   assert.deepEqual(missing.needsValues, ['token']);
   assert.deepEqual(await count(), {});
-  assert.equal((await run(key, 'value-supplied', { token: typed })).verdict, 'reproduced');
+  const result = await run(key, 'value-supplied', { token: typed });
+  assert.equal(result.verdict, 'reproduced');
+  const excerpt = JSON.parse(result.replay.excerpt);
+  assert.equal(excerpt.echo, '[REDACTED]');
+  assert.equal(excerpt.encoded, '[REDACTED]');
   const { results } = await reply('investigate.list', { sessionId });
   assert.ok(!JSON.stringify(results).includes(typed));
+  assert.ok(!JSON.stringify(results).includes(encodeURIComponent(typed)));
   assert.deepEqual(await count(), { 'GET /api/unknown': 1 });
 });
 

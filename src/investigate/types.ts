@@ -112,7 +112,14 @@ export interface InvestigateResult {
   needsOrigin?: string;
   needsValues?: string[];
   original: { status?: number; summary: string };
-  replay?: { status?: number; durationMs?: number; error?: string; responseRef?: string };
+  replay?: {
+    status?: number;
+    durationMs?: number;
+    error?: string;
+    responseRef?: string;
+    /** Masked response body preview, at most 300 characters. */
+    excerpt?: string;
+  };
   checks: CheckResult[];
 }
 

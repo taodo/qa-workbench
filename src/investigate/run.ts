@@ -8,9 +8,9 @@ import { getCurrentSession, getInvestigation, saveInvestigation } from '../store
 import { evaluateStep } from '../suite/index.js';
 import type { CheckResult, SuiteCheck } from '../suite/types.js';
 import { placeholderValue } from '../workspace/index.js';
-import { placeholderPattern } from '../workspace/privacy.js';
+import { placeholderPattern, scrubEchoes } from '../workspace/privacy.js';
 import { getOriginInfo, sendRequest } from '../workspace/send.js';
-import type { RequestDraft, SendResult } from '../workspace/types.js';
+import type { PlaceholderValues, RequestDraft, SendResult } from '../workspace/types.js';
 import { findings, planFinding, readWebSession, ruleCheck, statusCheck } from './plan.js';
 import type { InvestigateCommand, InvestigateResult, InvestigateVerdict } from './types.js';
 
@@ -23,6 +23,21 @@ const headlines: Record<InvestigateVerdict, string> = {
   inconclusive: 'Inconclusive',
   'not-replayed': 'Not replayed',
 };
+
+function replayExcerpt(body: Reply['body'], replacements: PlaceholderValues): string | undefined {
+  if (!('value' in body) || body.truncated || !body.value.text) return undefined;
+  // Workspace has already masked the full body. Use its echo masker again after replacing template labels for display.
+  try {
+    const values = Object.values(replacements).filter(value => typeof value === 'string' && value.trim());
+    const scrub = scrubEchoes(values);
+    const masked = scrub(body.value.text.replace(placeholderPattern, REDACTED));
+    const excerpt = masked.slice(0, 300).replace(/[\uD800-\uDBFF]$/, '');
+    // A typed value can coincide with the redaction marker itself.
+    return values.some(value => excerpt.includes(value)) ? undefined : excerpt;
+  } catch {
+    return undefined;
+  }
+}
 
 function evaluateResponse(event: NetworkEvent, response: Reply, draft: RequestDraft, rule: Rule | undefined,
   profile: Profile | null, related: CaptureEvent[]): CheckResult[] {
@@ -133,7 +148,10 @@ async function attempt(message: RunCommand): Promise<InvestigateResult> {
   const { status, durationMs } = sent.response;
   const checks = evaluateResponse(event, sent.response, plan.draft, rule, context.profile, context.events);
   const { verdict, explanation } = explainResponse(sent.response, event, checks, rule);
-  return result(verdict, explanation, { requestsSent: 1, replay: { status, durationMs }, checks });
+  const excerpt = replayExcerpt(sent.response.body, replacements);
+  return result(verdict, explanation, {
+    requestsSent: 1, replay: { status, durationMs, ...(excerpt ? { excerpt } : {}) }, checks,
+  });
 }
 
 const groupsInFlight = new Map<string, Promise<InvestigateResult>>();
