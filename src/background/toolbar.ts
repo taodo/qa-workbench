@@ -1,38 +1,38 @@
 import type { RecordingStatus, UiMode } from '../investigate/types.js';
+import { toolbarIconPixels } from './toolbar-icon.js';
 
 const title = 'Open QA Workbench';
 const popup = 'popup/index.html';
-const opacity = [0.8, 0.9, 1, 0.9];
+const defaultIcon = { 16: 'icons/icon-16.png', 32: 'icons/icon-32.png' };
+const frameCount = 12;
+const frameDelay = 1200 / frameCount;
+const minOpacity = 0.56;
+const frames = new Map<number, Record<number, ImageData>>();
 
-function icon(size: number, dot?: number): ImageData {
-  const pixels = new Uint8ClampedArray(size * size * 4);
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const left = (x + 0.5) / size;
-      const top = (y + 0.5) / size;
-      const record = dot !== undefined && Math.hypot(left - 0.77, top - 0.23) < 0.22;
-      const mark = left > 0.18 && left < 0.79 && top > 0.26 && top < 0.72 &&
-        Math.abs(top - (left < 0.40 ? left + 0.16 : 0.95 - left)) < 0.08;
-      const tile = Math.hypot(Math.max(0, Math.abs(left - 0.5) - 0.32),
-        Math.max(0, Math.abs(top - 0.5) - 0.32)) < 0.15;
-      if (record || tile) pixels.set(record ? [220, 38, 38, Math.round(255 * dot!)] :
-        mark ? [255, 255, 255, 255] : [30, 64, 175, 255], (y * size + x) * 4);
-    }
+function setRecordingIcon(frame: number) {
+  // The rising and falling halves share the intermediate frames.
+  const phase = Math.min(frame, frameCount - frame);
+  let imageData = frames.get(phase);
+  if (!imageData) {
+    const opacity = minOpacity + (1 - minOpacity) * (1 + Math.cos(2 * Math.PI * phase / frameCount)) / 2;
+    imageData = {
+      16: new ImageData(toolbarIconPixels(16, opacity), 16, 16),
+      32: new ImageData(toolbarIconPixels(32, opacity), 32, 32),
+    };
+    frames.set(phase, imageData);
   }
-  return new ImageData(pixels, size, size);
-}
-
-function setIcon(dot?: number) {
-  return chrome.action.setIcon({ imageData: { 16: icon(16, dot), 32: icon(32, dot) } });
+  return chrome.action.setIcon({ imageData });
 }
 
 let mode: UiMode = 'full';
 let status: RecordingStatus = { recording: false };
 let animation: ReturnType<typeof setInterval> | undefined;
 let renderQueue = Promise.resolve();
+let renderVersion = 0;
 
 function render() {
   clearInterval(animation);
+  const version = ++renderVersion;
   const current = status;
   const target = [current.tabTitle || current.host || 'Selected tab',
     current.tabTitle && current.host ? '(' + current.host + ')' : ''].filter(Boolean).join(' ');
@@ -40,20 +40,26 @@ function render() {
     ? 'Recording: ' + target + ' — click to ' + (mode === 'lite' ? 'stop' : 'open QA Workbench')
     : title;
   renderQueue = renderQueue.then(async () => {
+    if (version !== renderVersion) return;
     await Promise.all([
       chrome.action.setTitle({ title: tooltip }),
-      chrome.action.setBadgeText({ text: current.recording ? '●' : '' }),
-      current.recording ? chrome.action.setBadgeBackgroundColor({ color: '#dc2626' }) : undefined,
-      setIcon(current.recording ? opacity[0] : undefined),
+      chrome.action.setBadgeText({ text: '' }),
+      current.recording ? setRecordingIcon(0) : chrome.action.setIcon({ path: defaultIcon }),
     ]);
-  }).catch(error => console.error('Toolbar update failed', error));
-  if (current.recording) {
+    if (!current.recording || version !== renderVersion) return;
+
     let frame = 0;
+    let pending = false;
     animation = setInterval(() => {
-      frame = (frame + 1) % opacity.length;
-      void setIcon(opacity[frame]).catch(error => console.error('Toolbar icon update failed', error));
-    }, 450);
-  }
+      if (pending) return;
+      pending = true;
+      frame = (frame + 1) % frameCount;
+      renderQueue = renderQueue.then(async () => {
+        if (version === renderVersion) await setRecordingIcon(frame);
+      }).catch(error => console.error('Toolbar icon update failed', error))
+        .finally(() => { pending = false; });
+    }, frameDelay);
+  }).catch(error => console.error('Toolbar update failed', error));
   return renderQueue;
 }
 

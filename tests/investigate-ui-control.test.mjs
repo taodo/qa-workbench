@@ -34,7 +34,6 @@ globalThis.chrome = {
     setPopup: async ({ popup }) => { toolbar.popup = popup; },
     setTitle: async ({ title }) => { toolbar.title = title; },
     setBadgeText: async ({ text }) => { toolbar.badge = text; },
-    setBadgeBackgroundColor: async ({ color }) => { toolbar.color = color; },
     setIcon: async ({ imageData }) => { toolbar.icon = imageData; },
   },
   runtime: {
@@ -90,11 +89,10 @@ test('Lite stops the named session with another tab active and publishes report 
     recording: true, sessionId, tabId: 10, tabTitle: 'Recorded [REDACTED]',
     host: 'example.test', startedAt: started.events[0].timestamp, finishing: false,
   });
-  assert.equal(toolbar.badge, '●');
-  assert.equal(toolbar.color, '#dc2626');
+  assert.equal(toolbar.badge, '');
   assert.equal(toolbar.title, 'Recording: Recorded [REDACTED] (example.test) — click to stop');
   const data = toolbar.icon[16].data;
-  assert.ok(data.some((v, i) => i % 4 === 0 && v === 220 && data[i + 3] >= 204));
+  assert.ok(data.some((v, i) => i % 4 === 0 && v === 241 && data[i + 3] === 255));
 
   await send('ui.setMode', { mode: 'full' });
   assert.equal(toolbar.title, 'Recording: Recorded [REDACTED] (example.test) — click to open QA Workbench');
