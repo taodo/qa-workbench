@@ -402,3 +402,11 @@ Giữ lịch sử theo thứ tự thời gian. Khi sửa kết luận cũ, thêm
 - Xác nhận thực tế: Tao nói đã checkout được session-reset-fix và cho tiến hành bước tiếp. Đây là xác nhận checkout, chưa phải UAT_APPROVED của fix.
 - m6-suite-regression fast-forward 89540d9 → ac43b8f (session-reset-fix: code 9eaf9e9, evidence 772d9fa, record ac43b8f). Không có thay đổi local nào ngoài evidence do test của lead tạo lại (đã revert) và MP4 chưa track.
 - Nhánh mới report-investigate từ ac43b8f; contract c054879 (src/investigate/types.ts, Architecture.md). Sol: RI-C1..C3 (worktree ri-core). Sonnet: RI-U1..U3 (worktree hiện tại). Không main, push, publish.
+
+## 2026-12-11 — Lite + Session report + Investigate failure: READY FOR HUMAN UAT
+- Nhánh report-investigate (từ m6-suite-regression ac43b8f). Contract c054879. Sol: RI-C1 25077bb, RI-C2 dabde71, RI-C3 4a0d914 (merge c934e94), RI-C3b excerpt 3450e66 (merge f69f975). Sonnet: RI-U1 88050d0, RI-U2 7c165e9, RI-U3 149cd9a, RI-U4 5594dce, RI-U5 b20fe00. Lead 74a7fee (typecheck popup).
+- Tested SHA b20fe00. Build: npm run build. dist sha256 cd92b790dba61ec50be1cf3c9524da503c7651f5439f3b2d8254d9b6c4154c3b.
+- Lead chạy lại: npm test 91/91, test:suite 15/15, test:investigate 13/13, report-ui, popup-ui, session-reset-ui, suite-ui, workspace-ui exit 0; native-report 11/11 lần đầu trong Chrome thật (Lite → Start → popup đóng → chấm đỏ trên toolbar thật, 2 ảnh cách 2 s + tooltip → đổi tab → popup nêu tab gốc → Stop → report tab gốc → Investigate 500 lặp: đúng +1 GET; POST/console 0; server phục hồi: Not reproduced; vẫn Lite; Full vẫn chạy).
+- Sonnet: native-suite, native session-reset và các UI test khác xanh. native-report: lần 5 và lần 7 fail ở bước 11 rồi pass (ghi ở evidence/report/native/run-history.md; lần 5 lộ lỗi thật: scrollIntoView che thanh trạng thái, đã sửa; lần 7 do click toạ độ, bước Full nay click qua DOM).
+- 401 → Inconclusive và assertion expected/actual được chứng minh ở unit test với fixture local (chưa có trong câu chuyện native).
+- Clip evidence/report/qa-workbench-report-investigate.mp4 (71 s, không commit).

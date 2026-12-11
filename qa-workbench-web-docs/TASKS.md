@@ -73,3 +73,4 @@ Bug fix: Clear session reset Workspace/Performance Lab (Sonnet 9eaf9e9 + 772d9fa
 | RI-U2 | Session report view, Investigate UI, nút finding rõ ràng | Sonnet | TODO (sau RI-C2/C3) |
 | RI-U3 | Native story Lite→report→Investigate, regression, How to use, clip | Sonnet | TODO |
 RI-C1/C2/C3 DONE (Sol 25077bb, dabde71, 4a0d914; merge lead c934e94; npm test 91/91, test:investigate 13/13) | chờ UI + native | 2026-12-11
+RI-U1..U5 DONE (chờ UAT, tested b20fe00) | lead xác minh | 2026-12-11
