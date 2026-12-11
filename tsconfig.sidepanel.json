@@ -9,5 +9,5 @@
     "types": ["chrome"],
     "skipLibCheck": true
   },
-  "include": ["src/sidepanel", "src/store", "src/shared"]
+  "include": ["src/sidepanel", "src/popup", "src/store", "src/shared"]
 }
