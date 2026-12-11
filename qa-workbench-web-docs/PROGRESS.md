@@ -432,3 +432,10 @@ Giữ lịch sử theo thứ tự thời gian. Khi sửa kết luận cũ, thêm
 - SHA cũ → mới: tested 52cf0f7 → 7262c29; tip 8e2654a → 673102c (b20fe00 → b56f546, 5594dce → 188438e). Commit trước 5594dce (vd. Sol 25077bb, dabde71, 4a0d914, 3450e66) giữ nguyên SHA vì không đổi nội dung.
 - Kiểm tra: không còn commit nào chứa clip đó; cây file 673102c trùng 8e2654a (tree dfd7172, diff rỗng); build sạch lại cho dist sha256 bc12830f0bff9c0a1f645b6c7882068872b8ee8a11f79a2001a5dbc6c7c77a9e (khớp).
 - Phát hiện thêm, chưa xử lý (ngoài phạm vi duyệt): evidence/M6/ui/qa-workbench-suite-regression.mp4 (15,6 MB) bị lead commit nhầm ở b10abdd (trước ac43b8f) và vẫn được track trong cây của m6-suite-regression và report-investigate; không có trong main. Chờ Tao quyết.
+
+## 2026-12-11 — Rewrite lịch sử m6-suite-regression + report-investigate (Tao duyệt): loại MP4 của M6
+- Chỉ lọc evidence/M6/ui/qa-workbench-suite-regression.mp4 (15,6 MB, lead commit nhầm ở b10abdd). Một lần git filter-branch cho cả hai nhánh, phạm vi sau 9dc10ce. main giữ 9dc10ce.
+- Backup local: backup/m6-suite-regression-ac43b8f, backup/report-investigate-86ea591 (và backup/report-investigate-8e2654a từ lần trước). Clip sao lưu: D:\Project\qa-workbench-backup\m6-suite-regression-ac43b8f\ (hash khớp blob 5fcc01b, giải mã được 55 s). Bản trên đĩa được chép lại vào evidence/M6/ui/ (untracked).
+- SHA cũ → mới: tip M6 ac43b8f → e821c82; tested M6 68f3722 → 68f3722 (không đổi, trước b10abdd); tested Clear session 9eaf9e9 → 5c0ea3a; tested RI 7262c29 → 8a32663; tip RI 86ea591 → 75c1bb8.
+- Kiểm tra (trước commit này): không commit nào trong hai nhánh chứa đường dẫn MP4 (và không còn .mp4 nào); e821c82 là tổ tiên của 75c1bb8; số commit và merge giữ nguyên (M6 16/1, RI 44/4); git diff ac43b8f e821c82 và 86ea591 75c1bb8 chỉ có "D evidence/M6/ui/qa-workbench-suite-regression.mp4"; build sạch report-investigate sha256 bc12830f0bff9c0a1f645b6c7882068872b8ee8a11f79a2001a5dbc6c7c77a9e (khớp).
+- Ref cũ còn giữ blob: session-reset-fix (ac43b8f cũ) và các nhánh worker taodo/ri-*; không đổi, không push.
