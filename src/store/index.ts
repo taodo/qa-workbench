@@ -232,6 +232,29 @@ export async function listEvents(sessionId: string, afterSeq = 0): Promise<Store
     .getAll(range) as IDBRequest<StoredEvent[]>);
 }
 
+const uiKey = (sessionId: string) => 'ui:' + sessionId;
+
+/** Panel work in progress (open view, open request, edited draft) kept for one session. Never holds typed secret values. */
+export async function getUiState<T extends object>(sessionId: string): Promise<Partial<T>> {
+  const db = await open();
+  return (await wrap(db.transaction('meta').objectStore('meta').get(uiKey(sessionId)))) ?? {};
+}
+
+export async function setUiState<T extends object>(sessionId: string, patch: Partial<T>): Promise<void> {
+  const db = await open();
+  const tx = db.transaction('meta', 'readwrite');
+  const finished = done(tx);
+  const meta = tx.objectStore('meta');
+  const current = (await wrap(meta.get(uiKey(sessionId)))) ?? {};
+  // A cleared session has no CURRENT marker any more: do not recreate its state.
+  if ((await wrap(meta.get(CURRENT) as IDBRequest<string | undefined>)) === sessionId) {
+    const next = { ...current, ...patch };
+    for (const key of Object.keys(next)) if (next[key] === undefined) delete next[key];
+    meta.put(next, uiKey(sessionId));
+  }
+  await finished;
+}
+
 /** Deletes one session's data and unsets it as current. */
 export async function clearSession(sessionId: string): Promise<void> {
   const db = await open();
@@ -241,6 +264,7 @@ export async function clearSession(sessionId: string): Promise<void> {
   removeSessionEvents(tx, sessionId);
   removeSessionExtras(tx, sessionId);
   const meta = tx.objectStore('meta');
+  meta.delete(uiKey(sessionId));
   if ((await wrap(meta.get(CURRENT) as IDBRequest<string | undefined>)) === sessionId) {
     meta.delete(CURRENT);
     meta.delete('sessionProfile');

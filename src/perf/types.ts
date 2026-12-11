@@ -47,6 +47,8 @@ export interface Scenario {
   thresholds: Thresholds;
   createdAt: number;
   updatedAt: number;
+  /** Session that built this working scenario; cleared together with it. */
+  sessionId?: string;
 }
 
 export interface ScenarioIssue {

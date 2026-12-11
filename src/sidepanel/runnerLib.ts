@@ -8,7 +8,7 @@ import type {
   CollectReply, CurrentReply, Engine, EngineInfo, HelloReply, LocalPerfRun, RunReadiness, RunStartReply, RunnerErrorCode,
   RunnerFailure, StatusReply,
 } from '../runner/types.js';
-import { validateScenario } from '../perf/index.js';
+import { usedVariableNames, validateScenario } from '../perf/index.js';
 
 export type { CollectReply, CurrentReply, Engine, EngineInfo, HelloReply, LocalPerfRun, RunReadiness, RunStartReply, RunnerErrorCode, RunnerFailure, StatusReply };
 export type { CurrentRun, LocalRunInfo, PanelRunState, RunStatus } from '../runner/types.js';
@@ -96,7 +96,11 @@ export const allowCommandFor = (hello: HelloReply, origin: string): string => {
   return `${at >= 0 ? hello.allowCommand.slice(0, at) : 'npm run runner:allow'} -- ${origin}`;
 };
 
-export const secretNames = (scenario: Scenario): string[] => scenario.variables.filter(v => v.secret && v.name).map(v => v.name);
+/** Secret inputs the current steps actually use (stale variables are ignored). */
+export const secretNames = (scenario: Scenario): string[] => {
+  const used = usedVariableNames(scenario);
+  return scenario.variables.filter(v => v.secret && v.name && used.has(v.name)).map(v => v.name);
+};
 
 export const REASON_FIX: Record<string, string> = {
   'not-installed': 'Run the setup command below once on this computer, then click “Check again”.',

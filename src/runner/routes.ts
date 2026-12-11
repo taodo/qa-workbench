@@ -81,8 +81,10 @@ let inFlight: { requestId: string; result: Promise<RunStartReply | RunnerFailure
 async function begin(message: Start): Promise<RunStartReply | RunnerFailure> {
   const known = await journalFor(message.requestId);
   if (known?.start) return known.start;
-  const scenario = known?.pendingScenario ?? await getScenario(message.scenarioId);
-  if (!scenario) return failure('invalid-scenario', 'Save the scenario before running it locally.');
+  const stored = known?.pendingScenario ?? await getScenario(message.scenarioId);
+  if (!stored) return failure('invalid-scenario', 'Save the scenario before running it locally.');
+  // The owning session is panel bookkeeping; the runner only accepts the scenario shape it knows.
+  const { sessionId: _owner, ...scenario } = stored;
   const { id, name, workload, thresholds } = scenario;
   const previous = await currentRequest();
   const entry = known ?? { requestId: message.requestId, scenario: { id, name, workload, thresholds },

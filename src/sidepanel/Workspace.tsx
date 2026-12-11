@@ -10,6 +10,8 @@ import { summarizeResponses } from './responseSummary.js';
 import { HelpButton } from './helpLink.js';
 import { perf } from './perfLib.js';
 import { addSentRequest } from './runnerLib.js';
+import { getUiState, setUiState } from '../store/index.js';
+import { sanitizeDraft } from '../workspace/privacy.js';
 import { AddToSuite } from './Suites.js';
 import type { SuiteSample } from './Suites.js';
 
@@ -241,7 +243,10 @@ const download = (name: string, text: string, type: string) => {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
 
-function WorkspaceEditor({ target, onHome }: { target: Exclude<WorkspaceTarget, { kind: 'home' }>; onHome: () => void }) {
+interface SavedDraft { key: string; draft: RequestDraft; name: string }
+const targetKey = (target: WorkspaceTarget) => JSON.stringify(target);
+
+function WorkspaceEditor({ target, onHome, sessionId }: { target: Exclude<WorkspaceTarget, { kind: 'home' }>; onHome: () => void; sessionId?: string }) {
   const [loaded, setLoaded] = useState<'loading' | 'ready' | { error: string }>('loading');
   const [detail, setDetail] = useState<RequestDetail | null>(null);
   const [draft, setDraft] = useState<RequestDraft | null>(null);
@@ -265,6 +270,8 @@ function WorkspaceEditor({ target, onHome }: { target: Exclude<WorkspaceTarget, 
   const [sendFirst, setSendFirst] = useState(false);
   const openPerf = useContext(PerfOpenContext);
   const busy = useRef(false);
+  const sessionRef = useRef(sessionId);
+  sessionRef.current = sessionId;
 
   useEffect(() => {
     let alive = true;
@@ -288,11 +295,24 @@ function WorkspaceEditor({ target, onHome }: { target: Exclude<WorkspaceTarget, 
             if (alive) setDetail(detail);
           }
         }
+        // Same session, panel reopened: bring back the edits made before it closed (never typed secret values).
+        const stored = sessionRef.current ? (await getUiState<{ draft: SavedDraft }>(sessionRef.current).catch((): { draft?: SavedDraft } => ({}))).draft : undefined;
+        if (alive && stored && stored.key === targetKey(target)) { setDraft(stored.draft); setName(stored.name); }
         if (alive) setLoaded('ready');
       } catch (e) { if (alive) setLoaded({ error: msg(e) }); }
     })();
     return () => { alive = false; };
   }, [target]);
+
+  // Keep the edited draft for this session only. Leaving the editor in the panel discards it; closing the panel does not.
+  useEffect(() => {
+    if (!sessionId || loaded !== 'ready' || !draft) return;
+    const timer = setTimeout(() => {
+      void setUiState<{ draft: SavedDraft }>(sessionId, { draft: { key: targetKey(target), draft: sanitizeDraft(draft), name } }).catch(() => {});
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [sessionId, loaded, draft, name, target]);
+  useEffect(() => () => { if (sessionId) void setUiState<{ draft: SavedDraft }>(sessionId, { draft: undefined }).catch(() => {}); }, [sessionId]);
 
   const url = draft?.url ?? '';
   useEffect(() => {
@@ -581,14 +601,14 @@ function SavedList({ onOpen }: { onOpen: (id: string) => void }) {
   );
 }
 
-export function WorkspaceView({ target, setTarget }: { target: WorkspaceTarget; setTarget: (target: WorkspaceTarget) => void }) {
+export function WorkspaceView({ target, setTarget, sessionId }: { target: WorkspaceTarget; setTarget: (target: WorkspaceTarget) => void; sessionId?: string }) {
   return (
     <section className="workspace" aria-label="API Workspace" data-testid="workspace">
       <div className="view-head"><h2>API Workspace</h2><HelpButton section="api-workspace" label="How to use API Workspace" /></div>
       {target.kind === 'home'
         ? <><p className="hint">Open a Fetch/XHR request from the Timeline to inspect, edit and replay it. Nothing is sent without your click.</p>
           <SavedList onOpen={id => setTarget({ kind: 'saved', id })} /></>
-        : <WorkspaceEditor target={target} onHome={() => setTarget({ kind: 'home' })} />}
+        : <WorkspaceEditor target={target} sessionId={sessionId} onHome={() => setTarget({ kind: 'home' })} />}
     </section>
   );
 }

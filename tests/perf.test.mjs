@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ERROR_SAMPLE_LIMIT, evaluateThresholds, importJmeterCsv, importK6Csv, moveStep, removeStep,
-  renameStep, scenarioFromRequests, toJmx, toK6, validateScenario } from '../dist/perf/index.js';
+  renameStep, scenarioFromRequests, toJmx, toK6, usedVariableNames, validateScenario } from '../dist/perf/index.js';
 import { exportPerfRun, exportWebSession, toMarkdown } from '../dist/export/index.js';
 import { summarizePerfRun, summarizeWebSession } from '../dist/summary/index.js';
 
@@ -57,7 +57,7 @@ test('plans resolve secrets only through the command and keep target, step label
   scenario.steps[0].label = 'a<"&\' b';
   scenario.steps[0].thinkTimeMs = 250;
   scenario.variables.find(variable => variable.secret).defaultValue = fakeToken;
-  scenario.steps[0].draft.headers.push({ name: 'X-Api-Key', value: '{{redacted:x-api-key}}' });
+  scenario.steps[0].draft.headers.push({ name: 'X-Api-Key', value: '${x-api-key}' }, { name: 'X-Other-Key', value: '${QAW_x_api_key}' });
   scenario.variables.push({ name: 'x-api-key', secret: true }, { name: 'QAW_x_api_key', secret: true });
   const jmx = toJmx(scenario);
   const k6 = toK6(scenario);
@@ -172,4 +172,15 @@ test('web grouping splits routes and rules, retains HTTP 200 assertion failures,
   assert.equal(clean.summary.groups.length, 0);
   assert.ok(clean.summary.checks.notRun.some(check => check.includes('no profile')));
   assert.match(toMarkdown(clean), /No issues observed in the checks that ran/);
+});
+
+test('only variables the steps reference are secret inputs and plan secrets (stale variables are ignored)', () => {
+  const scenario = scenarioFromRequests([savedRequest]);
+  scenario.variables.push({ name: 'path-3', secret: true }, { name: 'x-dqa-account', secret: true });
+  const used = usedVariableNames(scenario);
+  assert.ok(!used.has('path-3') && !used.has('x-dqa-account'));
+  for (const plan of [toJmx(scenario), toK6(scenario)]) {
+    assert.ok(!plan.secretVariables.some(name => /path-3|x-dqa-account/.test(name)), JSON.stringify(plan.secretVariables));
+    assert.ok(!plan.content.includes('x-dqa-account'));
+  }
 });

@@ -26,6 +26,8 @@
     "test:runner:chrome": "npm run build && node tests/runner-chrome.mjs",
     "test:suite-ui": "node tests/suite-ui.mjs",
     "test:suite-native": "node tests/native-suite.mjs",
+    "test:session-reset": "npm run build && node tests/session-reset-ui.mjs",
+    "test:session-reset-native": "npm run build && node tests/native-session-reset.mjs",
     "uat:suite": "node tests/suite-uat-launch.mjs"
   },
   "devDependencies": {

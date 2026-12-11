@@ -1,14 +1,15 @@
 import { isJsonMime } from '../normalize/index.js';
 import { getContentType } from '../workspace/privacy.js';
-import { normalizeScenario, validateScenario, variablePattern } from './scenario.js';
+import { normalizeScenario, usedVariableNames, validateScenario, variablePattern } from './scenario.js';
 import type { PlanExport, Scenario } from './types.js';
 
 function checked(input: Scenario) {
   const issues = validateScenario(input);
   if (issues.length) throw new Error(issues.map(issue => issue.message).join('\n'));
   const scenario = normalizeScenario(input);
+  const used = usedVariableNames(scenario);
   const slug = scenario.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 64);
-  return { scenario, slug: slug || 'scenario', secrets: scenario.variables.filter(v => v.secret).map(v => v.name) };
+  return { scenario, slug: slug || 'scenario', secrets: scenario.variables.filter(v => v.secret && used.has(v.name)).map(v => v.name) };
 }
 
 const xml = (text: string) => text.replace(/[<>&"']/g, char => ({

@@ -37,7 +37,12 @@ const stubScript = `(() => {
   const scenario = (over = {}) => ({ id: 'default', name: 'Inventory', baseUrl: 'http://[::1]:4713', variables: [],
     steps: [{ id: 's1', label: 'GET /inventory', source: { kind: 'sent' }, draft: { method: 'GET', url: '/inventory', query: [{ name: 'limit', value: '2' }], headers: [], body: null }, thinkTimeMs: 0, extractions: [] }],
     workload: { virtualUsers: 2, rampUpSeconds: 2, durationSeconds: 10 }, thresholds: { p95Ms: 800, errorRatePct: 0 }, createdAt: 1, updatedAt: 1, ...over });
-  window.__scenario = scenario;
+  // Declared secrets are only asked for when a step uses them, so the fixture steps reference each declared secret in a header.
+  window.__scenario = (over = {}) => {
+    const base = scenario(over);
+    for (const v of base.variables) if (v.secret && !JSON.stringify(base.steps).includes(String.fromCharCode(36) + '{' + v.name + '}')) base.steps[0]?.draft.headers.push({ name: 'x-' + v.name, value: String.fromCharCode(36) + '{' + v.name + '}' });
+    return base;
+  };
   const handle = async mm => {
     stub.calls.push(JSON.parse(JSON.stringify(mm))); stub.order.push(mm.type);
     if (stub.fail[mm.type]) return { ok: false, error: stub.fail[mm.type] };

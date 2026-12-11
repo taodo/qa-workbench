@@ -2,7 +2,7 @@ import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, u
 import type { CaptureCommand, CaptureEvent, CaptureReply, NetworkEvent } from '../shared/events.js';
 import type { ConsoleEvent } from '../shared/events.js';
 import type { SessionMeta, StoredEvent } from '../store/index.js';
-import { bindSessionProfile, getSessionProfile, listProfiles, saveProfile } from '../store/index.js';
+import { bindSessionProfile, getSessionProfile, getUiState, listProfiles, saveProfile, setUiState } from '../store/index.js';
 import { captureFields } from '../profiles/index.js';
 import type { Profile } from '../profiles/index.js';
 import { fromSample, ProfileEditor, VerdictList } from './Profiles.js';
@@ -169,6 +169,26 @@ export function App() {
   const [perfNotice, setPerfNotice] = useState<string | null>(null);
   const openPerf = useCallback((notice: string) => { setPerfNotice(notice); setView('perf'); }, []);
   const openInWorkspace = useCallback((eventId: string) => { setWsTarget({ kind: 'event', eventId }); setView('workspace'); }, []);
+  // Work in progress belongs to the session: a new session starts at the Workspace home, the same session restores after a reopen.
+  // Views remount when the session they belong to is replaced (Clear, new session), not when the first session starts.
+  const generation = useRef({ id: sessionId, n: 0 });
+  if (generation.current.id !== sessionId) generation.current = { id: sessionId, n: generation.current.n + (generation.current.id ? 1 : 0) };
+  const [uiReady, setUiReady] = useState<string | null>(null);
+  useEffect(() => {
+    setWsTarget({ kind: 'home' });
+    if (!loaded || !sessionId) { setUiReady(null); return; }
+    let alive = true;
+    void getUiState<{ view: typeof view; wsTarget: WorkspaceTarget }>(sessionId).catch((): { view?: typeof view; wsTarget?: WorkspaceTarget } => ({})).then(ui => {
+      if (!alive) return;
+      if (ui.view) setView(ui.view);
+      if (ui.wsTarget) setWsTarget(ui.wsTarget);
+      setUiReady(sessionId);
+    });
+    return () => { alive = false; };
+  }, [loaded, sessionId]);
+  useEffect(() => {
+    if (sessionId && uiReady === sessionId) void setUiState(sessionId, { view, wsTarget }).catch(() => {});
+  }, [view, wsTarget, uiReady, sessionId]);
   const [openEvidence, setOpenEvidence] = useState<{ id: string; n: number } | null>(null);
   const ended = !!session && state !== 'recording';
   const helpSection: HelpSection = view === 'workspace' ? 'api-workspace' : view === 'perf' ? 'performance-lab' : view === 'suites' ? 'suites'
@@ -349,9 +369,9 @@ export function App() {
         <HelpButton className="help-link help-in-nav" section={helpSection}
           title="Opens the illustrated guide for this view in a new tab. Your recording, filters and drafts stay as they are." />
       </nav>
-      {view === 'workspace' && <WorkspaceView target={wsTarget} setTarget={setWsTarget} />}
+      {view === 'workspace' && <WorkspaceView key={generation.current.n} target={wsTarget} setTarget={setWsTarget} sessionId={sessionId} />}
       {view === 'suites' && <SuitesView openId={suiteOpen} setOpenId={setSuiteOpen} />}
-      {view === 'perf' && <PerfLabView captured={samples.filter(e => e.resourceType === 'Fetch' || e.resourceType === 'XHR')} notice={perfNotice} clearNotice={() => setPerfNotice(null)} />}
+      {view === 'perf' && <PerfLabView key={generation.current.n} captured={samples.filter(e => e.resourceType === 'Fetch' || e.resourceType === 'XHR')} notice={perfNotice} clearNotice={() => setPerfNotice(null)} />}
       {ended && session && (view === 'timeline' || view === 'findings') && (<>
         {webSummary.error && <p className="error" role="alert" data-testid="web-summary-error">Issue summary unavailable: {webSummary.error}</p>}
         {webSummary.summary && <IssueSummaryCard summary={webSummary.summary} title={state === 'interrupted' ? 'Issue summary (capture interrupted)' : 'Issue summary for this session'}

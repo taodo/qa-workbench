@@ -15,6 +15,18 @@ function mapDraft(draft: RequestDraft, map: (value: string) => string): RequestD
     body: draft.body === null ? null : map(draft.body) };
 }
 
+/** Names of the ${variables} that the current steps actually reference. */
+export function usedVariableNames(scenario: Pick<Scenario, 'steps'>): Set<string> {
+  const names = new Set<string>();
+  for (const step of scenario.steps) {
+    mapDraft(step.draft, value => {
+      for (const match of value.matchAll(variablePattern)) names.add(match[1]!);
+      return value;
+    });
+  }
+  return names;
+}
+
 const absolute = (url: string, base: string) => url.startsWith('/') && !url.startsWith('//')
   ? new URL(base).origin + url : url;
 

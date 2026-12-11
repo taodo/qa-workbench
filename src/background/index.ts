@@ -7,7 +7,7 @@ import type { LocalRunInfo } from '../runner/types.js';
 import { summarizePerfRun, summarizeWebSession } from '../summary/index.js';
 import type { ExportScope } from '../summary/types.js';
 import { suiteCommands, suiteRoute } from '../suite/routes.js';
-import { getPerfRun, getScenario, getSessionProfile, listPerfRuns, savePerfRun, saveScenario } from '../store/index.js';
+import { deleteScenario, getPerfRun, getScenario, getSessionProfile, listPerfRuns, listScenarios, savePerfRun, saveScenario } from '../store/index.js';
 import { Recorder } from '../capture/recorder.js';
 import type { CaptureCommand, CaptureNotification, CaptureReply } from '../shared/events.js';
 import { clearSession, closeOrphanedSession, listEvents, getCurrentSession, recordEvent,
@@ -78,6 +78,9 @@ async function command(message: CaptureCommand | ClearCommand): Promise<CaptureR
     if (recording) return { ok: false, error: 'Stop capture before clearing the session' };
     await flush();
     await clearSession(message.sessionId);
+    // The working perf scenario belongs to the session that built it; results history stays.
+    await deleteScenario('default');
+    for (const scenario of await listScenarios()) if (scenario.sessionId === message.sessionId) await deleteScenario(scenario.id);
     if (recorder?.events.some(event => event.sessionId === message.sessionId)) recorder = undefined;
     return { ok: true, events: [] };
   }
@@ -199,11 +202,28 @@ function localRunMarkdown(local: LocalRunInfo): string {
     ...local.targets.map(target => '- Target ' + code(target)), ''].join('\n');
 }
 
+/** A working scenario built in an earlier session is dropped instead of being shown or extended. */
+async function sessionScenario(id: string): Promise<Scenario | null> {
+  const scenario = await getScenario(id);
+  if (!scenario?.sessionId) return scenario;
+  if (scenario.sessionId === (await getCurrentSession())?.sessionId) return scenario;
+  await deleteScenario(id);
+  return null;
+}
+
+async function saveSessionScenario(input: Scenario): Promise<Scenario> {
+  const current = (await getCurrentSession())?.sessionId;
+  const stored = await sessionScenario(input.id);
+  const owner = stored?.sessionId ?? input.sessionId ?? current;
+  if (owner && owner !== current) throw new Error('This scenario belongs to an earlier session. Start again from a request in this session.');
+  return saveScenario(owner ? { ...input, sessionId: owner } : input);
+}
+
 let sentEdits: Promise<unknown> = Promise.resolve();
 function saveSentRequest(message: Extract<PerfCommand, { type: 'perf.addSentRequest' }>) {
   const operation = sentEdits.then(async () => {
-    const existing = await getScenario('default');
-    return saveScenario(addSentRequest(existing, message.draft, message.mode, message.sourceEventId));
+    const existing = await sessionScenario('default');
+    return saveSessionScenario(addSentRequest(existing, message.draft, message.mode, message.sourceEventId));
   });
   sentEdits = operation.catch(() => {});
   return operation;
@@ -213,7 +233,7 @@ async function perf(message: PerfCommand) {
   try {
     await ready;
     switch (message.type) {
-      case 'perf.getScenario': return { ok: true, scenario: await getScenario(message.id ?? 'default') };
+      case 'perf.getScenario': return { ok: true, scenario: await sessionScenario(message.id ?? 'default') };
       case 'perf.buildScenario': {
         await flush();
         const requests = await Promise.all(message.requests.map(request =>
@@ -221,11 +241,11 @@ async function perf(message: PerfCommand) {
         if (requests.some(request => request === null)) throw new Error('A selected request is no longer available.');
         return { ok: true, scenario: scenarioFromRequests(requests.filter(request => request !== null), message.name) };
       }
-      case 'perf.saveScenario': return { ok: true, scenario: await saveScenario(message.scenario) };
+      case 'perf.saveScenario': return { ok: true, scenario: await saveSessionScenario(message.scenario) };
       case 'perf.addSentRequest': return { ok: true, scenario: await saveSentRequest(message) };
       case 'perf.exportPlan': return { ok: true, plan: (message.engine === 'jmeter' ? toJmx : toK6)(message.scenario) };
       case 'perf.importResult': {
-        const scenario = message.scenarioId ? await getScenario(message.scenarioId) : null;
+        const scenario = message.scenarioId ? await sessionScenario(message.scenarioId) : null;
         const result = (message.engine === 'jmeter' ? importJmeterCsv : importK6Csv)(message.text, {
           fileName: message.fileName, scenario: scenario ?? undefined,
         });
