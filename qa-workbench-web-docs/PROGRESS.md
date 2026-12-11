@@ -397,3 +397,8 @@ Giữ lịch sử theo thứ tự thời gian. Khi sửa kết luận cũ, thêm
 - Sửa: scenario Performance Lab đang làm gắn với session và bị xoá khi Clear (lịch sử kết quả, saved requests, suites, baseline, suite runs giữ nguyên); Workspace về trang chủ không draft sau Clear; trong cùng session đóng/mở panel giữ request đang mở, draft (đã mask) và view, không lưu giá trị secret gõ vào; ô secret và secret của plan chỉ gồm biến mà các step hiện tại dùng; runner không nhận sessionId nội bộ của panel.
 - Test (lead chạy lại): npm test 78/78, test:suite 15/15, test:session-reset xanh. Sonnet: suite-ui, workspace-ui, perf-ui, runner-ui xanh; native-session-reset 8/8 trong Chrome thật với JMeter local (fixture nhận 73 /courses, 0 /api/quality; suite A vẫn chạy sau Clear); native-suite 12/12 ở lần chạy thứ ba (hai lần đầu flake thời gian ở bước 1b và 7).
 - Runner đã đăng ký sẵn trên máy được dùng lại, không bị sửa. Evidence: evidence/session-reset/.
+
+## 2026-12-11 — Tích hợp Clear session fix; mở Lite + Session report + Investigate failure
+- Xác nhận thực tế: Tao nói đã checkout được session-reset-fix và cho tiến hành bước tiếp. Đây là xác nhận checkout, chưa phải UAT_APPROVED của fix.
+- m6-suite-regression fast-forward 89540d9 → ac43b8f (session-reset-fix: code 9eaf9e9, evidence 772d9fa, record ac43b8f). Không có thay đổi local nào ngoài evidence do test của lead tạo lại (đã revert) và MP4 chưa track.
+- Nhánh mới report-investigate từ ac43b8f; contract c054879 (src/investigate/types.ts, Architecture.md). Sol: RI-C1..C3 (worktree ri-core). Sonnet: RI-U1..U3 (worktree hiện tại). Không main, push, publish.
