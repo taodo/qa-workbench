@@ -22,6 +22,8 @@ globalThis.chrome = {
 };
 
 const manifest = JSON.parse(await readFile(new URL('../dist/manifest.json', import.meta.url), 'utf8'));
+// The worker passes absolute paths: relative ones resolve against /background/ and fail to fetch.
+const absoluteIcon = Object.fromEntries(Object.entries(manifest.action.default_icon).map(([size, path]) => [size, '/' + path]));
 const toolbar = await import('../dist/background/toolbar.js');
 await toolbar.toolbarReady;
 
@@ -51,7 +53,7 @@ test('manifest declares and ships the shared magnifier icon at all four sizes', 
 
 test('recording starts bright, breathes every 1200 ms, and clears the dot and badge on stop and restart', async t => {
   t.mock.timers.enable({ apis: ['setInterval'] });
-  assert.deepEqual(iconCalls.at(-1), { path: manifest.action.default_icon });
+  assert.deepEqual(iconCalls.at(-1), { path: absoluteIcon });
 
   await toolbar.showRecording({ recording: true, host: 'example.test' });
   const first = iconCalls.at(-1);
@@ -88,7 +90,7 @@ test('recording starts bright, breathes every 1200 ms, and clears the dot and ba
   iconGate = undefined;
   resolveIcon();
   await stop;
-  assert.deepEqual(iconCalls.at(-1), { path: manifest.action.default_icon });
+  assert.deepEqual(iconCalls.at(-1), { path: absoluteIcon });
 
   const stopped = iconCalls.length;
   t.mock.timers.tick(1200);
@@ -98,6 +100,6 @@ test('recording starts bright, breathes every 1200 ms, and clears the dot and ba
   const restarted = await import('../dist/background/toolbar.js?restart');
   await restarted.toolbarReady;
   assert.equal(iconCalls.length, stopped + 1);
-  assert.deepEqual(iconCalls.at(-1), { path: manifest.action.default_icon });
+  assert.deepEqual(iconCalls.at(-1), { path: absoluteIcon });
   assert.deepEqual(badgeCalls, ['', '', '', '']);
 });
