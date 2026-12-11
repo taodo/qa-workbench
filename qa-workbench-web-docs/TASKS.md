@@ -62,3 +62,13 @@ Claim: AR-U + M6-U | holder: Sonnet 5.5 (claude, dispatch ctx_47d87c690ec7) | m6
 Release: AR-C + M6-C (Sol, taodo/ar-core: AR 0bfa4fa, M6 5f45aa6; merge 29dd2cb vào m6-suite-regression; npm test 77/77, test:suite 15/15; bổ sung contract: CheckComparison.stepOnly) | 2026-12-10
 Release: AR-U + M6-U (Sonnet: AR a1c8d95 + 3a69193, M6 c1270f2, native/guide/UAT 4acdd04, sửa thứ tự lỗi mới trước + evidence gập 68f3722; native-suite 12/12, suite-ui 19/19) | lead b10abdd: npm scripts, UAT G khớp giao diện cuối, cắt dải desktop khỏi ảnh cửa sổ | quyền ghi TASKS.md/PROGRESS.md ở lead | 2026-12-10
 Bug fix: Clear session reset Workspace/Performance Lab (Sonnet 9eaf9e9 + 772d9fa trên session-reset-fix, chờ UAT) | lead ghi nhận | 2026-12-11
+
+### Lite + Session report + Investigate failure (Tao 2026-12-11, nhánh report-investigate từ m6-suite-regression ac43b8f)
+| ID | Việc | Owner | Trạng thái |
+|---|---|---|---|
+| RI-C1 | Mode Full/Lite, popup routes, badge/icon ghi, stop theo sessionId, panelIntent | Sol | TODO |
+| RI-C2 | report.get (SessionReport, checks đã chạy) | Sol | TODO |
+| RI-C3 | investigate.plan/run/list, store v7, fixture report.mjs, unit test đếm request | Sol | TODO |
+| RI-U1 | Popup Lite, chọn mode trong panel | Sonnet | TODO (sau RI-C1) |
+| RI-U2 | Session report view, Investigate UI, nút finding rõ ràng | Sonnet | TODO (sau RI-C2/C3) |
+| RI-U3 | Native story Lite→report→Investigate, regression, How to use, clip | Sonnet | TODO |

@@ -290,3 +290,35 @@ So sánh (`compareRuns(baseline, current)` thuần, ghép theo `stepId` + `check
 - Sonnet: `src/sidepanel`, `src/help`, tests UI/native, `evidence/AR/ui`, `evidence/M6/ui`, `uat/`.
 - Lead: TASKS.md, PROGRESS.md, Architecture.md.
 - Fixture `fixtures/suite.mjs`: GET `/courses` (list), GET `/profile` (object). Trạng thái Good / Changed (`/courses` trả object, vẫn HTTP 200) / Reset. Chuyển trạng thái bằng `POST /__state`, chỉ local.
+
+## Lite + Session report + Investigate failure (Tao duyệt 2026-12-11)
+Nền: m6-suite-regression ac43b8f (đã có fix Clear session). Nhánh: report-investigate. Contract: `src/investigate/types.ts`.
+
+**Full / Lite.** `chrome.storage.local.uiMode` ('full' mặc định, kể cả người dùng hiện tại). Full: `openPanelOnActionClick: true`, không popup. Lite: `setPanelBehavior(false)` + `chrome.action.setPopup('popup/index.html')`. Đổi mode ở panel và ở popup; nền tự áp dụng lúc khởi động service worker. Một recorder duy nhất trong background; popup và panel đều gọi cùng hàm start/stop/clear (Clear = đúng logic session.clear đã sửa).
+- Popup chưa ghi: tên tab sắp ghi, Start recording, Clear session (nếu có session đã dừng), link "Use Full panel". Start OK → `window.close()`; lỗi → giữ popup, hiện lý do.
+- Đang ghi: badge chấm đỏ luôn hiện (setBadgeText '●' + màu đỏ) + icon "breathing" (setIcon theo frame khi service worker còn sống; nếu Chrome dừng animation, badge vẫn còn). Tooltip: "Recording: <tab title> — click to stop".
+- Popup đang ghi: tên tab đang ghi + Stop recording. `ui.stop` mang sessionId của phiên đang ghi, không dựa vào tab đang active.
+- Stop trong Lite: trong chính handler click, gọi `chrome.sidePanel.open({ windowId })` trước mọi await (giữ user gesture), song song gửi `ui.stop`; background ghi `panelIntent {view:'report', sessionId}` vào storage.session; panel đọc intent, mở Session report, hiện "Finishing…" tới khi stop xong. Mode không đổi (lần click sau vẫn là popup).
+- Stop trong Full: panel chuyển sang Session report của phiên vừa dừng.
+
+**Session report** (tab mới "Report" trong panel, mở mặc định sau Stop). `report.get {sessionId}` trả `SessionReport`: tab/website, giờ bắt đầu–kết thúc, số nhóm lỗi và tổng số lần (tái dùng IssueSummary: 1 endpoint trả 500 tám lần = 1 nhóm × 8), danh sách "Workbench đã kiểm tra" (technical checks luôn chạy; profile assertions; nếu không có profile: "Custom assertions did not run"). Phiên sạch: "No issues found by the checks that ran". Mỗi nhóm: lỗi, endpoint, Investigate failure (chính), View timeline, evidence; giữ Copy report và export hiện có. Mọi nút mang sessionId + groupKey + eventId gốc; đổi tab/filter/session không làm nút cũ gửi request khác (background kiểm tra lại sessionId/groupKey, không dùng state hiện tại của panel).
+
+**Investigate failure.** `investigate.plan` chọn một request đại diện của nhóm (GET, còn request detail; lấy lần xảy ra mới nhất), dựng draft bằng `draftFromDetail`, nêu quyền origin và giá trị secret cần nhập trước khi gửi. `investigate.run` gửi đúng một lần bằng `sendRequest` của API Workspace (credentials omit, masking, giới hạn như M4), de-dup theo requestId, rồi đánh giá check trên chính response đó (bộ đánh giá status/type của Suites; với nhóm assertion: chạy lại rule gốc trên body replay). Không chạy saved suite, không tạo suite, không gửi request thứ hai.
+| Gốc | Replay | Kết luận |
+|---|---|---|
+| 5xx/4xx | cùng lớp lỗi | Reproduced |
+| 5xx | 2xx, check liên quan PASS | Not reproduced on this attempt |
+| assertion FAIL | 200 nhưng check vẫn FAIL | Reproduced (expected, actual, check đã chạy) |
+| khác 401/403 | 401/403 | Inconclusive: replay bị chặn ở xác thực |
+| timeout/network/không đọc được body | — | Inconclusive |
+| console, uncaught, POST/không phải GET, thiếu dữ liệu | không gửi | Not replayed (0 request), mở evidence, nêu lý do |
+Kết quả lưu ở store `investigations` (IndexedDB v7, key id, index bySession), tách khỏi evidence gốc; Clear session xoá cùng session. Từ kết quả: Open in API Workspace, Add to suite (chủ động).
+
+**Nút trong thẻ finding.** Investigate failure = primary. Take screenshot, Copy report, Open in API Workspace = nút thường có viền/nền rõ. Add to suite, Map this request = secondary nhưng đủ tương phản. Có hover và focus-visible; kiểm ở 360 px.
+
+**Quyền ghi file.**
+- Sol (logic): `src/investigate/**` (trừ types.ts: chỉ thêm), `src/store/**` (v7), `src/background/**`, `src/summary/**`, `src/workspace/**`, `src/suite/**` (chỉ export lại bộ đánh giá), `src/rules/**`, `manifest.json`, `build.mjs` (entry popup + icon), `icons/**`, `fixtures/report.mjs`, `tests/*.test.mjs`.
+- Sonnet (UI): `src/popup/**` (mới), `src/sidepanel/**`, `src/help/**`, `tests/*-ui.mjs`, `tests/native-*.mjs`, `tests/native/**`, `uat/**`, `evidence/report/**`, `qa-workbench-web-docs/Design.md`.
+- Lead: `src/investigate/types.ts`, TASKS.md, PROGRESS.md, Architecture.md, tích hợp.
+
+**Fixture** `fixtures/report.mjs`: trang có nút gọi GET /api/orders (state 500 / 200 / 401 qua POST /__state), GET /api/items trả object thay vì list (cho assertion/type), POST /api/checkout trả 500, console.error; `GET /__count` trả số request thực nhận theo method+path; reset counter qua POST /__count/reset.
