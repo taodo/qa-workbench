@@ -76,3 +76,4 @@ RI-C1/C2/C3 DONE (Sol 25077bb, dabde71, 4a0d914; merge lead c934e94; npm test 91
 RI-U1..U5 DONE (chờ UAT, tested b20fe00) | lead xác minh | 2026-12-11
 | RI-C4 | Icon mới (không tick), manifest icons, một chấm đỏ thở 1,2 s, bỏ badge | Sol | TODO (UAT feedback 2026-12-11) |
 | RI-U6 | Giữ vị trí cuộn khi chuyển view, radio Full/Lite đầu panel, nút rõ trước hover, cập nhật hướng dẫn, clip | Sonnet | TODO (UAT feedback 2026-12-11) |
+RI-C4 + RI-U6 DONE (chờ UAT lại, tested 52cf0f7) | lead xác minh | 2026-12-11

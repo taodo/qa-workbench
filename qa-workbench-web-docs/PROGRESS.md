@@ -417,3 +417,11 @@ Giữ lịch sử theo thứ tự thời gian. Khi sửa kết luận cũ, thêm
 - Nguồn dấu đỏ thứ hai (lead): src/background/toolbar.ts đặt badge '●' (setBadgeText) ngoài chấm vẽ trong icon. Icon hiện vẽ bằng ImageData; manifest không khai báo icons nên header panel dùng icon mặc định của Chrome.
 - Clip/ảnh UAT của Tao không có trong repo; đối chiếu theo mô tả trong yêu cầu.
 - Phân công: Sol RI-C4 (icon PNG + manifest icons/default_icon, bỏ badge, chấm thở 1,2 s, chấm tĩnh khi SW bị dừng, xoá khi Stop). Sonnet RI-U6 (scroll, radio đầu panel, style nút, popup, How to use/UAT, test + clip).
+
+## 2026-12-11 — Vòng sửa theo human UAT feedback (changes requested): READY FOR HUMAN UAT lại
+- Nhánh report-investigate. Sol RI-C4 48c2917 (merge 7789258): icon kính lúp (bỏ dấu tick), manifest icons + default_icon, bỏ badge, một chấm đỏ thở 1,2 s. Lead 98d4ccf + 57b0044: đường dẫn icon tuyệt đối (lỗi do native test của Sonnet phát hiện: sau Stop chấm đỏ không mất). Sonnet RI-U6 40789e9 (code + test), 52cf0f7 (evidence, help, UAT 5c, Design.md).
+- Tested SHA 52cf0f7. Build: npm run build, rồi Reload extension ở chrome://extensions. dist sha256 bc12830f0bff9c0a1f645b6c7882068872b8ee8a11f79a2001a5dbc6c7c77a9e.
+- Lead chạy lại: npm test 93/93, test:investigate 15/15, test:suite 15/15, nav-scroll-ui, report-ui, popup-ui, session-reset-ui, suite-ui, workspace-ui, help-ui exit 0; native-report 12/12 lần đầu (idle 0 px đỏ; 30 frame một chấm thở, badge rỗng; chấm mất sau Stop; chuyển view từ vị trí đã cuộn; worker không log lỗi toolbar). Sonnet: native-icons 9/9 (toolbar sáng/tối, Lite giữ sau restart), các UI test khác xanh; fail-then-pass ghi ở evidence/report/native/run-history.md.
+- Nguyên nhân nhảy trang (Sonnet): header + strip + nav cao 670 px trong cửa sổ 640 px, report đặt scrollTop=0, trang Loading co lại khi chuyển view.
+- Vấn đề lịch sử: MP4 20-28 MB bị commit nhầm ở 5594dce và b20fe00, xoá khỏi cây ở 52cf0f7 (file vẫn ở đĩa, untracked). Blob còn trong lịch sử local; chưa push. Viết lại lịch sử sẽ đổi các SHA đã báo (b20fe00…) nên chờ Tao quyết trước khi push.
+- Clip evidence/report/qa-workbench-report-investigate.mp4 (98 s, không commit).
